@@ -77,6 +77,21 @@ def flows(page, base):
     go_parent_view(page, 'plearn')
     check('새로고침 후 연결됨 유지', page.is_visible('[data-act="aiGenerate"]') and page.query_selector('#gemKey') is None)
 
+    # 실제 생성 흐름(네트워크 대신 스텁 응답): 키가 설정 화면에 있어도 학습 관리에서 생성됨
+    page.evaluate("""() => {
+      window.fetch = function () {
+        return Promise.resolve({ ok: true, json: function () {
+          return Promise.resolve({ candidates: [{ content: { parts: [{ text: '[{\"q\":\"1+1은?\",\"options\":[\"1\",\"2\",\"3\"],\"answer\":1,\"explain\":\"2\"}]' }] } }] });
+        } });
+      };
+    }""")
+    page.fill('#aiUnit', '설정이동 테스트단원')
+    page.click('[data-act="aiGenerate"]')
+    page.wait_for_timeout(700)
+    added = page.evaluate("!!(Store.state.customQuestions.jihun && Store.state.customQuestions.jihun.math && Object.keys(Store.state.customQuestions.jihun.math).length)")
+    check('[연결됨] AI 문제 생성 동작(문제 은행 추가)', added)
+    check('[연결됨] 만든 단원이 화면에 표시', '설정이동 테스트단원' in page.inner_text('#app'))
+
     # 키 비우고 저장 → 다시 잠김
     go_parent_view(page, 'psettings')
     page.fill('#gemKey', '')
