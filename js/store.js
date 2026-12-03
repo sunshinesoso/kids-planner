@@ -7,6 +7,20 @@
   var KEY = 'kidsPlanner.v1';
   var BANK = global.DATA.BANK;
 
+  /* ============================================================
+     기본 내장 클라우드 설정 (soso-home)
+     — 기기마다 firebaseConfig를 붙여넣지 않아도 로그인만으로 동기화
+     ============================================================ */
+  var DEFAULT_FIREBASE_CONFIG = {
+    apiKey: 'AIzaSyBX61AuRoYzcxHoy_eL0488TA9p4e5qMe4',
+    authDomain: 'soso-home.firebaseapp.com',
+    projectId: 'soso-home',
+    storageBucket: 'soso-home.firebasestorage.app',
+    messagingSenderId: '856688327439',
+    appId: '1:856688327439:web:a05506d8c6e1c62f191c7a'
+  };
+  var DEFAULT_FAMILY_CODE = 'soso-kids';
+
   /* ---------------- 작은 도우미 ---------------- */
   function uid(prefix) {
     return (prefix || 'id') + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -55,7 +69,7 @@
       customQuestions: {},
       settings: {
         gemini: { key: '', model: 'gemini-3.5-flash-lite' },
-        firebase: { config: null, code: '', enabled: false },
+        firebase: { config: null, code: '', enabled: true, auto: true, off: false, lastSyncAt: '' },
         studyReward: { jihun: { p: 50, xp: 20 }, daon: { p: 40, xp: 15 } },
         bonus: { p: 100, game: 30 },
         vocabPerDay: { jihun: 10, daon: 3 },
@@ -94,6 +108,8 @@
       } else {
         this.state = defaultState();
       }
+      /* 이 기기에 저장된 기록이 없는 상태 = 서버 기록을 덮어쓰면 안 됨 */
+      this.fresh = !raw;
       return this.state;
     },
 
@@ -120,6 +136,16 @@
       s.v = 2;
       if (!s.settings.gemini) s.settings.gemini = base.settings.gemini;
       if (!s.settings.firebase) s.settings.firebase = base.settings.firebase;
+      else {
+        /* 예전 설정(enabled:false)은 '기본값'이었음 — 사용자가 직접 껐을 때만 off로 이어받음 */
+        var fb = s.settings.firebase;
+        if (fb.off === undefined || fb.off === null) fb.off = (fb.enabled === false && fb.config) ? true : false;
+        if (fb.auto === undefined) fb.auto = true;
+        if (fb.enabled === undefined || fb.enabled === null) fb.enabled = fb.off !== true;
+        if (fb.code === undefined || fb.code === null) fb.code = '';
+        if (fb.config === undefined) fb.config = null;
+        if (fb.lastSyncAt === undefined) fb.lastSyncAt = '';
+      }
       if (!s.settings.studyReward) s.settings.studyReward = base.settings.studyReward;
       if (!s.settings.bonus) s.settings.bonus = base.settings.bonus;
       if (!s.settings.vocabPerDay) s.settings.vocabPerDay = base.settings.vocabPerDay;
@@ -136,7 +162,7 @@
 
     save: function (opts) {
       this.state.meta.updatedAt = nowIso();
-      try { global.localStorage.setItem(KEY, JSON.stringify(this.state)); } catch (e) { /* 용량 초과 등 */ }
+      try { global.localStorage.setItem(KEY, JSON.stringify(this.state)); this.fresh = false; } catch (e) { /* 용량 초과 등 */ }
       this.emit();
       if (!opts || opts.cloud !== false) this.pushCloud();
       return this.state;
@@ -689,20 +715,186 @@
   };
 
   /* ============================================================
-     클라우드 동기화 (선택 · Firebase Firestore)
+     클라우드 동기화 (기본 내장 · Firebase Firestore)
+     — 앱을 열면 자동으로 families/{가족 코드}에 연결하고,
+       로그인만 하면 어느 기기든 같은 기록을 실시간으로 봅니다.
      ============================================================ */
   var cloud = {
-    status: 'off', message: '사용 안 함', app: null, db: null || null, unsub: null, timer: null, applying: false,
+    status: 'off', message: '', app: null, db: null, fs: null, ref: null, unsub: null,
+    timer: null, applying: false, ready: false, code: DEFAULT_FAMILY_CODE,
+    lastSyncAt: '', errorCode: '',
 
-    setStatus: function (st, msg) {
+    setStatus: function (st, msg, code) {
       cloud.status = st;
       cloud.message = msg || '';
-      if (global.KP_CLOUD_STATUS) global.KP_CLOUD_STATUS(st, msg);
+      if (code !== undefined) cloud.errorCode = code || '';
+      if (global.KP_CLOUD_STATUS) global.KP_CLOUD_STATUS(st, msg || '');
     },
 
+    friendly: function (msg, cause) {
+      var e = new Error(msg);
+      e.friendly = true;
+      if (cause && cause.code) e.code = cause.code;
+      return e;
+    },
+
+    /* ---- 지금 쓰는 설정 (내장 기본값 + 사용자가 바꾼 값) ---- */
+    setting: function () {
+      return (S.state && S.state.settings && S.state.settings.firebase) || {};
+    },
+    isOff: function () { return cloud.setting().off === true; },
+    baseConfig: function () {
+      var c = cloud.setting().config;
+      if (c && c.apiKey && c.projectId) return c;
+      return DEFAULT_FIREBASE_CONFIG;
+    },
+    baseCode: function () {
+      var code = String(cloud.setting().code || '').trim();
+      return code || DEFAULT_FAMILY_CODE;
+    },
+    usingDefaultConfig: function () {
+      var c = cloud.setting().config;
+      return !(c && c.apiKey && c.projectId);
+    },
+    usingDefaultCode: function () { return !String(cloud.setting().code || '').trim(); },
+
+    describeError: function (err) {
+      var code = (err && err.code) || '', msg = (err && err.message) || '';
+      var all = code + ' ' + msg;
+      if (/permission-denied|insufficient/i.test(all)) {
+        return 'Firestore 보안 규칙에서 families/' + cloud.code + ' 접근이 막혀 있어요. 아래 규칙을 콘솔에 게시해 주세요.';
+      }
+      if (/unavailable|offline|network|failed to fetch|timeout/i.test(all)) return '인터넷 연결을 확인해 주세요.';
+      if (/not-found|NOT_FOUND/i.test(all)) return 'Firestore 데이터베이스가 아직 만들어지지 않았어요.';
+      if (/api-key|invalid-api-key|API key/i.test(all)) return 'firebaseConfig의 apiKey가 올바르지 않아요.';
+      return '연결 오류: ' + (code || msg || '알 수 없음');
+    },
+
+    /* ---- SDK 불러오기 · DB 열기 ---- */
+    openDb: function (cfg) {
+      var CDN = 'https://www.gstatic.com/firebasejs/10.12.2';
+      var imp = new Function('u', 'return import(u);');
+      return Promise.all([imp(CDN + '/firebase-app.js'), imp(CDN + '/firebase-firestore.js')])
+        .then(function (mods) {
+          var appMod = mods[0], fs = mods[1];
+          var name = 'kids-' + (cfg.projectId || 'app');
+          var app;
+          try { app = appMod.getApp(name); } catch (e) { app = appMod.initializeApp(cfg, name); }
+          var db = fs.getFirestore(app);
+          return { app: app, appMod: appMod, fs: fs, db: db };
+        });
+    },
+
+    payload: function () {
+      return {
+        state: S.state,
+        updatedAt: S.state.meta.updatedAt,
+        deviceId: S.state.meta.deviceId,
+        at: new Date().toISOString(),
+        app: 'kids-planner',
+        v: 2
+      };
+    },
+
+    /* ---- 자동 연결 ---- */
+    connect: function (opts) {
+      if (cloud.isOff()) {
+        cloud.setStatus('off', '자동 동기화가 꺼져 있어요');
+        return;
+      }
+      var cfg = cloud.baseConfig();
+      var code = cloud.baseCode();
+      if (!cfg || !cfg.projectId) {
+        cloud.setStatus('error', 'Firebase 설정이 없어요');
+        return;
+      }
+      if (cloud.ref && cloud.code === code && cloud.status === 'on' && !(opts && opts.force)) return;
+      if (cloud.ref && cloud.code === code && cloud.status === 'connecting' && !(opts && opts.force)) return;
+      cloud.code = code;
+      cloud.setStatus('connecting', '연결하는 중…');
+      cloud.openDb(cfg).then(function (m) {
+        var ref = m.fs.doc(m.db, 'families', code);
+        cloud.app = m.app; cloud.db = m.db; cloud.fs = m.fs; cloud.ref = ref;
+        if (cloud.unsub) { try { cloud.unsub(); } catch (e) { /* noop */ } }
+        cloud.unsub = m.fs.onSnapshot(ref, function (snap) {
+          if (snap && snap.metadata && snap.metadata.hasPendingWrites) return; /* 내가 방금 올린 값 */
+          var first = !cloud.ready;
+          cloud.ready = true;
+          var data = (snap && snap.exists()) ? snap.data() : null;
+          if (!data || !data.state) {
+            cloud.setStatus('on', '자동 연결됨 · 이 기기 기록을 올리는 중');
+            if (first) cloud.push({ delay: 300 });
+            return;
+          }
+          if (data.deviceId === S.state.meta.deviceId) {
+            cloud.lastSyncAt = nowIso();
+            cloud.setStatus('on', '자동 연결됨');
+            return;
+          }
+          /* 이 기기에 기록이 없는 새 기기 → 서버 기록을 그대로 받아옴 */
+          if (S.fresh) { cloud.applyRemote(data.state, code); return; }
+          if (!data.updatedAt || data.updatedAt <= S.state.meta.updatedAt) {
+            cloud.lastSyncAt = nowIso();
+            cloud.setStatus('on', '자동 연결됨');
+            if (first) cloud.push({ delay: 300 });
+            return;
+          }
+          if (cloud.applying) return;
+          cloud.applyRemote(data.state, code);
+        }, function (err) {
+          cloud.ready = true;
+          cloud.setStatus('error', cloud.describeError(err), (err && err.code) || '');
+        });
+        cloud.push({ delay: 1500 }); /* 첫 스냅숏을 기다렸다가 올림(다른 기기 기록 덮어쓰기 방지) */
+      }).catch(function (err) {
+        cloud.setStatus('error', '연결 실패: ' + ((err && err.message) || 'SDK를 불러오지 못했어요'), (err && err.code) || '');
+      });
+    },
+
+    /* ---- 서버에 올리기 ---- */
+    push: function (opts) {
+      if (cloud.isOff() || !cloud.ref || !cloud.fs) return;
+      if (cloud.applying) return;
+      if (S.fresh) return; /* 빈 새 기기가 서버 기록을 지우지 않도록 */
+      clearTimeout(cloud.timer);
+      var delay = (opts && opts.delay != null) ? opts.delay : 900;
+      cloud.timer = setTimeout(function () {
+        if (!cloud.ref) return;
+        try {
+          cloud.fs.setDoc(cloud.ref, cloud.payload()).then(function () {
+            cloud.lastSyncAt = nowIso();
+            if (cloud.status !== 'on') cloud.setStatus('on', '자동 연결됨');
+          }).catch(function (err) {
+            cloud.setStatus('error', cloud.describeError(err), (err && err.code) || '');
+          });
+        } catch (e) { /* noop */ }
+      }, delay);
+    },
+
+    /* 지금 바로 올리기 (설정 화면 버튼) */
+    syncNow: function () {
+      if (cloud.isOff()) return Promise.reject(new Error('자동 동기화가 꺼져 있어요. 아래에서 다시 켜 주세요.'));
+      var code = cloud.baseCode();
+      if (!cloud.ref || !cloud.fs || cloud.code !== code) {
+        cloud.connect({ force: true });
+        return Promise.resolve({ connecting: true });
+      }
+      clearTimeout(cloud.timer);
+      cloud.setStatus('connecting', '지금 동기화하는 중…');
+      return cloud.fs.setDoc(cloud.ref, cloud.payload()).then(function () {
+        cloud.lastSyncAt = nowIso();
+        cloud.setStatus('on', '자동 연결됨');
+        return { ok: true, at: cloud.lastSyncAt };
+      }).catch(function (err) {
+        cloud.setStatus('error', cloud.describeError(err), (err && err.code) || '');
+        throw new Error(cloud.describeError(err));
+      });
+    },
+
+    /* ---- 설정값 읽기 ---- */
     parseConfig: function (text) {
-      if (!text || !text.trim()) return null;
-      var t = text.trim();
+      if (!text || !String(text).trim()) return null;
+      var t = String(text).trim();
       var m = t.match(/\{[\s\S]*\}/);
       if (!m) return null;
       try {
@@ -713,119 +905,174 @@
       } catch (e) { return null; }
     },
 
-    connect: function () {
-      var cfg = S.state.settings.firebase;
-      if (!cfg.enabled || !cfg.config || !cfg.code) {
-        cloud.setStatus('off', '사용 안 함');
-        return;
-      }
-      cloud.setStatus('connecting', '연결하는 중…');
-      var CDN = 'https://www.gstatic.com/firebasejs/10.12.2';
-      var imp = new Function('u', 'return import(u);');
-      Promise.all([imp(CDN + '/firebase-app.js'), imp(CDN + '/firebase-firestore.js')])
-        .then(function (mods) {
-          var appMod = mods[0], fs = mods[1];
-          var name = 'kids-' + (cfg.config.projectId || 'app');
-          var app;
-          try { app = appMod.getApp(name); } catch (e) { app = appMod.initializeApp(cfg.config, name); }
-          var db = fs.getFirestore(app);
-          var ref = fs.doc(db, 'families', cfg.code);
-          cloud.app = app; cloud.db = db; cloud.ref = ref; cloud.fs = fs;
-          cloud.setStatus('on', '동기화 중');
-          if (cloud.unsub) cloud.unsub();
-          cloud.unsub = fs.onSnapshot(ref, function (snap) {
-            if (!snap.exists()) { cloud.push(); return; }
-            var data = snap.data();
-            if (!data || !data.state) return;
-            if (snap.metadata && snap.metadata.hasPendingWrites) return;
-            if (data.deviceId === S.state.meta.deviceId) return;
-            if (!data.updatedAt || data.updatedAt <= S.state.meta.updatedAt) return;
-            if (cloud.applying) return;
-            cloud.applying = true;
-            var keepUi = S.state.ui;
-            S.state = S.migrate(data.state);
-            S.state.ui = keepUi;
-            S.save({ cloud: false });
-            cloud.applying = false;
-            if (global.KP_CLOUD_APPLIED) global.KP_CLOUD_APPLIED();
-          }, function (err) {
-            cloud.setStatus('error', (err && err.code) || '연결 오류');
-          });
-          cloud.push();
-        })
-        .catch(function (err) {
-          cloud.setStatus('error', '연결 실패: ' + ((err && err.message) || 'SDK를 불러오지 못했어요'));
+    /* ---- 서버에서 한 번 읽기 ---- */
+    fetchFamilyDoc: function (cfg, code) {
+      var work = cloud.openDb(cfg).then(function (m) {
+        var ref = m.fs.doc(m.db, 'families', code);
+        return m.fs.getDoc(ref).then(function (snap) {
+          if (!snap || !snap.exists()) return null;
+          var data = snap.data() || null;
+          if (!data || !data.state) return null;
+          return data;
         });
-    },
-
-    push: function () {
-      var cfg = S.state.settings.firebase;
-      if (!cfg.enabled || !cloud.ref) return;
-      if (cloud.applying) return;
-      clearTimeout(cloud.timer);
-      cloud.timer = setTimeout(function () {
-        if (!cloud.ref) return;
-        try {
-          cloud.fs.setDoc(cloud.ref, {
-            state: S.state, updatedAt: S.state.meta.updatedAt, deviceId: S.state.meta.deviceId, at: new Date().toISOString()
-          }).catch(function (err) { cloud.setStatus('error', (err && err.code) || '저장 실패'); });
-        } catch (e) { /* noop */ }
-      }, 1200);
-    },
-
-    /* 다른 기기에서 처음 열 때: Firestore에서 가족 데이터를 한 번 읽어 옴 */
-    fetchFamily: function (cfg, code) {
-      function friendly(msg) { var e = new Error(msg); e.friendly = true; return e; }
-      var CDN = 'https://www.gstatic.com/firebasejs/10.12.2';
-      var imp = new Function('u', 'return import(u);');
-      var work = Promise.all([imp(CDN + '/firebase-app.js'), imp(CDN + '/firebase-firestore.js')])
-        .then(function (mods) {
-          var appMod = mods[0], fs = mods[1];
-          var name = 'kids-' + (cfg.projectId || 'app');
-          var app;
-          try { app = appMod.getApp(name); } catch (e) { app = appMod.initializeApp(cfg, name); }
-          var db = fs.getFirestore(app);
-          var ref = fs.doc(db, 'families', code);
-          cloud.app = app; cloud.db = db; cloud.ref = ref; cloud.fs = fs;
-          return fs.getDoc(ref).then(function (snap) {
-            if (!snap.exists()) throw friendly('이 가족 코드로 저장된 데이터가 없어요. 코드를 확인해 주세요.');
-            var data = snap.data();
-            if (!data || !data.state || !data.state.children || !data.state.accounts) {
-              throw friendly('가족 데이터 형식이 아니에요. 부모 기기에서 동기화를 켜 두었는지 확인해 주세요.');
-            }
-            return data.state;
-          });
-        })
-        .catch(function (err) {
-          if (err && err.friendly) throw err;
-          throw friendly('Firebase에서 불러오지 못했어요. firebaseConfig·가족 코드·인터넷 연결을 확인해 주세요.');
-        });
-      /* 응답이 없을 때 무한 대기하지 않도록 15초 제한 */
+      });
       var limit = new Promise(function (_, reject) {
         setTimeout(function () {
-          reject(friendly('불러오기가 오래 걸려요. 인터넷 연결과 firebaseConfig를 확인하고 다시 시도해 주세요.'));
-        }, 15000);
+          reject(cloud.friendly('불러오기가 오래 걸려요. 인터넷 연결을 확인해 주세요.'));
+        }, 12000);
       });
-      return Promise.race([work, limit]);
+      return Promise.race([work, limit]).catch(function (err) {
+        if (err && err.friendly) throw err;
+        throw cloud.friendly(cloud.describeError(err), err);
+      });
     },
 
-    pullOnce: function (code, cfgText) {
-      var cfg = cloud.parseConfig(cfgText);
-      if (!cfg) return Promise.reject(new Error('firebaseConfig를 읽지 못했어요. Firebase 콘솔에서 통째로 복사해 붙여넣어 주세요.'));
-      if (!cfg.projectId) return Promise.reject(new Error('firebaseConfig에 projectId가 없어요. 콘솔의 설정을 통째로 붙여넣어 주세요.'));
-      code = String(code || '').trim();
-      if (!code) return Promise.reject(new Error('가족 코드를 적어 주세요.'));
-      return cloud.fetchFamily(cfg, code).then(function (remote) {
-        var localDevice = S.state.meta.deviceId;
-        var keep = S.state.ui;
-        S.state = S.migrate(remote);
-        S.state.meta.deviceId = localDevice;
-        S.state.ui = { childId: (keep && keep.childId) || 'jihun', view: 'home', day: dayStr() };
-        S.state.settings.firebase = { config: cfg, code: code, enabled: true };
+    fetchFamily: function (cfg, code) {
+      return cloud.fetchFamilyDoc(cfg, code).then(function (doc) {
+        if (!doc) throw cloud.friendly('이 가족 코드로 저장된 데이터가 없어요. 코드를 확인해 주세요.');
+        if (!doc.state || !doc.state.children || !doc.state.accounts) {
+          throw cloud.friendly('가족 데이터 형식이 아니에요. 부모 기기에서 한 번 열어 동기화를 켜 주세요.');
+        }
+        return doc.state;
+      });
+    },
+
+    /* 이 기기에 계정이 없을 때: 서버에 가족 기록이 있는지 확인 */
+    probeFamily: function () {
+      if (cloud.isOff()) return Promise.resolve({ ok: false, off: true, exists: false });
+      var code = cloud.baseCode();
+      return cloud.fetchFamilyDoc(cloud.baseConfig(), code).then(function (doc) {
+        var st = doc && doc.state ? doc.state : null;
+        var count = 0;
+        if (st && st.accounts) count = ['parent', 'jihun', 'daon'].filter(function (w) { return !!st.accounts[w]; }).length;
+        return { ok: true, exists: !!doc, accounts: count, code: code };
+      });
+    },
+
+    /* ---- 서버 기록을 이 기기에 반영 ---- */
+    applyRemote: function (remoteState, code) {
+      cloud.applying = true;
+      try {
+        var keepUi = S.state.ui;
+        var dev = S.state.meta.deviceId;
+        var cur = cloud.setting();
+        var next = S.migrate(clone(remoteState));
+        next.meta = next.meta || {};
+        next.meta.deviceId = dev;
+        next.ui = {
+          childId: (keepUi && keepUi.childId) || next.ui.childId || 'jihun',
+          view: (keepUi && keepUi.view) || 'home',
+          day: dayStr()
+        };
+        next.settings.firebase = {
+          config: cur.config || null,
+          code: code || cloud.code || DEFAULT_FAMILY_CODE,
+          enabled: true, auto: true, off: false,
+          lastSyncAt: nowIso()
+        };
+        S.state = next;
         S.save({ cloud: false });
+        cloud.code = code || cloud.code;
+        cloud.lastSyncAt = nowIso();
+        cloud.setStatus('on', '자동 연결됨');
+      } catch (e) { /* 형식이 다르면 무시 */ }
+      cloud.applying = false;
+      if (global.KP_CLOUD_APPLIED) global.KP_CLOUD_APPLIED();
+    },
+
+    /* 로그인할 때 서버 기록을 이 기기로 가져오기 (기기 ID는 유지) */
+    adopt: function (remoteState, code, cfg) {
+      var keepUi = S.state.ui;
+      var dev = S.state.meta ? S.state.meta.deviceId : uid('dev');
+      var cur = cloud.setting();
+      var next = S.migrate(clone(remoteState));
+      next.meta = next.meta || {};
+      next.meta.deviceId = dev;
+      next.meta.updatedAt = nowIso();
+      next.ui = {
+        childId: (keepUi && keepUi.childId) || next.ui.childId || 'jihun',
+        view: 'home',
+        day: dayStr()
+      };
+      next.settings.firebase = {
+        config: cfg || cur.config || null,
+        code: code || cloud.baseCode(),
+        enabled: true, auto: true, off: false,
+        lastSyncAt: nowIso()
+      };
+      S.state = next;
+      S.save({ cloud: false });
+      cloud.code = code || cloud.code;
+      cloud.lastSyncAt = nowIso();
+      return next;
+    },
+
+    /* 새 기기에서 아이디·비밀번호로 서버 가족 계정 확인 → 로컬 반영
+       opts.requireNewer: 이 기기에 같은 아이디가 있는데 비밀번호가 다를 때는
+       서버 기록이 이 기기보다 최신일 때만 인정(방금 바꾼 비밀번호를 옛 서버 사본이 되돌리지 않도록) */
+    loginRemote: function (id, pw, opts) {
+      var code = cloud.baseCode();
+      var want = String(id || '').trim().toLowerCase();
+      return cloud.fetchFamilyDoc(cloud.baseConfig(), code).then(function (doc) {
+        if (!doc || !doc.state) {
+          throw cloud.friendly('서버에 이 가족 기록이 아직 없어요. 부모 기기에서 앱을 한 번 열어 주세요.');
+        }
+        if (opts && opts.requireNewer && doc.updatedAt && doc.updatedAt <= S.state.meta.updatedAt) {
+          throw cloud.friendly('아이디 또는 비밀번호가 맞지 않아요.');
+        }
+        var remote = doc.state;
+        var accs = remote.accounts || {};
+        var who = null;
+        ['parent', 'jihun', 'daon'].forEach(function (w) {
+          var a = accs[w];
+          if (a && String(a.id || '').trim().toLowerCase() === want) who = w;
+        });
+        if (!who) throw cloud.friendly('아이디 또는 비밀번호가 맞지 않아요.');
+        return hashText(pw).then(function (h) {
+          if (!accs[who] || String(accs[who].pw || '') !== h) {
+            throw cloud.friendly('아이디 또는 비밀번호가 맞지 않아요.');
+          }
+          cloud.adopt(remote, code, null);
+          return { role: who, code: code };
+        });
+      });
+    },
+
+    /* 다른 기기 데이터 불러오기 (설정값 없이도 기본 내장 설정 사용) */
+    pullOnce: function (code, cfgText) {
+      var cfg = cloud.parseConfig(cfgText) || cloud.baseConfig();
+      if (!cfg || !cfg.projectId) {
+        return Promise.reject(new Error('firebaseConfig를 읽지 못했어요. Firebase 콘솔 설정을 통째로 붙여넣거나, 칸을 비워 기본 설정을 쓰세요.'));
+      }
+      code = String(code || '').trim() || cloud.baseCode();
+      return cloud.fetchFamily(cfg, code).then(function (remote) {
+        cloud.adopt(remote, code, cloud.parseConfig(cfgText) ? cfg : null);
         var have = ['parent', 'jihun', 'daon'].filter(function (w) { return S.account(w); });
         return { accounts: have.length };
       });
+    },
+
+    /* Firestore 보안 규칙 (설정 화면에 그대로 보여 주고 복사) */
+    rulesText: function (code) {
+      var c = String(code || cloud.baseCode()).replace(/'/g, '');
+      return [
+        "rules_version = '2';",
+        'service cloud.firestore {',
+        '  match /databases/{database}/documents {',
+        '    // 우리 아이 플래너 가족 기록',
+        '    match /families/{code} {',
+        "      allow read, write: if code == '" + c + "';",
+        '    }',
+        '    // 소소가계부 기록',
+        '    match /ledgers/{docId} {',
+        "      allow read, write: if docId == 'soso-home';",
+        '    }',
+        '    match /{document=**} {',
+        '      allow read, write: if false;',
+        '    }',
+        '  }',
+        '}'
+      ].join('\n');
     }
   };
 

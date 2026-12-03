@@ -29,24 +29,22 @@ def flows(page, base):
     page.wait_for_timeout(700)
     check('[온보딩] 계정 만들기 화면', page.is_visible('#suId'))
     check('[온보딩] 불러오기 버튼 있음', page.is_visible('[data-act="openImport"]'))
-    check('[온보딩] 안내 문구', '다른 기기 데이터 불러오기' in page.inner_text('#app'))
+    check('[온보딩] 안내 문구', '다른 가족 코드로 불러오기' in page.inner_text('#app'))
     shot(page, 'imp-01-onboarding.png')
 
     page.click('[data-act="openImport"]')
     page.wait_for_timeout(250)
     check('[모달] 가족 코드 입력', page.is_visible('#impCode'))
-    check('[모달] firebaseConfig 입력', page.is_visible('#impConfig'))
+    check('[모달] firebaseConfig 입력(선택)', page.is_visible('#impConfig'))
+    check('[모달] 가족 코드 기본값', page.input_value('#impCode') == 'soso-kids')
     check('[모달] 불러오기 버튼', page.is_visible('[data-act="doImport"]'))
     shot(page, 'imp-02-modal.png')
 
-    # 빈 값 검증
+    # 내장 기본 설정 그대로 불러오기 → 서버에 가족 기록이 없으면 안내
     page.click('[data-act="doImport"]')
-    page.wait_for_timeout(300)
-    check('[검증] firebaseConfig 없으면 안내', 'firebaseConfig' in page.inner_text('#impStatus'))
-    page.fill('#impCode', 'nayeong-home-1')
-    page.click('[data-act="doImport"]')
-    page.wait_for_timeout(300)
-    check('[검증] firebaseConfig 형식 오류 안내', 'firebaseConfig' in page.inner_text('#impStatus'))
+    page.wait_for_timeout(1200)
+    st_txt = page.inner_text('#impStatus')
+    check('[검증] 서버에 가족 기록이 없으면 안내', '없어요' in st_txt or '없' in st_txt, st_txt)
 
     # 3) Firebase 대신 가족 데이터를 돌려주는 스텁으로 실제 가져오기 흐름 검증
     page.evaluate("""(remote) => {

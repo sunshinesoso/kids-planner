@@ -11,7 +11,8 @@
     mode: 'auth', view: 'home', childId: 'jihun',
     learnTab: 'sheet', shopCat: 'all', studySubject: null,
     schedDow: null, approveTab: 'pending', pchild: 'jihun', pdow: null,
-    setupStep: 0, setup: {}
+    setupStep: 0, setup: {},
+    authView: '', authProbe: '', remoteAccounts: 0, probeError: ''
   }, KP.ui || {});
 
   KP.quiz = KP.quiz || null;
@@ -93,26 +94,85 @@
     startTimer();
   };
 
+  /* ---------------- 클라우드 상태 표시 ---------------- */
+  function cloudCode() {
+    return (S.cloud && typeof S.cloud.baseCode === 'function') ? S.cloud.baseCode() : 'soso-kids';
+  }
+  function cloudChipInfo() {
+    var C = S.cloud;
+    if (!C) return { text: '사용 안 함', state: 'off' };
+    if (C.isOff && C.isOff()) return { text: '자동 동기화 꺼짐', state: 'off' };
+    var st = C.status;
+    if (st === 'on') return { text: '자동 연결됨', state: 'on' };
+    if (st === 'connecting') return { text: '연결 중…', state: 'warn' };
+    if (st === 'error') return { text: '연결 오류', state: 'bad' };
+    return { text: '대기 중', state: 'off' };
+  }
+  function cloudLine() {
+    var info = cloudChipInfo();
+    return '<div class="cloudline">☁️ <span class="chip" data-cloud-chip data-state="' + info.state + '">' + info.text + '</span>' +
+      '<span class="cl-t">가족 코드 <code>' + esc(cloudCode()) + '</code></span></div>';
+  }
+  KP.cloudCode = cloudCode;
+  KP.cloudChipInfo = cloudChipInfo;
+  KP.paintCloud = function () {
+    var info = cloudChipInfo();
+    document.querySelectorAll('[data-cloud-chip]').forEach(function (el) {
+      el.textContent = info.text;
+      el.setAttribute('data-state', info.state);
+    });
+    var box = document.querySelector('[data-sync-msg]');
+    if (box && S.cloud) {
+      var msg = S.cloud.message || '';
+      var when = S.cloud.lastSyncAt ? '마지막 동기화 ' + U.timeAgo(S.cloud.lastSyncAt) : '';
+      box.innerHTML = '<div>' + esc(msg) + '</div>' + (when ? '<div class="hint">' + when + '</div>' : '');
+    }
+  };
+
   /* ---------------- 로그인 / 계정 만들기 ---------------- */
   function authShell(inner) {
     return '<div class="auth-screen"><div class="auth-card">' +
-      '<div class="auth-hero"><div class="auth-sign"><div class="cloudlogo">우리 아이 <span>플래너</span></div>' +
-      '<div class="cloudsub">공부와 생활을 게임처럼!</div></div></div>' +
-      '<div class="auth-body">' + inner +
+      '<div class="auth-hero"><div class="auth-sign"><div class="cloudlogo">우리 아이 <span>플래너</span></div></div></div>' +
+      '<div class="auth-body">' + cloudLine() + inner +
         '<div style="margin-top:16px;border-top:1px dashed #e2d8fa;padding-top:12px">' +
-          '<button class="btn ghost" style="width:100%" data-act="openImport">📥 다른 기기 데이터 불러오기 (Firebase 연결)</button>' +
-          '<div class="auth-note" style="margin-top:8px;text-align:center;line-height:1.6">폰·태블릿에서 처음 열 때는 계정을 만들지 않고,<br>부모 기기의 가족 코드와 firebaseConfig로 바로 불러올 수 있어요.</div>' +
+          '<button class="btn ghost" style="width:100%" data-act="openImport">📥 다른 가족 코드로 불러오기</button>' +
+          '<div class="auth-note" style="margin-top:8px;text-align:center;line-height:1.6">☁️ 가족 코드 <b>' + esc(cloudCode()) + '</b>와 Firebase 설정은 앱에 이미 들어 있어요.<br>아이디·비밀번호만 넣으면 다른 기기의 기록이 그대로 따라와요.</div>' +
         '</div>' +
       '</div></div></div>';
   }
 
+  function probeScreen() {
+    return authShell(
+      '<div class="cloud-check"><div class="cc-ic">☁️</div>' +
+      '<div class="auth-h" style="margin-top:2px">가족 데이터를 확인하고 있어요</div>' +
+      '<div class="auth-note">서버(soso-home)에 저장된 가족 기록이 있는지 먼저 살펴봐요.<br>기록이 있으면 계정을 새로 만들지 않고 바로 로그인해요.</div>' +
+      '<div class="cc-bar"><i></i></div></div>'
+    );
+  }
+
   function authScreen() {
-    return S.accountsMissing().length ? setupScreen() : loginScreen();
+    if (!S.accountsMissing().length) return loginScreen();
+    if (KP.ui.authView === 'setup') return setupScreen();
+    if (KP.ui.authView === 'login') return loginScreen();
+    if (KP.ui.authProbe === 'checking') return probeScreen();
+    if (KP.ui.authProbe === 'none') { KP.ui.authView = 'setup'; return setupScreen(); }
+    KP.ui.authView = 'login';
+    return loginScreen();
   }
 
   function loginScreen() {
+    var banner = '';
+    if (KP.ui.authProbe === 'found') {
+      banner = '<div class="auth-note" style="text-align:left;background:#eafaf0;border:1px solid #c6ecd6;border-radius:10px;padding:9px 11px">☁️ 서버에 가족 기록이 있어요' +
+        (KP.ui.remoteAccounts ? ' (계정 ' + KP.ui.remoteAccounts + '개)' : '') +
+        '. 아이디·비밀번호를 넣으면 이 기기로 자동으로 내려와요.</div>';
+    } else if (KP.ui.authProbe === 'error') {
+      banner = '<div class="auth-note" style="text-align:left;background:#fff8ea;border:1px solid #f2e2bc;border-radius:10px;padding:9px 11px">☁️ 서버에 연결하지 못했어요' +
+        (KP.ui.probeError ? ' · ' + esc(KP.ui.probeError) : '') +
+        '<br>이미 계정이 있다면 그대로 로그인해 보세요.</div>';
+    }
     return authShell(
-      '<div class="auth-h">로그인</div>' +
+      '<div class="auth-h">로그인</div>' + banner +
       '<div class="auth-note" style="text-align:left;background:#f4efff;border:1px solid #e2d8fa;border-radius:10px;padding:9px 11px">' +
         '부모·첫째·둘째 계정이 따로 있어요. 아이디와 비밀번호를 넣으면 그 화면으로 바로 들어가요.<br>' +
         '<b>부모</b>는 승인·관리 · <b>' + esc(S.meta('jihun').name + '·' + S.meta('daon').name) + '</b>은 자기 화면만 볼 수 있어요.</div>' +
@@ -120,7 +180,8 @@
       '<div class="field"><label>비밀번호</label><input class="input" id="loginPw" type="password" autocomplete="current-password" placeholder="비밀번호"></div>' +
       '<div id="loginErr"></div>' +
       '<button class="btn wide" data-act="doLogin">로그인</button>' +
-      '<div class="auth-note">비밀번호를 잊었어요? 부모 계정으로 들어가 설정 → 계정 관리에서 다시 정할 수 있어요.</div>'
+      '<div class="auth-note">비밀번호를 잊었어요? 부모 계정으로 들어가 설정 → 계정 관리에서 다시 정할 수 있어요.</div>' +
+      '<div style="text-align:center;margin-top:6px"><button class="linkish" data-act="authShowSetup">＋ 이 기기에서 새 가족 계정 만들기</button></div>'
     );
   }
 
@@ -140,6 +201,7 @@
     }).join('');
     return authShell(
       '<div class="auth-steps">' + steps + '</div>' +
+      (KP.ui.authProbe === 'found' ? '<div style="text-align:right;margin-top:-4px"><button class="linkish" data-act="authShowLogin">← 서버에 있는 계정으로 로그인</button></div>' : '') +
       '<div class="auth-h">' + (fresh ? '가족 계정 3개 만들기' : '계정 만들기') + '</div>' +
       '<div class="auth-note" style="text-align:left">' +
         (fresh ? '부모·첫째·둘째 계정을 차례로 만들어요. ' : '') +
@@ -152,7 +214,7 @@
         (step > 0 ? '<button class="btn ghost" data-act="setupBack">이전</button>' : '') +
         '<button class="btn green" style="flex:1" data-act="setupNext">' + (step === roles.length - 1 ? '계정 만들기 완료' : '다음') + '</button>' +
       '</div>' +
-      '<div class="auth-note">아이디는 서로 겹치지 않게 정해 주세요. 비밀번호는 이 기기에 해시로만 저장돼요.</div>'
+      '<div class="auth-note">아이디는 서로 겹치지 않게 정해 주세요. 비밀번호는 해시로만 저장돼요.</div>'
     );
   }
 
@@ -221,45 +283,78 @@
       KP.session = { role: null, childId: null };
       clearSession();
       KP.ui.mode = 'auth';
+      KP.ui.authView = 'login';
+      KP.ui.authProbe = 'found';
       KP.render();
       U.toast('계정 3개를 만들었어요. 이제 각자 아이디로 로그인해요');
     });
   };
 
+  function enterAs(who, opts) {
+    if (who === 'parent') {
+      KP.session = { role: 'parent', childId: S.state.ui.childId || 'jihun' };
+      KP.ui.mode = 'parent'; KP.ui.view = 'pdash';
+    } else {
+      KP.session = { role: who, childId: who };
+      S.state.ui.childId = who;
+      S.save({ cloud: false });
+      KP.ui.mode = 'kid'; KP.ui.view = 'home';
+    }
+    KP.quiz = null;
+    KP.ui.authView = '';
+    saveSession();
+    KP.render();
+    U.toast(roleInfo(who).label + ' 계정으로 들어왔어요' + (opts && opts.remote ? ' · 서버 기록을 불러왔어요' : ''));
+  }
+
   KP.doLogin = function () {
     var id = ((document.getElementById('loginId') || {}).value || '').trim();
     var pw = (document.getElementById('loginPw') || {}).value || '';
     var err = document.getElementById('loginErr');
-    function fail(msg) { if (err) err.innerHTML = '<div class="form-error">' + msg + '</div>'; }
+    var btn = document.querySelector('[data-act="doLogin"]');
+    function fail(msg) { if (err) err.innerHTML = '<div class="form-error">' + esc(msg) + '</div>'; }
+    function note(msg) { if (err) err.innerHTML = '<div class="hint" style="text-align:center">' + esc(msg) + '</div>'; }
+    function busy(on, label) {
+      if (!btn) return;
+      btn.disabled = !!on;
+      btn.textContent = on ? (label || '확인 중…') : '로그인';
+    }
     if (!id || !pw) return fail('아이디와 비밀번호를 입력해 주세요.');
+    busy(true);
+    /* 1) 이 기기에 저장된 계정 먼저 확인 */
     var who = S.accountById(id);
-    if (!who) return fail('아이디 또는 비밀번호가 맞지 않아요.');
-    S.hashText(pw).then(function (h) {
+    var local = who ? S.hashText(pw).then(function (h) {
       var acct = S.account(who);
-      if (!acct || acct.pw !== h) return fail('아이디 또는 비밀번호가 맞지 않아요.');
-      if (who === 'parent') {
-        KP.session = { role: 'parent', childId: S.state.ui.childId || 'jihun' };
-        KP.ui.mode = 'parent'; KP.ui.view = 'pdash';
-      } else {
-        KP.session = { role: who, childId: who };
-        S.state.ui.childId = who;
-        S.save({ cloud: false });
-        KP.ui.mode = 'kid'; KP.ui.view = 'home';
+      return (acct && acct.pw === h) ? who : null;
+    }) : Promise.resolve(null);
+
+    local.then(function (okWho) {
+      if (okWho) { busy(false); enterAs(okWho); return; }
+      /* 2) 이 기기에 없으면 서버(families/가족 코드)의 가족 기록에서 확인 */
+      if (!S.cloud || (S.cloud.isOff && S.cloud.isOff()) || typeof S.cloud.loginRemote !== 'function') {
+        busy(false);
+        return fail('아이디 또는 비밀번호가 맞지 않아요.');
       }
-      KP.quiz = null;
-      saveSession();
-      KP.render();
-      U.toast(roleInfo(who).label + ' 계정으로 들어왔어요');
+      note('☁️ 서버에서 가족 계정을 확인하고 있어요…');
+      /* 이 기기에 가족 계정이 하나라도 있으면, 서버 기록이 더 최신일 때만 인정 */
+      var hasLocal = S.accountsMissing().length < 3;
+      S.cloud.loginRemote(id, pw, { requireNewer: hasLocal || !!who }).then(function (res) {
+        busy(false);
+        enterAs(res.role, { remote: true });
+      }).catch(function (e) {
+        busy(false);
+        fail((e && e.message) || '아이디 또는 비밀번호가 맞지 않아요.');
+      });
     });
   };
 
   /* ---------------- 다른 기기에서 불러오기 (온보딩·로그인 공통) ---------------- */
   KP.openImport = function () {
     U.modal({
-      title: '📥 다른 기기 데이터 불러오기',
-      body: '<div class="hint" style="line-height:1.65;margin-bottom:8px">부모 기기의 <b>설정 → 기기 간 동기화</b>에 있는 가족 코드와 firebaseConfig를 그대로 넣어 주세요. 계정·포인트·학습 기록이 이 기기로 내려와요. 이 기기에 있던 데이터는 가족 데이터로 바뀝니다.</div>' +
-        '<div class="field"><label>가족 코드</label><input class="input" id="impCode" placeholder="예: nayeong-home-1" autocomplete="off"></div>' +
-        '<div class="field"><label>firebaseConfig</label><textarea class="input" id="impConfig" rows="5" placeholder="const firebaseConfig = { apiKey: ... };"></textarea></div>' +
+      title: '📥 다른 가족 코드로 불러오기',
+      body: '<div class="hint" style="line-height:1.65;margin-bottom:8px">가족 코드만 확인하면 돼요. Firebase 설정(soso-home)은 앱에 이미 들어 있어요. 부모 기기의 <b>설정 → 기기 간 자동 동기화</b>에 보이는 코드를 그대로 넣어 주세요.</div>' +
+        '<div class="field"><label>가족 코드</label><input class="input" id="impCode" value="' + esc(cloudCode()) + '" placeholder="soso-kids" autocomplete="off"></div>' +
+        '<div class="field"><label>firebaseConfig (비워 두면 기본 soso-home 사용)</label><textarea class="input" id="impConfig" rows="4" placeholder="기본 설정을 쓰면 비워 두세요"></textarea></div>' +
         '<div id="impStatus" class="hint" style="margin-top:4px"></div>',
       footer: '<button class="btn ghost" data-act="closeModal">취소</button><button class="btn" data-act="doImport">불러오기</button>'
     });
@@ -276,9 +371,10 @@
     if (st) { st.style.color = ''; st.textContent = 'Firebase에서 불러오는 중이에요…'; }
     S.cloud.pullOnce(code, cfg).then(function () {
       U.closeModal();
-      try { S.cloud.connect(); } catch (e) {}
+      try { S.cloud.connect({ force: true }); } catch (e) {}
       KP.session = { role: null, childId: null };
       KP.ui.mode = 'auth'; KP.ui.view = 'home'; KP.ui.setupStep = 0; KP.ui.setup = {}; KP.quiz = null;
+      KP.ui.authView = 'login'; KP.ui.authProbe = 'found';
       KP.render();
       U.toast('가족 데이터를 불러왔어요 · 기존 계정으로 로그인하세요');
     }).catch(function (err) {
@@ -365,7 +461,7 @@
         '<div class="snav">' + sideNav + '</div>' +
         '<div class="side-foot">' + footChips +
           '<button class="logout" data-act="logout">↩ 로그아웃</button>' +
-          '<div class="logout" style="font-size:10px;opacity:.7">우리 아이 플래너 v1.1</div>' +
+          '<div class="logout" style="font-size:10px;opacity:.7">우리 아이 플래너 v1.2</div>' +
         '</div>' +
       '</aside>' +
       '<div class="main">' +
@@ -567,21 +663,90 @@
       var code = ((document.getElementById('fbCode') || {}).value || '').trim();
       var text = (document.getElementById('fbConfig') || {}).value || '';
       var cfg = S.cloud.parseConfig(text);
-      if (!cfg) { U.toast('firebaseConfig를 읽지 못했어요. 콘솔에서 통째로 복사해 붙여넣어 주세요.'); return; }
-      S.state.settings.firebase = { config: cfg, code: code || ('family-' + S.state.family.id), enabled: true };
-      S.save({ cloud: false });
-      S.cloud.connect();
-      U.toast('Firebase 연결을 시작했어요');
-      KP.render();
-    },
-    firebaseOff: function () {
-      S.state.settings.firebase.enabled = false;
+      if (text.trim() && !cfg) { U.toast('firebaseConfig를 읽지 못했어요. 콘솔에서 통째로 복사해 붙여넣거나, 비워 두면 기본 설정을 써요.'); return; }
+      S.state.settings.firebase = {
+        config: cfg || null,
+        code: code || '',
+        enabled: true, auto: true, off: false,
+        lastSyncAt: S.state.settings.firebase.lastSyncAt || ''
+      };
       S.save({ cloud: false });
       if (S.cloud.unsub) { try { S.cloud.unsub(); } catch (e) {} }
-      S.cloud.setStatus('off', '사용 안 함');
-      U.toast('동기화를 껐어요');
+      S.cloud.ref = null;
+      S.cloud.connect({ force: true });
+      U.toast('자동 동기화를 다시 시작했어요');
       KP.render();
     },
+    firebaseOff: function () { ACTIONS.toggleSync(); },
+    toggleSync: function () {
+      var C = S.cloud;
+      if (!C.isOff()) {
+        U.confirm({ title: '자동 동기화 끄기', body: '이 기기에서만 기록하게 돼요. 다른 기기와 더 이상 자동으로 맞춰지지 않아요.', ok: '끄기', danger: true }).then(function (ok) {
+          if (!ok) return;
+          S.state.settings.firebase.off = true;
+          S.state.settings.firebase.enabled = false;
+          S.save({ cloud: false });
+          if (C.unsub) { try { C.unsub(); } catch (e) {} }
+          C.ref = null;
+          C.setStatus('off', '자동 동기화가 꺼져 있어요');
+          U.toast('자동 동기화를 껐어요');
+          KP.render();
+        });
+        return;
+      }
+      S.state.settings.firebase.off = false;
+      S.state.settings.firebase.enabled = true;
+      S.state.settings.firebase.auto = true;
+      S.save({ cloud: false });
+      C.connect({ force: true });
+      U.toast('자동 동기화를 다시 켰어요');
+      KP.render();
+    },
+    syncNow: function () {
+      if (S.cloud.isOff()) { U.toast('자동 동기화가 꺼져 있어요 · 아래에서 다시 켜 주세요'); return; }
+      S.cloud.syncNow().then(function (res) {
+        if (res && res.connecting) U.toast('연결을 시작했어요 · 잠시 뒤 상태를 확인해 주세요');
+        else U.toast('지금 동기화했어요');
+        KP.paintCloud();
+      }).catch(function (e) {
+        U.toast((e && e.message) || '동기화하지 못했어요');
+        KP.paintCloud();
+        if (KP.ui.mode === 'parent' && KP.ui.view === 'psettings') KP.render();
+      });
+    },
+    openFamilyCode: function () {
+      U.modal({
+        title: '👨‍👩‍👧 가족 코드',
+        body: '<div class="hint" style="line-height:1.6">같은 코드를 쓰는 기기끼리 같은 기록을 봐요. 기본값은 <b>' + esc(S.cloud.baseCode()) + '</b>이고, 바꾸면 Firestore 보안 규칙의 코드도 같이 바꿔 주세요.</div>' +
+          '<div class="field"><label>가족 코드</label><input class="input" id="familyCodeInput" value="' + esc(S.cloud.baseCode()) + '" autocomplete="off"></div>' +
+          '<div class="hint">영문·숫자·- 3자 이상. 바꾼 뒤 새 코드로 다시 동기화돼요.</div>',
+        footer: '<button class="btn ghost" data-act="closeModal">취소</button><button class="btn" data-act="saveFamilyCode">저장 후 연결</button>'
+      });
+    },
+    saveFamilyCode: function () {
+      var el = document.getElementById('familyCodeInput');
+      var code = String((el && el.value) || '').trim();
+      if (!/^[A-Za-z0-9_-]{3,40}$/.test(code)) { U.toast('가족 코드는 영문·숫자·- 3자 이상으로 정해 주세요'); return; }
+      S.state.settings.firebase.code = code;
+      S.state.settings.firebase.enabled = true;
+      S.state.settings.firebase.auto = true;
+      S.state.settings.firebase.off = false;
+      S.save({ cloud: false });
+      if (S.cloud.unsub) { try { S.cloud.unsub(); } catch (e) {} }
+      S.cloud.ref = null;
+      S.cloud.connect({ force: true });
+      U.closeModal();
+      U.toast('가족 코드를 ' + code + '(으)로 바꿨어요 · 다시 연결 중');
+      KP.render();
+    },
+    copyRules: function () {
+      var text = S.cloud.rulesText(S.cloud.baseCode());
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { U.toast('보안 규칙을 복사했어요'); }).catch(function () { U.toast('아래 규칙을 직접 선택해 복사해 주세요'); });
+      } else U.toast('아래 규칙을 직접 선택해 복사해 주세요');
+    },
+    authShowSetup: function () { KP.ui.authView = 'setup'; KP.ui.setupStep = 0; KP.render(); },
+    authShowLogin: function () { KP.ui.authView = 'login'; KP.render(); },
     saveAcct: function (d) {
       var who = d && d.who;
       if (!roleIsParent()) { U.toast('부모 계정으로만 바꿀 수 있어요'); return; }
@@ -783,30 +948,53 @@
 
   /* ---------------- 클라우드 콜백 ---------------- */
   global.KP_CLOUD_STATUS = function (st, msg) {
-    if (KP.ui.mode === 'parent' && KP.ui.view === 'psettings') {
-      /* 화면이 떠 있으면 상태만 갱신 */
-      var chip = document.querySelector('.card .chip');
-      if (chip) chip.textContent = st === 'on' ? '연결됨' : st === 'error' ? '오류' : st === 'connecting' ? '연결 중' : '사용 안 함';
-    }
+    KP.paintCloud();
   };
   global.KP_CLOUD_APPLIED = function () {
     if (S.accountsMissing().length) {
       clearSession(); KP.session = { role: null, childId: null };
-      KP.ui.mode = 'auth'; KP.ui.setupStep = 0;
-    } else if (KP.session.role && KP.session.role !== 'parent' && !S.account(KP.session.role)) {
-      clearSession(); KP.session = { role: null, childId: null }; KP.ui.mode = 'auth';
+      KP.ui.mode = 'auth';
+      if (!KP.ui.authView) KP.ui.authView = 'login';
+    } else {
+      KP.ui.authProbe = 'found';
+      if (KP.session.role && KP.session.role !== 'parent' && !S.account(KP.session.role)) {
+        clearSession(); KP.session = { role: null, childId: null }; KP.ui.mode = 'auth'; KP.ui.authView = 'login';
+      }
     }
+    var quiet = (KP.ui.mode === 'auth') || !!document.querySelector('.modal-bg');
     KP.render();
-    U.toast('다른 기기의 기록을 불러왔어요');
+    if (!quiet) U.toast('다른 기기의 기록을 불러왔어요');
   };
 
   /* ---------------- 시작 ---------------- */
+  function probeRemote() {
+    KP.ui.authProbe = 'checking';
+    KP.ui.probeError = '';
+    if (!S.cloud || typeof S.cloud.probeFamily !== 'function') {
+      KP.ui.authProbe = 'error';
+      KP.render();
+      return;
+    }
+    S.cloud.probeFamily().then(function (res) {
+      KP.ui.authProbe = (res && res.exists) ? 'found' : 'none';
+      KP.ui.remoteAccounts = (res && res.accounts) || 0;
+    }).catch(function (err) {
+      KP.ui.authProbe = 'error';
+      KP.ui.probeError = (err && err.message) || '';
+    }).then(function () {
+      if (KP.ui.mode === 'auth') KP.render();
+    });
+  }
+
   function boot() {
     S.load();
     var missing = S.accountsMissing();
     if (missing.length) {
-      /* 처음이거나, 기존 가족 계정에서 넘어온 경우 → 없는 계정부터 만들기 */
+      /* 이 기기에 계정이 없음 → 서버에 가족 기록이 있는지 먼저 확인하고,
+         있을 때만 로그인 화면, 없을 때만 계정 만들기로 안내 */
       KP.ui.mode = 'auth'; KP.ui.setupStep = 0; KP.ui.setup = {};
+      KP.ui.authView = '';
+      KP.ui.authProbe = 'checking';
     } else {
       var sess = readSession();
       var okRole = sess && sess.role && (sess.role === 'parent' || S.account(sess.role));
@@ -826,7 +1014,9 @@
       if (document.getElementById('loginPw')) KP.doLogin();
       else if (document.getElementById('suPw2')) KP.setupNext();
     });
-    if (S.state.settings.firebase && S.state.settings.firebase.enabled) S.cloud.connect();
+    /* 설정을 붙여넣지 않아도 앱을 열면 자동으로 soso-home에 연결 */
+    if (S.cloud && !S.cloud.isOff()) S.cloud.connect();
+    if (missing.length) probeRemote();
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {

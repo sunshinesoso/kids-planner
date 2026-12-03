@@ -2,6 +2,7 @@
 import json, os, socket, threading, functools, http.server, socketserver, time, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FAKE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fake-firebase')
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a):
@@ -13,6 +14,14 @@ def serve():
     port = srv.server_address[1]
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv, port
+
+def install_fake_firebase(page):
+    """Firebase CDN 대신 가짜 SDK를 물려, 테스트가 실제 soso-home에 쓰지 않게 함"""
+    def handler(route):
+        name = 'app.js' if route.request.url.endswith('firebase-app.js') else 'firestore.js'
+        route.fulfill(status=200, content_type='application/javascript',
+                      body=open(os.path.join(FAKE, name), encoding='utf-8').read())
+    page.route('https://www.gstatic.com/firebasejs/**', handler)
 
 def create_accounts(page, ids=(('nayeong_family', '1234'), ('jihun', '1234'), ('daon', '1234'))):
     """첫 실행 온보딩: 부모·첫째·둘째 계정 3개를 만들고 로그인 화면까지"""
@@ -42,7 +51,7 @@ def to_account(page, ident='jihun', pw='1234'):
     logout(page)
     login_as(page, ident, pw)
 
-def run(flows, width=1440, height=950, mobile=False, user_agent=None):
+def run(flows, width=1440, height=950, mobile=False, user_agent=None, setup=None, fake_cloud=True):
     from playwright.sync_api import sync_playwright
     srv, port = serve()
     base = f'http://127.0.0.1:{port}/index.html'
@@ -59,7 +68,11 @@ def run(flows, width=1440, height=950, mobile=False, user_agent=None):
         page.on('pageerror', lambda e: errors.append(f'[pageerror] {e}'))
         page.on('response', lambda r: errors.append(f'[http {r.status}] {r.url}') if r.status >= 400 else None)
         page.on('requestfailed', lambda r: errors.append(f'[requestfailed] {r.url} {r.failure}') if 'favicon' not in r.url else None)
-        page.goto(base, wait_until='networkidle')
+        if fake_cloud:
+            install_fake_firebase(page)
+        if setup:
+            setup(page, base, ctx, port)
+        page.goto(base, wait_until='load')
         try:
             flows(page, base)
         finally:

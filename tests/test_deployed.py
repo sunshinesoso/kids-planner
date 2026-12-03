@@ -34,8 +34,10 @@ with sync_playwright() as p:
     # ---------- 데스크톱 ----------
     ctx = b.new_context(viewport={'width': 1440, 'height': 950})
     page = ctx.new_page(); watch(page)
-    page.goto(URL, wait_until='networkidle'); page.wait_for_timeout(500)
-    check('배포 사이트 접속', page.title().startswith('우리 아이 플래너'), page.title())
+    page.goto(URL, wait_until='load'); page.wait_for_timeout(2500)
+    check('배포 사이트 접속', page.title() == '우리 아이 플래너', page.title())
+    if not page.is_visible('#suId') and page.is_visible('[data-act="authShowSetup"]'):
+        page.click('[data-act="authShowSetup"]'); page.wait_for_timeout(400)
     page.screenshot(path=os.path.join(SHOTS, 'live-01-setup.png'))
     check('첫 실행 계정 만들기 화면', page.is_visible('#suId'))
     check('첫 실행에 다른 기기 불러오기 버튼', page.is_visible('[data-act="openImport"]'))
@@ -71,6 +73,9 @@ with sync_playwright() as p:
     check('설정 계정 관리 3줄', page.evaluate("document.querySelectorAll('.acct-row').length") == 3)
     check('설정에 Gemini API 키 입력칸', page.is_visible('#gemKey'))
     check('설정에 Gemini 연결 상태 배지', '미설정' in page.inner_text('.set-grid'))
+    check('설정에 자동 동기화 카드', '기기 간 자동 동기화' in page.inner_text('.set-grid'))
+    check('가족 코드 soso-kids 기본 표시', 'soso-kids' in page.inner_text('.set-grid'))
+    check('기본 firebaseConfig 내장', page.evaluate("Store.cloud.usingDefaultConfig()") is True)
     page.fill('#kidName_daon', '콩이')
     page.click('[data-act="saveKidName"][data-who="daon"]'); page.wait_for_timeout(500)
     check('배포 사이트에서 둘째 별명 변경', page.evaluate("Store.state.children.daon.name") == '콩이')
@@ -92,14 +97,16 @@ with sync_playwright() as p:
     page.wait_for_timeout(1800)
     check('서비스워커 등록', page.evaluate("navigator.serviceWorker.getRegistrations().then(r=>r.length)") >= 1)
     cached = page.evaluate("caches.keys()")
-    check('새 캐시 버전(v1.1.3) 적용', any('v1.1.3' in k for k in cached), cached)
+    check('새 캐시 버전(v1.2.0) 적용', any('v1.2.0' in k for k in cached), cached)
     ctx.close()
 
     # ---------- 모바일 ----------
     ctx2 = b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True,
                          user_agent='Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Mobile Safari/537.36')
     m = ctx2.new_page(); watch(m, '[m]')
-    m.goto(URL, wait_until='networkidle'); m.wait_for_timeout(500)
+    m.goto(URL, wait_until='load'); m.wait_for_timeout(2500)
+    if not m.is_visible('#suId') and m.is_visible('[data-act="authShowSetup"]'):
+        m.click('[data-act="authShowSetup"]'); m.wait_for_timeout(400)
     check('모바일: 계정 만들기 화면', m.is_visible('#suId'))
     fill_step(m, 'mom1', '1234'); fill_step(m, 'jh01', '1234'); fill_step(m, 'dn01', '1234')
     check('모바일: 로그인 화면', m.is_visible('#loginId'))

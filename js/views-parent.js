@@ -454,8 +454,15 @@
     var set = S.state.settings;
     var fb = set.firebase || {};
     var cfgText = fb.config ? JSON.stringify(fb.config, null, 2) : '';
-    var cloudStatus = S.cloud ? S.cloud.status : 'off';
-    var cloudMsg = S.cloud ? S.cloud.message : '';
+    var C = S.cloud || {};
+    var cloudMsg = C.message || '';
+    var off = !!(C.isOff && C.isOff());
+    var chip = (KP.cloudChipInfo ? KP.cloudChipInfo() : { text: '대기 중', state: 'off' });
+    var code = (C.baseCode ? C.baseCode() : 'soso-kids');
+    var usingDefaultCode = !C.usingDefaultCode || C.usingDefaultCode();
+    var usingDefaultCfg = !C.usingDefaultConfig || C.usingDefaultConfig();
+    var rules = C.rulesText ? C.rulesText(code) : '';
+    var permDenied = /규칙|permission/i.test(cloudMsg);
     var gem = set.gemini || {};
     var gemOn = !!(gem.key && String(gem.key).trim());
     return '' +
@@ -474,14 +481,29 @@
           ['parent', 'jihun', 'daon'].map(acctRow).join('') +
           '<div class="hint" style="margin-top:8px">아이 계정은 자기 화면만 볼 수 있고, 로그아웃해야 다른 계정으로 바꿀 수 있어요.</div>' +
         '</div>' +
-        '<div class="card pad-lg"><div class="card-h" style="padding:0 0 8px"><h3>기기 간 동기화 (선택)</h3><span class="sp"></span><span class="chip">' + (cloudStatus === 'on' ? '연결됨' : cloudStatus === 'error' ? '오류' : '사용 안 함') + '</span></div>' +
-          '<div class="hint" style="margin-bottom:8px">Firebase Firestore를 쓰면 폰과 PC가 같은 데이터를 실시간으로 봐요. 비워 두면 이 기기에만 저장돼요.</div>' +
-          '<div class="field"><label>가족 코드 (두 기기에 같은 값)</label><input class="input sm" id="fbCode" value="' + esc(fb.code || '') + '" placeholder="예: nayeong-home-1"></div>' +
-          '<div class="field"><label>firebaseConfig 붙여넣기</label><textarea class="input sm" id="fbConfig" rows="4" placeholder="const firebaseConfig = { apiKey: ... };">' + esc(cfgText) + '</textarea></div>' +
-          '<div style="display:flex;gap:6px;margin-top:8px"><button class="btn sm" data-act="saveFirebase">저장 후 연결</button>' +
-          '<button class="btn sm ghost" data-act="firebaseOff">사용 안 함</button></div>' +
-          '<div class="hint" style="margin-top:6px">' + (cloudMsg ? esc(cloudMsg) : '연결 상태가 여기에 보여요.') + '</div>' +
-          '<div class="hint" style="margin-top:6px">Firestore 보안 규칙에서 <b>families/{가족 코드}</b> 문서의 read·write를 허용해야 동기화됩니다.</div>' +
+        '<div class="card pad-lg" style="grid-column:1/-1"><div class="card-h" style="padding:0 0 8px"><h3>☁️ 기기 간 자동 동기화</h3><span class="sp"></span>' +
+          '<span class="chip" data-cloud-chip data-state="' + chip.state + '">' + chip.text + '</span></div>' +
+          '<div class="cloudline"><b>가족 코드</b> <code>' + esc(code) + '</code>' + (usingDefaultCode ? ' <span class="hint">(기본값)</span>' : '') +
+            '<span class="sp"></span><span class="hint">Firebase soso-home' + (usingDefaultCfg ? ' · 앱에 내장' : ' · 직접 설정') + '</span></div>' +
+          '<div class="hint" style="margin-top:8px">아이디·비밀번호로 로그인만 하면 아이 폰·태블릿·PC가 같은 기록을 실시간으로 봐요. 설정을 따로 불여 넣지 않아도 돼요.</div>' +
+          '<div class="syncbar">' +
+            '<button class="btn sm" data-act="syncNow">지금 동기화</button>' +
+            '<button class="btn sm ghost" data-act="openFamilyCode">가족 코드 변경</button>' +
+            '<button class="btn sm ' + (off ? 'green' : 'ghost') + '" data-act="toggleSync">' + (off ? '자동 동기화 켜기' : '자동 동기화 끄기') + '</button>' +
+          '</div>' +
+          '<div class="hint" data-sync-msg><div>' + esc(cloudMsg || (off ? '자동 동기화가 꺼져 있어요' : '연결 상태가 여기에 보여요.')) + '</div>' +
+            (C.lastSyncAt ? '<div class="hint">마지막 동기화 ' + U.timeAgo(C.lastSyncAt) + '</div>' : '') + '</div>' +
+          (permDenied ? '<div class="notice" style="margin-top:10px;background:#fdecec;border-color:#f5c6c6"><div>🚫 Firestore가 아직 이 가족 기록을 막고 있어요</div><div class="hint">Firebase 콘솔 → Firestore Database → 규칙 탭에 아래 규칙을 붙여넣고 <b>게시</b>하면 바로 연결돼요.</div></div>' : '') +
+          '<details class="adv"' + (permDenied ? ' open' : '') + '><summary>Firestore 보안 규칙 (복사해서 붙여넣기)</summary>' +
+            '<textarea class="rulesbox" id="rulesText" rows="14" readonly>' + esc(rules) + '</textarea>' +
+            '<button class="btn sm ghost" style="margin-top:6px" data-act="copyRules">규칙 복사</button>' +
+          '</details>' +
+          '<details class="adv"><summary>고급 설정 · firebaseConfig 직접 입력</summary>' +
+            '<div class="field" style="margin-top:8px"><label>firebaseConfig (비워 두면 내장 기본값)</label><textarea class="input sm" id="fbConfig" rows="4" placeholder="기본 soso-home 설정을 쓰면 비워 두세요">' + esc(cfgText) + '</textarea></div>' +
+            '<div class="field"><label>가족 코드</label><input class="input sm" id="fbCode" value="' + esc(fb.code || '') + '" placeholder="' + esc(code) + '"></div>' +
+            '<button class="btn sm" data-act="saveFirebase">저장 후 연결</button>' +
+            '<div class="hint" style="margin-top:6px">특별한 이유가 없으면 그대로 두세요. 기본값으로도 모든 기기가 연결돼요.</div>' +
+          '</details>' +
         '</div>' +
         '<div class="card pad-lg"><div class="card-h" style="padding:0 0 8px"><h3>백업 · 복원</h3></div>' +
           '<div class="hint">기기를 바꾸거나 데이터를 옮길 때 JSON 파일을 써요.</div>' +
@@ -492,7 +514,7 @@
         '</div>' +
         '<div class="card pad-lg"><div class="card-h" style="padding:0 0 8px"><h3>이 앱에 대하여</h3></div>' +
           '<div class="hint" style="line-height:1.7">우리 아이 플래너 · 방학 학습·생활 관리<br>P(포인트)는 상점에서, XP(경험치)는 레벨에만 써요.<br>모든 지급은 부모 승인 후 확정됩니다.</div>' +
-          '<div class="notice" style="margin-top:10px"><div>👨‍👩‍👧 ' + S.meta('jihun').label + ' ' + esc(S.meta('jihun').name) + ' · ' + esc(S.meta('jihun').grade) + ' / ' + S.meta('daon').label + ' ' + esc(S.meta('daon').name) + ' · ' + esc(S.meta('daon').grade) + '</div><div>🏠 데이터는 이 기기 브라우저에 저장돼요</div></div>' +
+          '<div class="notice" style="margin-top:10px"><div>👨‍👩‍👧 ' + S.meta('jihun').label + ' ' + esc(S.meta('jihun').name) + ' · ' + esc(S.meta('jihun').grade) + ' / ' + S.meta('daon').label + ' ' + esc(S.meta('daon').name) + ' · ' + esc(S.meta('daon').grade) + '</div><div>☁️ 로그인하면 폰·태블릿·PC에 자동으로 동기화돼요</div></div>' +
           '<button class="btn ghost sm" style="margin-top:10px" data-act="logout">로그아웃</button>' +
         '</div>' +
       '</div>';
