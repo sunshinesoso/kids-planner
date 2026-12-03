@@ -452,6 +452,7 @@
           '<div style="display:flex;gap:6px;margin-top:8px"><button class="btn sm" data-act="saveFirebase">저장 후 연결</button>' +
           '<button class="btn sm ghost" data-act="firebaseOff">사용 안 함</button></div>' +
           '<div class="hint" style="margin-top:6px">' + (cloudMsg ? esc(cloudMsg) : '연결 상태가 여기에 보여요.') + '</div>' +
+          '<div class="hint" style="margin-top:6px">Firestore 보안 규칙에서 <b>families/{가족 코드}</b> 문서의 read·write를 허용해야 동기화됩니다.</div>' +
         '</div>' +
         '<div class="card pad-lg"><div class="card-h" style="padding:0 0 8px"><h3>백업 · 복원</h3></div>' +
           '<div class="hint">기기를 바꾸거나 데이터를 옮길 때 JSON 파일을 써요.</div>' +

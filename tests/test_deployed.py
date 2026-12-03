@@ -44,7 +44,7 @@ with sync_playwright() as p:
     page.click('[data-act="quizExit"]'); page.wait_for_timeout(200)
     # 상점
     page.click('.snav-item[data-view="shop"]'); page.wait_for_timeout(300)
-    check('상점 아이템 19개', page.evaluate("document.querySelectorAll('.shop-grid .item').length") == 18, page.evaluate("document.querySelectorAll('.shop-grid .item').length"))
+    check('상점 아이템 18개', page.evaluate("document.querySelectorAll('.shop-grid .item').length") == 18, page.evaluate("document.querySelectorAll('.shop-grid .item').length"))
     page.screenshot(path=os.path.join(SHOTS, 'live-06-shop.png'), full_page=True)
     # 부모 승인
     page.click('.side [data-act="pickParent"]'); page.wait_for_timeout(300)
