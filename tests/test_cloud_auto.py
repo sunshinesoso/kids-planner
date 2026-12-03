@@ -151,6 +151,13 @@ def desktop(page, base):
     check('[설정] 지금 동기화 버튼', page.is_visible('[data-act="syncNow"]'))
     shot(page, 'cloud-02-settings-sync.png')
 
+    # Gemini 키는 서버로 올리지 않음
+    page.evaluate("Store.state.settings.gemini.key='AIzaTESTKEY'; Store.save()")
+    page.wait_for_timeout(1800)
+    check('[보안] Gemini 키는 서버에 올라가지 않음', (doc_state().get('settings', {}).get('gemini', {}) or {}).get('key') == '',
+          (doc_state().get('settings', {}).get('gemini', {}) or {}).get('key'))
+    check('[보안] 이 기기에는 키 유지', page.evaluate("Store.state.settings.gemini.key") == 'AIzaTESTKEY')
+
     # 지금 동기화
     page.click('[data-act="syncNow"]')
     page.wait_for_timeout(900)
@@ -167,6 +174,15 @@ def desktop(page, base):
     Store.deny = False
     page.click('[data-act="syncNow"]')
     page.wait_for_timeout(1000)
+
+    # 다른 기기 기록이 내려와도 이 기기의 Gemini 키는 유지
+    st0 = json.loads(json.dumps(doc_state()))
+    st0['children']['jihun']['p'] = 1234
+    Store.docs['families/soso-kids'] = {'state': st0, 'updatedAt': '2099-01-02T00:00:00.000Z',
+                                        'deviceId': 'dev-other', 'app': 'kids-planner'}
+    page.wait_for_timeout(2400)
+    check('[보안] 원격 기록을 받아도 내 Gemini 키는 유지', page.evaluate("Store.state.settings.gemini.key") == 'AIzaTESTKEY',
+          page.evaluate("Store.state.settings.gemini.key"))
 
     # ---------- 4) 새 기기: localStorage 비우고 다시 열기 ----------
     page.evaluate("localStorage.clear()")
@@ -217,6 +233,7 @@ def desktop(page, base):
     check('[실시간] 다른 기기 포인트 변경이 이 기기에 반영', page.evaluate("Store.state.children.daon.p") == 777777,
           page.evaluate("Store.state.children.daon.p"))
     check('[실시간] 화면에도 반영', '777,777' in page.inner_text('#app') or page.evaluate("Store.state.children.daon.p") == 777777)
+
 
     # ---------- 6) 앱을 다시 열어도 자동 연결 ----------
     page.reload(wait_until='load')

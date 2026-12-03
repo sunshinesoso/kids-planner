@@ -786,8 +786,11 @@
     },
 
     payload: function () {
+      var s = clone(S.state);
+      /* Gemini API 키는 이 기기에만 — 서버에는 올리지 않음 */
+      if (s.settings && s.settings.gemini) s.settings.gemini.key = '';
       return {
-        state: S.state,
+        state: s,
         updatedAt: S.state.meta.updatedAt,
         deviceId: S.state.meta.deviceId,
         at: new Date().toISOString(),
@@ -956,9 +959,11 @@
         var keepUi = S.state.ui;
         var dev = S.state.meta.deviceId;
         var cur = cloud.setting();
+        var localGem = S.state.settings.gemini;
         var next = S.migrate(clone(remoteState));
         next.meta = next.meta || {};
         next.meta.deviceId = dev;
+        if (localGem) next.settings.gemini = localGem; /* 내 Gemini 키는 그대로 */
         next.ui = {
           childId: (keepUi && keepUi.childId) || next.ui.childId || 'jihun',
           view: (keepUi && keepUi.view) || 'home',
@@ -985,10 +990,12 @@
       var keepUi = S.state.ui;
       var dev = S.state.meta ? S.state.meta.deviceId : uid('dev');
       var cur = cloud.setting();
+      var localGem = S.state.settings.gemini;
       var next = S.migrate(clone(remoteState));
       next.meta = next.meta || {};
       next.meta.deviceId = dev;
       next.meta.updatedAt = nowIso();
+      if (localGem) next.settings.gemini = localGem; /* 내 Gemini 키는 그대로 */
       next.ui = {
         childId: (keepUi && keepUi.childId) || next.ui.childId || 'jihun',
         view: 'home',
