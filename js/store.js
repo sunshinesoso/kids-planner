@@ -778,7 +778,7 @@
       function friendly(msg) { var e = new Error(msg); e.friendly = true; return e; }
       var CDN = 'https://www.gstatic.com/firebasejs/10.12.2';
       var imp = new Function('u', 'return import(u);');
-      return Promise.all([imp(CDN + '/firebase-app.js'), imp(CDN + '/firebase-firestore.js')])
+      var work = Promise.all([imp(CDN + '/firebase-app.js'), imp(CDN + '/firebase-firestore.js')])
         .then(function (mods) {
           var appMod = mods[0], fs = mods[1];
           var name = 'kids-' + (cfg.projectId || 'app');
@@ -800,6 +800,13 @@
           if (err && err.friendly) throw err;
           throw friendly('Firebase에서 불러오지 못했어요. firebaseConfig·가족 코드·인터넷 연결을 확인해 주세요.');
         });
+      /* 응답이 없을 때 무한 대기하지 않도록 15초 제한 */
+      var limit = new Promise(function (_, reject) {
+        setTimeout(function () {
+          reject(friendly('불러오기가 오래 걸려요. 인터넷 연결과 firebaseConfig를 확인하고 다시 시도해 주세요.'));
+        }, 15000);
+      });
+      return Promise.race([work, limit]);
     },
 
     pullOnce: function (code, cfgText) {
