@@ -16,7 +16,8 @@
       '<div class="hud">' +
         '<div class="hava"><img src="' + m.avatar + '" alt=""></div>' +
         '<div class="hinfo">' +
-          '<div class="hn"><span class="lv">LV.' + c.level + '</span>' + m.label + ' ' + m.name + ' <span>' + m.grade + '</span></div>' +
+          '<div class="hn"><span class="lv">LV.' + c.level + '</span>' + m.label + ' ' + m.name + ' <span>' + m.grade + '</span>' +
+            (KP.canEditName(id) ? ' <button class="linkish" data-act="editName" data-id="' + id + '" title="별명 바꾸기" aria-label="별명 바꾸기" style="font-size:12px">✏️</button>' : '') + '</div>' +
           '<div class="hxp"><div class="bar gold"><i style="width:' + pct(c.xp, need) + '%"></i></div><em>' + c.xp + ' / ' + need + ' XP</em></div>' +
         '</div>' +
         '<div class="hpv">' + won(c.p) + '<small>P</small></div>' +

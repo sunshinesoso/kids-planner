@@ -54,11 +54,20 @@ def flows(page, base):
     after = page.evaluate("Store.wrongList('jihun').length")
     check('오답 다시 풀기 → 해결 처리', before == 1 and after == 0, (before, after))
 
-    # AI 키 없음 안내
+    # AI 키 없음 → 설정 안내 (키 입력칸 대신)
     page.evaluate("KP.ui.mode='parent'; KP.ui.view='plearn'; KP.render()"); page.wait_for_timeout(300)
-    page.click('[data-act="aiGenerate"]'); page.wait_for_timeout(300)
+    check('Gemini 키 없으면 설정 안내', '설정에서 Gemini API 키를 먼저 입력해 주세요' in page.inner_text('#app'))
+    check('키 없으면 생성 버튼 없음', page.query_selector('[data-act="aiGenerate"]') is None)
+    check('키 없으면 학습 관리에 키 입력칸 없음', page.query_selector('#gemKey') is None)
+
+    # 키 저장 후 생성 폼 노출 (실제 API 호출은 하지 않음 — 단원 빈 값 검증까지만)
+    page.evaluate("Store.state.settings.gemini.key='AIzaTESTONLY'; Store.save(); KP.render();")
+    page.wait_for_timeout(250)
+    check('키 있으면 생성 버튼 노출', page.query_selector('[data-act="aiGenerate"]') is not None)
+    page.click('[data-act="aiGenerate"]'); page.wait_for_timeout(250)
     txt = page.inner_text('#aiStatus')
-    check('Gemini 키 없으면 안내', 'Gemini API 키' in txt, txt)
+    check('단원 비우면 안내', '단원 이름' in txt, txt)
+    page.evaluate("Store.state.settings.gemini.key=''; Store.save(); KP.render();")
 
     # firebaseConfig 파서
     cfg = page.evaluate("Store.cloud.parseConfig('const firebaseConfig = { apiKey: \"k\", projectId: \"p\", appId: \"a\" };')")

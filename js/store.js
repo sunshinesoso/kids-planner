@@ -173,7 +173,26 @@
     /* ---- 파생 값 ---- */
     today: function () { return dayStr(); },
     child: function (id) { return this.state.children[id || this.state.ui.childId]; },
-    meta: function (id) { return global.DATA.CHILD_META[id]; },
+    /* 이름은 아이별로 바꿀 수 있음 — meta.name은 항상 지금 저장된 별명을 돌려줌 */
+    meta: function (id) {
+      var base = global.DATA.CHILD_META[id];
+      if (!base) return base;
+      var c = this.state && this.state.children ? this.state.children[id] : null;
+      var name = (c && c.name && String(c.name).trim()) || base.name;
+      return { id: base.id, label: base.label, name: name, grade: base.grade, avatar: base.avatar, hero: base.hero, heroEquip: base.heroEquip, pick: base.pick, color: base.color };
+    },
+    setChildName: function (id, name) {
+      if (['jihun', 'daon'].indexOf(id) < 0) return { error: '이름을 바꿀 아이를 찾지 못했어요' };
+      var val = String(name == null ? '' : name).replace(/\s+/g, ' ').trim();
+      if (!val) return { error: '별명을 적어 주세요' };
+      if (val.length > 10) return { error: '별명은 10자까지 가능해요' };
+      if (/[<>]/.test(val)) return { error: '사용할 수 없는 글자가 들어 있어요' };
+      var c = this.state.children[id];
+      if (!c) return { error: '아이 정보를 찾지 못했어요' };
+      c.name = val;
+      this.save();
+      return { name: val };
+    },
 
     xpNeed: function (child) { return child.level * 100; },
 

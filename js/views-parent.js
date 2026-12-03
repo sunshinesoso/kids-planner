@@ -175,7 +175,8 @@
     var id = KP.ui.pchild || 'jihun';
     var reward = S.state.settings.studyReward[id];
     var subs = S.subjects(id);
-    var gem = S.state.settings.gemini;
+    var gem = S.state.settings.gemini || {};
+    var gemOn = !!(gem.key && String(gem.key).trim());
     return '' +
       '<div class="page-head"><div class="ph-t"><div class="eyebrow">학습 관리</div><div class="h1">문제 은행 · 학습 설정</div>' +
       '<div class="sub">아이별 보상 포인트와 하루 학습량을 정하고, AI로 새 문제를 만들 수 있어요.</div></div></div>' +
@@ -190,9 +191,10 @@
           '<div class="set-row"><label>학습지 1세트 경험치</label><span class="tinput" style="width:110px"><input type="number" min="0" step="5" value="' + reward.xp + '" data-change="studyReward" data-key="xp"><em>XP</em></span></div>' +
           '<div class="hint" style="margin-top:8px">변경하면 다음 학습지부터 적용돼요.</div>' +
         '</div>' +
-        '<div class="card pad-lg"><div class="card-h" style="padding:0 0 6px"><h3>AI 새 문제 만들기</h3><span class="sp"></span><span class="hint">Gemini</span></div>' +
-          '<div class="field"><label>Gemini API 키</label><input class="input sm" type="password" id="gemKey" placeholder="AIza..." value="' + esc(gem.key || '') + '"></div>' +
-          '<div class="field"><label>모델</label><input class="input sm" id="gemModel" value="' + esc(gem.model || 'gemini-3.5-flash-lite') + '"></div>' +
+        '<div class="card pad-lg"><div class="card-h" style="padding:0 0 6px"><h3>AI 새 문제 만들기</h3><span class="sp"></span>' +
+          (gemOn ? '<span class="chip" style="background:#e8f8ee;border-color:#c6ecd6;color:#1a8f4c">연결됨</span>' : '<span class="chip" style="background:#f4f4f6;border-color:#e3e3e8;color:#8b8b96">미설정</span>') +
+        '</div>' +
+        (gemOn ?
           '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
             '<div class="field"><label>과목</label><select class="select" id="aiSubject">' + subs.map(function (s) { return '<option value="' + s.id + '">' + esc(s.name) + '</option>'; }).join('') + '</select></div>' +
             '<div class="field"><label>단원 이름</label><input class="input sm" id="aiUnit" placeholder="예: 분수의 나눗셈"></div>' +
@@ -201,9 +203,12 @@
             '<div class="field"><label>문제 수</label><input class="input sm" type="number" id="aiCount" value="5" min="1" max="10"></div>' +
             '<div class="field"><label>난이도</label><select class="select" id="aiLevel"><option>기본</option><option>심화</option><option>쉬움</option></select></div>' +
           '</div>' +
-          '<div style="display:flex;gap:6px;margin-top:10px"><button class="btn sm" data-act="saveGemini">키 저장</button><button class="btn sm gold" data-act="aiGenerate">AI 문제 생성</button></div>' +
-          '<div class="hint" style="margin-top:6px">키는 이 기기에만 저장돼요. 만든 문제는 아래 문제 은행에 추가됩니다.</div>' +
-          '<div id="aiStatus" class="hint" style="margin-top:4px"></div>' +
+          '<div style="display:flex;gap:6px;margin-top:10px"><button class="btn sm gold" data-act="aiGenerate">AI 문제 생성</button></div>' +
+          '<div class="hint" style="margin-top:6px">Gemini 키는 <button class="linkish" data-act="go" data-view="psettings">설정</button>에서 바꿀 수 있어요. 만든 문제는 아래 문제 은행에 추가됩니다.</div>' +
+          '<div id="aiStatus" class="hint" style="margin-top:4px"></div>' :
+          '<div class="empty" style="padding:20px 10px"><div class="em">🔑</div>설정에서 Gemini API 키를 먼저 입력해 주세요</div>' +
+          '<div style="display:flex;justify-content:center"><button class="btn sm" data-act="go" data-view="psettings">설정으로 이동</button></div>' +
+          '<div class="hint" style="margin-top:8px;text-align:center">키를 저장하면 여기서 과목·단원·난이도를 골라 문제를 만들 수 있어요.</div>') +
         '</div>' +
       '</div>' +
       '<div class="sec-title">문제 은행 <span class="hint">' + S.meta(id).name + ' · 과목별 단원</span></div>' +
@@ -222,11 +227,15 @@
   };
 
   KP.saveGemini = function () {
-    var key = (document.getElementById('gemKey') || {}).value || '';
-    var model = (document.getElementById('gemModel') || {}).value || 'gemini-3.5-flash-lite';
-    S.state.settings.gemini = { key: key.trim(), model: model.trim() || 'gemini-3.5-flash-lite' };
+    var cur = S.state.settings.gemini || {};
+    var keyEl = document.getElementById('gemKey');
+    var modelEl = document.getElementById('gemModel');
+    var key = (keyEl ? keyEl.value : cur.key) || '';
+    var model = (modelEl ? modelEl.value : cur.model) || 'gemini-3.5-flash-lite';
+    S.state.settings.gemini = { key: String(key).trim(), model: String(model).trim() || 'gemini-3.5-flash-lite' };
     S.save();
-    U.toast('Gemini 설정을 저장했어요');
+    U.toast(S.state.settings.gemini.key ? 'Gemini API 키를 저장했어요 · 연결됨' : '키를 비웠어요 · AI 문제 생성 꺼짐');
+    KP.render();
   };
 
   KP.generateAI = function () {
@@ -238,7 +247,7 @@
     var unit = ((document.getElementById('aiUnit') || {}).value || '').trim();
     var count = Math.min(10, Math.max(1, Number((document.getElementById('aiCount') || {}).value) || 5));
     var level = (document.getElementById('aiLevel') || {}).value || '기본';
-    if (!key) { if (status) status.textContent = '먼저 Gemini API 키를 넣고 저장해 주세요.'; return; }
+    if (!key) { if (status) status.textContent = '설정에서 Gemini API 키를 먼저 입력해 주세요.'; return; }
     if (!unit) { if (status) status.textContent = '단원 이름을 적어 주세요.'; return; }
     var subjName = (D.BANK[id][subj] || {}).name || subj;
     if (status) status.textContent = 'AI가 문제를 만드는 중이에요…';
@@ -428,12 +437,13 @@
 
   /* ---------------- 설정 ---------------- */
   function acctRow(who) {
-    var info = (KP.ROLE_INFO || {})[who] || { icon: '👤', label: who };
+    var info = (KP.roleInfo ? KP.roleInfo(who) : null) || { icon: '👤', label: who };
     var a = S.account(who) || { id: '' };
     return '<div class="acct-row">' +
-      '<div class="acct-who"><span class="acct-ic">' + info.icon + '</span><div><b>' + esc(info.label) + '</b>' +
-        '<div class="hint">' + (who === 'parent' ? '모든 화면 · 승인·관리' : '자기 화면만') + '</div></div></div>' +
+      '<div class="acct-who"><span class="acct-ic">' + info.icon + '</span><div><b>' + esc(who === 'parent' ? info.label : (info.roleLabel || info.label)) + '</b>' +
+        '<div class="hint">' + (who === 'parent' ? '모든 화면 · 승인·관리' : '자기 화면만 · 별명 변경 가능') + '</div></div></div>' +
       '<div class="acct-f">' +
+        (who === 'parent' ? '' : '<input class="input sm" id="kidName_' + who + '" value="' + esc(S.meta(who).name) + '" maxlength="10" aria-label="' + esc(info.label) + ' 별명" placeholder="별명 (1~10자)" autocomplete="off"><button class="btn sm ghost" data-act="saveKidName" data-who="' + who + '">별명 저장</button>') +
         '<input class="input sm" id="acctId_' + who + '" value="' + esc(a.id) + '" aria-label="' + esc(info.label) + ' 아이디" autocomplete="off">' +
         '<input class="input sm" type="password" id="acctPw_' + who + '" placeholder="새 비밀번호 (바꿀 때만)" autocomplete="new-password">' +
         '<button class="btn sm" data-act="saveAcct" data-who="' + who + '">저장</button>' +
@@ -446,12 +456,21 @@
     var cfgText = fb.config ? JSON.stringify(fb.config, null, 2) : '';
     var cloudStatus = S.cloud ? S.cloud.status : 'off';
     var cloudMsg = S.cloud ? S.cloud.message : '';
+    var gem = set.gemini || {};
+    var gemOn = !!(gem.key && String(gem.key).trim());
     return '' +
       '<div class="page-head"><div class="ph-t"><div class="eyebrow">설정</div><div class="h1">계정 · 데이터</div>' +
-      '<div class="sub">부모·첫째·둘째 계정, 기기 간 동기화, 백업까지 여기서 관리해요.</div></div></div>' +
+      '<div class="sub">AI 문제 생성 키, 부모·첫째·둘째 계정, 기기 간 동기화, 백업까지 여기서 관리해요.</div></div></div>' +
       '<div class="set-grid">' +
+        '<div class="card pad-lg" style="grid-column:1/-1"><div class="card-h" style="padding:0 0 8px"><h3>🔑 AI 문제 생성 (Gemini)</h3><span class="sp"></span><span class="chip" style="' + (gemOn ? 'background:#e8f8ee;border-color:#c6ecd6;color:#1a8f4c' : 'background:#f4f4f6;border-color:#e3e3e8;color:#8b8b96') + '">' + (gemOn ? '연결됨' : '미설정') + '</span></div>' +
+          '<div class="hint" style="margin-bottom:10px">학습 관리에서 AI 문제를 만들 때 쓰는 Gemini API 키를 여기에 저장해요. 구글 AI Studio(aistudio.google.com)에서 발급받은 키를 붙여넣으면 돼요.</div>' +
+          '<div class="field"><label>Gemini API 키</label><input class="input sm" type="password" id="gemKey" placeholder="AIza..." value="' + esc(gem.key || '') + '" autocomplete="off"></div>' +
+          '<div class="field" style="max-width:340px"><label>모델</label><input class="input sm" id="gemModel" value="' + esc(gem.model || 'gemini-3.5-flash-lite') + '"></div>' +
+          '<div style="display:flex;gap:6px;margin-top:4px"><button class="btn sm" data-act="saveGemini">키 저장</button></div>' +
+          '<div class="hint" style="margin-top:8px">키는 이 기기 브라우저에만 저장되고, 문제를 만들 때만 Google Gemini로 전송돼요. 칸을 비우고 저장하면 연결이 해제됩니다.</div>' +
+        '</div>' +
         '<div class="card pad-lg" style="grid-column:1/-1"><div class="card-h" style="padding:0 0 8px"><h3>계정 관리 — 부모 · 첫째 · 둘째</h3><span class="sp"></span><span class="hint">부모만 변경할 수 있어요</span></div>' +
-          '<div class="hint" style="margin-bottom:10px">아이디·비밀번호를 바꾸면 다음 로그인부터 새 값으로 들어가요. 아이가 비밀번호를 잊었을 때도 여기서 다시 정해 줄 수 있어요.</div>' +
+          '<div class="hint" style="margin-bottom:10px">아이디·비밀번호를 바꾸면 다음 로그인부터 새 값으로 들어가요. 아이가 비밀번호를 잊었을 때도 여기서 다시 정해 줄 수 있어요. 아이 별명도 여기서 바꿀 수 있어요.</div>' +
           ['parent', 'jihun', 'daon'].map(acctRow).join('') +
           '<div class="hint" style="margin-top:8px">아이 계정은 자기 화면만 볼 수 있고, 로그아웃해야 다른 계정으로 바꿀 수 있어요.</div>' +
         '</div>' +
@@ -473,7 +492,7 @@
         '</div>' +
         '<div class="card pad-lg"><div class="card-h" style="padding:0 0 8px"><h3>이 앱에 대하여</h3></div>' +
           '<div class="hint" style="line-height:1.7">우리 아이 플래너 · 방학 학습·생활 관리<br>P(포인트)는 상점에서, XP(경험치)는 레벨에만 써요.<br>모든 지급은 부모 승인 후 확정됩니다.</div>' +
-          '<div class="notice" style="margin-top:10px"><div>👨‍👩‍👧 첫째 지훈 · 초6 / 둘째 다온 · 초1</div><div>🏠 데이터는 이 기기 브라우저에 저장돼요</div></div>' +
+          '<div class="notice" style="margin-top:10px"><div>👨‍👩‍👧 ' + S.meta('jihun').label + ' ' + esc(S.meta('jihun').name) + ' · ' + esc(S.meta('jihun').grade) + ' / ' + S.meta('daon').label + ' ' + esc(S.meta('daon').name) + ' · ' + esc(S.meta('daon').grade) + '</div><div>🏠 데이터는 이 기기 브라우저에 저장돼요</div></div>' +
           '<button class="btn ghost sm" style="margin-top:10px" data-act="logout">로그아웃</button>' +
         '</div>' +
       '</div>';

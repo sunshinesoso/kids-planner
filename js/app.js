@@ -16,12 +16,14 @@
 
   KP.quiz = KP.quiz || null;
 
-  var ROLE_INFO = {
-    parent: { icon: '🔐', label: '부모(관리자)', short: '부모' },
-    jihun: { icon: '🧒', label: '첫째 지훈', short: '지훈' },
-    daon: { icon: '👧', label: '둘째 다온', short: '다온' }
-  };
-  KP.ROLE_INFO = ROLE_INFO;/* views-parent 설정 화면에서도 사용 */
+  /* 역할 정보 — 아이 이름은 저장된 별명을 그때그때 읽어 옴 */
+  function roleInfo(role) {
+    if (role === 'parent') return { icon: '🔐', label: '부모(관리자)', short: '부모' };
+    var m = S.meta(role);
+    if (!m) return { icon: '👤', label: role, short: role };
+    return { icon: role === 'jihun' ? '🧒' : '👧', label: m.label + ' ' + m.name, short: m.name, roleLabel: m.label };
+  }
+  KP.roleInfo = roleInfo;/* views-parent 설정 화면에서도 사용 */
 
   var NAV_KID = [
     ['home', '🏠', '홈'],
@@ -108,7 +110,7 @@
       '<div class="auth-h">로그인</div>' +
       '<div class="auth-note" style="text-align:left;background:#f4efff;border:1px solid #e2d8fa;border-radius:10px;padding:9px 11px">' +
         '부모·첫째·둘째 계정이 따로 있어요. 아이디와 비밀번호를 넣으면 그 화면으로 바로 들어가요.<br>' +
-        '<b>부모</b>는 승인·관리 · <b>지훈·다온</b>은 자기 화면만 볼 수 있어요.</div>' +
+        '<b>부모</b>는 승인·관리 · <b>' + esc(S.meta('jihun').name + '·' + S.meta('daon').name) + '</b>은 자기 화면만 볼 수 있어요.</div>' +
       '<div class="field"><label>아이디</label><input class="input" id="loginId" autocomplete="username" placeholder="아이디"></div>' +
       '<div class="field"><label>비밀번호</label><input class="input" id="loginPw" type="password" autocomplete="current-password" placeholder="비밀번호"></div>' +
       '<div id="loginErr"></div>' +
@@ -122,14 +124,14 @@
     if (KP.ui.setupStep >= roles.length) KP.ui.setupStep = 0;
     var step = KP.ui.setupStep || 0;
     var role = roles[step];
-    var info = ROLE_INFO[role];
+    var info = roleInfo(role);
     var draft = (KP.ui.setup && KP.ui.setup[role]) || {};
     var existing = S.account(role);
     var sugId = draft.id || (existing && existing.id) || (role === 'parent' ? (S.state.family.id || '') : role);
     var fresh = roles.length === 3 && step === 0;
     var steps = roles.map(function (r, i) {
       var cls = i < step ? 'done' : i === step ? 'on' : '';
-      return '<span class="' + cls + '">' + (i + 1) + '. ' + ROLE_INFO[r].short + '</span>';
+      return '<span class="' + cls + '">' + (i + 1) + '. ' + roleInfo(r).short + '</span>';
     }).join('');
     return authShell(
       '<div class="auth-steps">' + steps + '</div>' +
@@ -242,7 +244,7 @@
       KP.quiz = null;
       saveSession();
       KP.render();
-      U.toast(ROLE_INFO[who].label + ' 계정으로 들어왔어요');
+      U.toast(roleInfo(who).label + ' 계정으로 들어왔어요');
     });
   };
 
@@ -358,6 +360,28 @@
     KP.render();
   };
 
+  /* ---------------- 아이 별명 바꾸기 ---------------- */
+  KP.canEditName = function (id) {
+    return KP.session.role === 'parent' || KP.session.role === id;
+  };
+  KP.openNameEdit = function (id) {
+    var m = S.meta(id);
+    if (!m) return;
+    if (!KP.canEditName(id)) { U.toast('내 별명만 바꿀 수 있어요'); return; }
+    var cur = (S.child(id) || {}).name || m.name;
+    U.modal({
+      title: '✏️ ' + m.label + ' 별명 바꾸기',
+      body: '<div class="field"><label>' + esc(m.label) + ' 별명</label>' +
+        '<input class="input" id="kidNameInput" maxlength="10" value="' + esc(cur) + '" placeholder="예: ' + esc(m.name) + '" autocomplete="off"></div>' +
+        '<div class="hint" style="margin-top:2px">1~10자. 홈·상점·캐릭터·리포트 등 모든 화면에 이 별명으로 보여요.</div>',
+      footer: '<button class="btn ghost" data-act="closeModal">취소</button><button class="btn" data-act="saveKidName" data-who="' + id + '">저장</button>',
+      onMount: function () {
+        var el = document.getElementById('kidNameInput');
+        if (el) { el.focus(); el.select(); }
+      }
+    });
+  };
+
   /* ---------------- 액션 ---------------- */
   var ACTIONS = {
     closeModal: function () { U.closeModal(); },
@@ -462,6 +486,18 @@
     },
     saveGemini: function () { KP.saveGemini(); },
     aiGenerate: function () { KP.generateAI(); },
+    editName: function (d) { KP.openNameEdit(d.id || KP.session.childId); },
+    saveKidName: function (d) {
+      var who = d.who;
+      if (!KP.canEditName(who)) { U.toast('내 별명만 바꿀 수 있어요'); return; }
+      var el = document.getElementById('kidNameInput') || document.getElementById('kidName_' + who);
+      if (!el) return;
+      var res = S.setChildName(who, el.value);
+      if (res.error) { U.toast(res.error); return; }
+      U.closeModal();
+      U.toast('별명을 "' + res.name + '"로 저장했어요');
+      KP.render();
+    },
     delUnit: function (d) {
       var id = KP.ui.pchild;
       U.confirm({ title: 'AI 문제 삭제', body: '이 단원의 AI 문제를 지울까요?', ok: '삭제', danger: true }).then(function (ok) {
@@ -531,7 +567,7 @@
           if (h) S.state.family.pw = h;
         }
         S.save();
-        U.toast(ROLE_INFO[who].label + ' 계정을 저장했어요' + (h ? ' · 새 비밀번호로 로그인해요' : ''));
+        U.toast(roleInfo(who).label + ' 계정을 저장했어요' + (h ? ' · 새 비밀번호로 로그인해요' : ''));
         KP.render();
       }
       if (pw) S.hashText(pw).then(apply);
