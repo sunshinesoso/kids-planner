@@ -1,0 +1,470 @@
+/* ============================================================
+   부모(관리자) 화면
+   ============================================================ */
+(function (global) {
+  'use strict';
+  var S = global.Store, D = global.DATA, U = global.KP.ui;
+  var esc = U.esc, pct = U.pct, won = U.won;
+  var KP = global.KP;
+  KP.views = KP.views || {};
+
+  function kidCard(id) {
+    var c = S.child(id), m = S.meta(id);
+    var total = S.missions(id).length, done = S.doneCount(id);
+    var pend = S.pending(id).length;
+    return '<div class="kid-card">' +
+      '<img src="' + m.avatar + '" alt="">' +
+      '<div class="kc-i">' +
+        '<div class="kn">' + m.label + ' ' + m.name + ' <span class="lv">LV.' + c.level + '</span><span class="sp"></span>' + (pend ? '<span class="status-tag wait">승인 ' + pend + '</span>' : '') + '</div>' +
+        '<div class="ks">오늘 미션 ' + done + ' / ' + total + ' · 게임 ' + S.gameToday(id) + '분 사용</div>' +
+        '<div class="bar gold"><i style="width:' + pct(done, total) + '%"></i></div>' +
+        '<div class="kp">' + won(c.p) + ' P · ' + S.gameLeft(id) + '분 남음</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  /* ---------------- 부모 대시보드 ---------------- */
+  KP.views.pdash = function () {
+    var pending = S.pending();
+    var week = { p: 0, xp: 0, game: 0, missions: 0 };
+    ['jihun', 'daon'].forEach(function (id) {
+      var wp = S.weekPoints(id);
+      week.p += wp.p; week.xp += wp.xp;
+      week.missions += S.weekStats(id).done;
+      S.child(id).game.sessions.forEach(function (s) {
+        var from = new Date(); from.setDate(from.getDate() - 6); from.setHours(0, 0, 0, 0);
+        if (new Date(s.end || s.start || Date.now()) >= from) week.game += s.minutes;
+      });
+    });
+    var alerts = S.parentAlerts().slice(0, 4);
+    var rej = S.state.notifications.filter(function (n) { return n.childId !== 'parent'; }).slice(0, 3);
+    var studyToday = S.state.attempts.filter(function (a) { return a.day === S.today(); }).reduce(function (n, a) { return n + a.total; }, 0);
+
+    return '' +
+      '<div class="page-head"><div class="ph-t"><div class="eyebrow">부모 대시보드</div><div class="h1">' + U.greeting() + ', 나영님</div>' +
+      '<div class="sub">두 아이의 오늘 미션과 포인트를 한눈에 확인하세요.</div></div>' +
+      '<div class="ph-a"><span class="chip">' + U.dayLabel(S.today()) + '</span>' +
+      '<button class="btn sm" data-act="pgo" data-view="papprove">승인 ' + pending.length + '건 확인</button></div></div>' +
+      '<div class="kid-cards">' + kidCard('jihun') + kidCard('daon') + '</div>' +
+      (pending.length ? '<div class="card pad" style="margin-top:14px;background:linear-gradient(180deg,#fff8ea,#fff);border-color:#f2e2bc">' +
+        '<div style="display:flex;align-items:center;gap:8px"><span style="font-size:18px">🔔</span><b style="font-size:13.5px;color:#a8770c">승인 대기 ' + pending.length + '건</b>' +
+        '<span class="sp"></span><button class="btn sm gold" data-act="pgo" data-view="papprove">바로 확인</button></div>' +
+        '<div class="hint" style="margin-top:6px">' + pending.slice(0, 3).map(function (r) { return esc(S.meta(r.childId).label) + ' · ' + esc(r.title); }).join(' · ') + '</div>' +
+      '</div>' : '') +
+      '<div class="grid cols-4" style="margin-top:14px">' +
+        '<div class="stat"><b>' + studyToday + '문제</b><span>오늘 푼 학습 문제</span></div>' +
+        '<div class="stat gold"><b>+' + won(week.p) + 'P</b><span>이번 주 획득 포인트</span></div>' +
+        '<div class="stat mint"><b>' + week.missions + '개</b><span>이번 주 완료 미션</span></div>' +
+        '<div class="stat pink"><b>' + week.game + '분</b><span>이번 주 게임시간</span></div>' +
+      '</div>' +
+      '<div class="split" style="margin-top:16px">' +
+        '<div class="card pad-lg">' +
+          '<div class="card-h" style="padding:0 0 8px"><h3>자녀별 이번 주</h3></div>' +
+          ['jihun', 'daon'].map(function (id) {
+            var wp = S.weekPoints(id), m = S.meta(id);
+            return '<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed #eee8fa">' +
+              '<img src="' + m.avatar + '" alt="" style="height:34px">' +
+              '<div style="flex:1"><b style="font-size:12.5px">' + m.label + ' ' + m.name + '</b>' +
+              '<div class="bar gold" style="margin-top:4px"><i style="width:' + pct(wp.p, Math.max(1, week.p)) + '%"></i></div></div>' +
+              '<b style="font-size:13px;color:#8a5c00">' + won(wp.p) + 'P</b></div>';
+          }).join('') +
+          '<div class="sec-title" style="margin:14px 0 6px">최근 알림</div>' +
+          (alerts.length ? alerts.map(function (a) {
+            return '<div class="ledger-row"><span>🎮</span><span class="ld-t">' + esc(a.text) + '</span><span class="ld-d">' + U.hhmm(a.at) + '</span></div>';
+          }).join('') : '<div class="empty" style="padding:14px"><div class="em">🔔</div>게임 시작·종료 알림이 여기에 보여요</div>') +
+        '</div>' +
+        '<div class="card pad-lg">' +
+          '<div class="card-h" style="padding:0 0 8px"><h3>아이 화면 미리보기</h3></div>' +
+          ['jihun', 'daon'].map(function (id) {
+            var c = S.child(id);
+            return '<div style="display:flex;align-items:center;gap:8px;padding:7px 0">' +
+              '<span class="lv">LV.' + c.level + '</span><span style="font-size:12px;font-weight:900">' + S.meta(id).label + ' ' + S.meta(id).name + '</span>' +
+              '<span class="sp"></span><span class="pchip">' + won(c.p) + 'P</span><span class="xchip">' + c.xp + 'XP</span></div>';
+          }).join('') +
+          '<button class="btn ghost wide sm" style="margin-top:8px" data-act="parentToKid" data-id="jihun">첫째 화면 보기</button>' +
+          '<button class="btn ghost wide sm" style="margin-top:6px" data-act="parentToKid" data-id="daon">둘째 화면 보기</button>' +
+          '<div class="notice" style="margin-top:12px"><div>💡 미션·교환은 부모 승인 후 P·XP가 지급돼요</div><div>📱 폰에서도 같은 주소로 열면 데이터가 이어져요</div></div>' +
+        '</div>' +
+      '</div>';
+  };
+
+  /* ---------------- 승인 ---------------- */
+  function reqRow(r, done) {
+    var m = S.meta(r.childId);
+    var kind = r.type === 'mission' ? '미션 완료' : r.type === 'study' ? '학습지 완료' : '상점 교환';
+    var right = done ?
+      '<span class="status-tag ' + (r.status === 'approved' ? 'done' : 'no') + '">' + (r.status === 'approved' ? '승인됨' : r.status === 'rejected' ? '거절됨' : '취소됨') + '</span>' :
+      '<button class="btn green sm" data-act="approve" data-id="' + r.id + '">승인</button><button class="btn ghost sm" data-act="reject" data-id="' + r.id + '">거절</button>';
+    return '<div class="req ' + (done ? 'done' : '') + '">' +
+      '<div class="rl">' +
+        '<div class="rt"><span class="who">' + m.label + ' ' + m.name + '</span><b>' + esc(r.title) + '</b><span class="when">' + U.hhmm(r.createdAt) + '</span></div>' +
+        '<div class="rm"><span class="tag-soft">' + kind + '</span>' + esc(r.detail) +
+          (r.type === 'shop' ? '<span class="pchip">-' + won(r.cost) + 'P</span>' : '<span class="pchip">+' + r.p + 'P</span><span class="xchip">+' + r.xp + 'XP</span>') +
+        '</div>' +
+        (r.reason ? '<div class="reject-reason">거절 사유: ' + esc(r.reason) + '</div>' : '') +
+      '</div>' +
+      '<div class="rr">' + right + '</div>' +
+    '</div>';
+  }
+
+  KP.views.papprove = function () {
+    var tab = KP.ui.approveTab || 'pending';
+    var pending = S.pending();
+    var history = S.state.requests.filter(function (r) { return r.status !== 'pending'; }).slice(0, 40);
+    var list = tab === 'pending' ? pending : history;
+    return '' +
+      '<div class="page-head"><div class="ph-t"><div class="eyebrow">보상 승인</div><div class="h1">승인할 일 ' + pending.length + '건</div>' +
+      '<div class="sub">승인하면 P·XP가 바로 지급되고, 거절하면 아이 화면에 사유가 보여요.</div></div></div>' +
+      '<div class="seg" style="margin-bottom:12px">' +
+        '<button class="' + (tab === 'pending' ? 'on' : '') + '" data-act="approveTab" data-tab="pending">승인 대기 ' + pending.length + '</button>' +
+        '<button class="' + (tab === 'history' ? 'on' : '') + '" data-act="approveTab" data-tab="history">처리 기록</button>' +
+      '</div>' +
+      (tab === 'pending' && pending.length ? '<div class="bulk"><b>한 번에 처리하기</b><span class="sp"></span><button class="btn sm green" data-act="approveAll">대기 ' + pending.length + '건 모두 승인</button></div>' : '') +
+      '<div style="display:flex;flex-direction:column;gap:8px">' +
+        (list.length ? list.map(function (r) { return reqRow(r, tab !== 'pending'); }).join('') :
+          '<div class="card"><div class="empty"><div class="em">✅</div>' + (tab === 'pending' ? '지금은 승인할 요청이 없어요.<br>아이들이 미션을 끝내면 여기에 나타나요.' : '아직 처리한 기록이 없어요.') + '</div></div>') +
+      '</div>' +
+      '<div class="hint" style="margin-top:12px">거절할 때는 사유를 적어 주세요. 아이가 다음에 어떻게 하면 되는지 알 수 있어요.</div>';
+  };
+
+  /* ---------------- 일정 관리 ---------------- */
+  KP.views.pschedule = function () {
+    var id = KP.ui.pchild || 'jihun';
+    var dow = KP.ui.pdow === undefined || KP.ui.pdow === null ? U.todayDow() : KP.ui.pdow;
+    var names = ['일', '월', '화', '수', '목', '금', '토'];
+    var blocks = S.routine(id, dow);
+    var missions = S.missions(id);
+    return '' +
+      '<div class="page-head"><div class="ph-t"><div class="eyebrow">일정 관리</div><div class="h1">요일별 루틴 짜기</div>' +
+      '<div class="sub">방과후·학원 시간이 나오면 블록을 추가하고 시간을 바꿔 주세요. 위아래로 순서도 바꿀 수 있어요.</div></div></div>' +
+      '<div class="seg" style="margin-bottom:10px">' + ['jihun', 'daon'].map(function (cid) {
+        return '<button class="' + (cid === id ? 'on' : '') + '" data-act="pchild" data-id="' + cid + '">' + S.meta(cid).label + ' ' + S.meta(cid).name + '</button>';
+      }).join('') + '</div>' +
+      '<div class="daybar"><div class="daytab">' + names.map(function (n, i) {
+        return '<button class="' + (i === dow ? 'on' : '') + (i === 0 ? ' sun' : '') + (i === 6 ? ' sat' : '') + '" data-act="pdow" data-dow="' + i + '">' + n + '</button>';
+      }).join('') + '</div><span class="hint" style="margin-left:auto">' + names[dow] + '요일 · ' + blocks.length + '블록</span></div>' +
+      '<div class="card"><div style="padding:10px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px">' +
+        '<b style="font-size:12.5px">' + S.meta(id).label + ' ' + S.meta(id).name + ' · ' + names[dow] + '요일</b><span class="sp"></span>' +
+        '<button class="btn xs ghost" data-act="copyDay">다른 요일로 복사</button></div>' +
+        (blocks.length ? blocks.map(function (b, i) {
+          return '<div class="tl-row" style="gap:8px;padding:9px 12px">' +
+            '<input class="input sm" type="time" value="' + esc(b.time || '') + '" data-change="blkTime" data-i="' + i + '" style="width:104px;flex:0 0 104px;padding:6px 7px">' +
+            '<input class="input sm" value="' + esc(b.title) + '" data-change="blkTitle" data-i="' + i + '" style="flex:1;min-width:0">' +
+            '<select class="select" data-change="blkMission" data-i="' + i + '" style="flex:0 0 118px;padding:6px 7px;font-size:12px">' +
+              '<option value="">연결 없음</option>' + missions.map(function (m) { return '<option value="' + m.id + '"' + (b.missionId === m.id ? ' selected' : '') + '>' + esc(m.title) + '</option>'; }).join('') +
+            '</select>' +
+            '<div style="display:flex;gap:3px;flex:0 0 auto">' +
+              '<button class="btn xs ghost" data-act="blkUp" data-i="' + i + '" title="위로">↑</button>' +
+              '<button class="btn xs ghost" data-act="blkDown" data-i="' + i + '" title="아래로">↓</button>' +
+              '<button class="btn xs ghost" data-act="blkDel" data-i="' + i + '" title="삭제">✕</button>' +
+            '</div>' +
+          '</div>';
+        }).join('') : '<div class="empty"><div class="em">📅</div>블록이 없어요. 아래 버튼으로 추가해 보세요.</div>') +
+      '</div>' +
+      '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">' +
+        '<button class="addbtn" data-act="blkAdd">+ 블록 추가</button>' +
+        '<button class="addbtn" data-act="blkSample">기본 루틴 불러오기</button>' +
+        '<span class="hint" style="align-self:center">시간을 비워 두면 순서만 있는 블록이 돼요.</span>' +
+      '</div>' +
+      '<div class="card pad" style="margin-top:16px;background:#f7f3ff"><b style="font-size:13px">📌 정해 둔 방학 구조</b>' +
+      '<div class="hint" style="margin-top:5px;line-height:1.7">매일 영단어·한자·책 읽기 · 월수금 수학 데이 · 화목 영어·국어 데이 · 토 오답노트 · 일 휴식<br>EBS 방학 시간표와 방과후·미술학원 시간이 나오면 이 화면에서 시간만 바꿔 주세요.</div></div>';
+  };
+
+  /* ---------------- 학습 관리 ---------------- */
+  KP.views.plearn = function () {
+    var id = KP.ui.pchild || 'jihun';
+    var reward = S.state.settings.studyReward[id];
+    var subs = S.subjects(id);
+    var gem = S.state.settings.gemini;
+    return '' +
+      '<div class="page-head"><div class="ph-t"><div class="eyebrow">학습 관리</div><div class="h1">문제 은행 · 학습 설정</div>' +
+      '<div class="sub">아이별 보상 포인트와 하루 학습량을 정하고, AI로 새 문제를 만들 수 있어요.</div></div></div>' +
+      '<div class="seg" style="margin-bottom:12px">' + ['jihun', 'daon'].map(function (cid) {
+        return '<button class="' + (cid === id ? 'on' : '') + '" data-act="pchild" data-id="' + cid + '">' + S.meta(cid).label + ' ' + S.meta(cid).name + '</button>';
+      }).join('') + '</div>' +
+      '<div class="set-grid">' +
+        '<div class="card pad-lg"><div class="card-h" style="padding:0 0 6px"><h3>하루 학습량 · 보상</h3></div>' +
+          '<div class="set-row"><label>영단어 하루 개수</label><span class="tinput" style="width:110px"><input type="number" min="1" max="20" value="' + S.state.settings.vocabPerDay[id] + '" data-change="setNum" data-key="vocabPerDay"><em>개</em></span></div>' +
+          '<div class="set-row"><label>한자 하루 개수</label><span class="tinput" style="width:110px"><input type="number" min="1" max="10" value="' + S.state.settings.hanjaPerDay[id] + '" data-change="setNum" data-key="hanjaPerDay"><em>자</em></span></div>' +
+          '<div class="set-row"><label>학습지 1세트 포인트</label><span class="tinput" style="width:110px"><input type="number" min="0" step="10" value="' + reward.p + '" data-change="studyReward" data-key="p"><em>P</em></span></div>' +
+          '<div class="set-row"><label>학습지 1세트 경험치</label><span class="tinput" style="width:110px"><input type="number" min="0" step="5" value="' + reward.xp + '" data-change="studyReward" data-key="xp"><em>XP</em></span></div>' +
+          '<div class="hint" style="margin-top:8px">변경하면 다음 학습지부터 적용돼요.</div>' +
+        '</div>' +
+        '<div class="card pad-lg"><div class="card-h" style="padding:0 0 6px"><h3>AI 새 문제 만들기</h3><span class="sp"></span><span class="hint">Gemini</span></div>' +
+          '<div class="field"><label>Gemini API 키</label><input class="input sm" type="password" id="gemKey" placeholder="AIza..." value="' + esc(gem.key || '') + '"></div>' +
+          '<div class="field"><label>모델</label><input class="input sm" id="gemModel" value="' + esc(gem.model || 'gemini-3.5-flash-lite') + '"></div>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+            '<div class="field"><label>과목</label><select class="select" id="aiSubject">' + subs.map(function (s) { return '<option value="' + s.id + '">' + esc(s.name) + '</option>'; }).join('') + '</select></div>' +
+            '<div class="field"><label>단원 이름</label><input class="input sm" id="aiUnit" placeholder="예: 분수의 나눗셈"></div>' +
+          '</div>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+            '<div class="field"><label>문제 수</label><input class="input sm" type="number" id="aiCount" value="5" min="1" max="10"></div>' +
+            '<div class="field"><label>난이도</label><select class="select" id="aiLevel"><option>기본</option><option>심화</option><option>쉬움</option></select></div>' +
+          '</div>' +
+          '<div style="display:flex;gap:6px;margin-top:10px"><button class="btn sm" data-act="saveGemini">키 저장</button><button class="btn sm gold" data-act="aiGenerate">AI 문제 생성</button></div>' +
+          '<div class="hint" style="margin-top:6px">키는 이 기기에만 저장돼요. 만든 문제는 아래 문제 은행에 추가됩니다.</div>' +
+          '<div id="aiStatus" class="hint" style="margin-top:4px"></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="sec-title">문제 은행 <span class="hint">' + S.meta(id).name + ' · 과목별 단원</span></div>' +
+      '<div class="grid cols-2">' + subs.map(function (s) {
+        var units = S.units(id, s.id);
+        return '<div class="card pad"><div class="card-h" style="padding:0 0 6px"><h3>' + esc(s.icon) + ' ' + esc(s.name) + '</h3><span class="sp"></span><span class="hint">' + units.reduce(function (n, u) { return n + u.questions.length; }, 0) + '문제</span></div>' +
+          units.map(function (u) {
+            return '<div style="display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px dashed #eee8fa;font-size:12px;font-weight:800">' +
+              '<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(u.name) + (u.custom ? ' <span class="tag-soft">AI</span>' : '') + '</span>' +
+              '<span class="hint">' + u.questions.length + '문제</span>' +
+              (u.custom ? '<button class="linkish" data-act="delUnit" data-subject="' + s.id + '" data-unit="' + u.id + '">삭제</button>' : '') +
+            '</div>';
+          }).join('') +
+        '</div>';
+      }).join('') + '</div>';
+  };
+
+  KP.saveGemini = function () {
+    var key = (document.getElementById('gemKey') || {}).value || '';
+    var model = (document.getElementById('gemModel') || {}).value || 'gemini-3.5-flash-lite';
+    S.state.settings.gemini = { key: key.trim(), model: model.trim() || 'gemini-3.5-flash-lite' };
+    S.save();
+    U.toast('Gemini 설정을 저장했어요');
+  };
+
+  KP.generateAI = function () {
+    var id = KP.ui.pchild || 'jihun';
+    var key = S.state.settings.gemini.key;
+    var model = S.state.settings.gemini.model || 'gemini-3.5-flash-lite';
+    var status = document.getElementById('aiStatus');
+    var subj = (document.getElementById('aiSubject') || {}).value;
+    var unit = ((document.getElementById('aiUnit') || {}).value || '').trim();
+    var count = Math.min(10, Math.max(1, Number((document.getElementById('aiCount') || {}).value) || 5));
+    var level = (document.getElementById('aiLevel') || {}).value || '기본';
+    if (!key) { if (status) status.textContent = '먼저 Gemini API 키를 넣고 저장해 주세요.'; return; }
+    if (!unit) { if (status) status.textContent = '단원 이름을 적어 주세요.'; return; }
+    var subjName = (D.BANK[id][subj] || {}).name || subj;
+    if (status) status.textContent = 'AI가 문제를 만드는 중이에요…';
+    var prompt = '초등학교 ' + (id === 'jihun' ? '6학년' : '1학년') + ' 학생이 푸는 ' + subjName + ' 문제를 ' + count + '개 만들어 주세요. 단원: ' + unit + '. 난이도: ' + level + '. ' +
+      '반드시 아래 JSON 배열 형식만 출력하세요. 설명이나 코드블록 없이 JSON만. 각 항목은 {"q":"문제","options":["보기1","보기2","보기3","보기4"],"answer":0,"explain":"초등학생이 이해할 쉬운 해설"} 이고 answer는 정답 보기의 0부터 시작하는 번호입니다. 보기는 4개 또는 5개, 정답은 하나입니다.';
+    fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(key), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.7 } })
+    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        if (!res.ok) {
+          var msg = (res.j && res.j.error && res.j.error.message) || 'AI 호출에 실패했어요';
+          if (status) status.textContent = '오류: ' + msg;
+          return;
+        }
+        var text = res.j.candidates && res.j.candidates[0] && res.j.candidates[0].content && res.j.candidates[0].content.parts.map(function (p) { return p.text; }).join('');
+        var m = (text || '').match(/\[[\s\S]*\]/);
+        if (!m) { if (status) status.textContent = 'AI 응답에서 문제를 읽지 못했어요. 다시 시도해 주세요.'; return; }
+        var arr;
+        try { arr = JSON.parse(m[0]); } catch (e) { if (status) status.textContent = 'AI 응답 형식이 올바르지 않아요. 다시 시도해 주세요.'; return; }
+        var qs = arr.filter(function (q) { return q && q.q && Array.isArray(q.options) && q.options.length >= 3; }).map(function (q) {
+          return { q: String(q.q), options: q.options.map(String), answer: Math.max(0, Math.min(q.options.length - 1, Number(q.answer) || 0)), explain: String(q.explain || '') };
+        });
+        if (!qs.length) { if (status) status.textContent = '만들어진 문제가 없어요. 다시 시도해 주세요.'; return; }
+        var store = S.state.customQuestions[id] = S.state.customQuestions[id] || {};
+        store[subj] = store[subj] || {};
+        var uidKey = 'ai_' + Date.now().toString(36);
+        store[subj][uidKey] = { name: unit, questions: qs };
+        S.save();
+        if (status) status.textContent = '문제 ' + qs.length + '개를 추가했어요! 학습지에서 바로 풀 수 있어요.';
+        U.toast('AI 문제 ' + qs.length + '개를 추가했어요');
+        KP.render();
+      })
+      .catch(function () { if (status) status.textContent = '인터넷 연결 또는 API 키를 확인해 주세요.'; });
+  };
+
+  /* ---------------- 교재 관리 ---------------- */
+  KP.views.pbooks = function () {
+    var id = KP.ui.pchild || 'jihun';
+    var books = S.books(id);
+    return '' +
+      '<div class="page-head"><div class="ph-t"><div class="eyebrow">교재 관리</div><div class="h1">교재 진도 입력</div>' +
+      '<div class="sub">빨간펜·도요새 진도를 업데이트하면 아이 화면에 진행률로 보여요.</div></div></div>' +
+      '<div class="seg" style="margin-bottom:12px">' + ['jihun', 'daon'].map(function (cid) {
+        return '<button class="' + (cid === id ? 'on' : '') + '" data-act="pchild" data-id="' + cid + '">' + S.meta(cid).label + ' ' + S.meta(cid).name + '</button>';
+      }).join('') + '</div>' +
+      '<div style="display:flex;flex-direction:column;gap:10px">' + books.map(function (b, i) {
+        return '<div class="card pad"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">' +
+          '<div style="flex:1;min-width:170px"><b style="font-size:13.5px">' + esc(b.title) + '</b><div class="hint" style="margin-top:2px">' + esc(b.subject) + '</div></div>' +
+          '<label class="hint">단원</label><input class="input sm" style="flex:1.4;min-width:180px" value="' + esc(b.unit) + '" data-change="bookField" data-i="' + i + '" data-field="unit">' +
+          '<span class="tinput" style="width:100px"><input type="number" min="0" value="' + b.cur + '" data-change="bookField" data-i="' + i + '" data-field="cur"><em>' + b.unitLabel + '</em></span>' +
+          '<span class="hint">/</span>' +
+          '<span class="tinput" style="width:100px"><input type="number" min="1" value="' + b.total + '" data-change="bookField" data-i="' + i + '" data-field="total"><em>' + b.unitLabel + '</em></span>' +
+          '<span class="pchip">' + pct(b.cur, b.total) + '%</span>' +
+        '</div><div class="bar" style="margin-top:9px"><i style="width:' + pct(b.cur, b.total) + '%"></i></div></div>';
+      }).join('') + '</div>' +
+      '<div class="hint" style="margin-top:10px">숫자를 바꾸면 바로 저장돼요. 오늘 학습한 쪽수만큼 올려 주세요.</div>';
+  };
+
+  /* ---------------- 상점·가격 ---------------- */
+  KP.views.pshop = function () {
+    var id = KP.ui.pchild || 'jihun';
+    var shop = S.state.shop;
+    var games = shop.filter(function (i) { return i.kind === 'game'; });
+    var items = shop.filter(function (i) { return i.kind === 'item'; });
+    var missions = S.missions(id);
+    return '' +
+      '<div class="page-head"><div class="ph-t"><div class="eyebrow">상점·가격 관리</div><div class="h1">포인트 · 가격 직접 조정</div>' +
+      '<div class="sub">게임시간·아이템 가격과 미션별 지급 포인트를 숫자로 바꿔요. 판매를 끄면 아이 상점에서 잠겨요.</div></div></div>' +
+      '<div class="split" style="align-items:start">' +
+        '<div class="card pad-lg"><div class="card-h" style="padding:0 0 8px"><h3>게임시간 가격</h3><span class="sp"></span><span class="hint">1회 교환 기준</span></div>' +
+          '<div class="grid cols-3" style="gap:9px">' + games.map(function (g, i) {
+            return '<div style="background:#f8f5ff;border:1.5px solid #e2d8fa;border-radius:11px;padding:9px">' +
+              '<div class="hint">' + esc(g.name) + '</div>' +
+              '<span class="tinput" style="margin-top:5px"><input type="number" min="0" step="50" value="' + g.price + '" data-change="shopPrice" data-id="' + g.id + '"><em>P</em></span></div>';
+          }).join('') + '</div>' +
+          '<div class="card-h" style="padding:14px 0 8px"><h3>미션별 기본 포인트</h3><span class="sp"></span><button class="linkish" data-act="pchild" data-id="' + (id === 'jihun' ? 'daon' : 'jihun') + '">' + S.meta(id === 'jihun' ? 'daon' : 'jihun').name + ' 보기</button></div>' +
+          '<div class="ptable mission-t">' +
+            '<div class="phead"><span>미션</span><span>포인트</span><span>경험치</span><span>하루</span></div>' +
+            missions.map(function (m, i) {
+              return '<div class="prow"><span>' + esc(m.icon) + ' ' + esc(m.title) + '</span>' +
+                '<span class="tinput"><input type="number" min="0" step="5" value="' + m.p + '" data-change="missionP" data-i="' + i + '"><em>P</em></span>' +
+                '<span class="tinput"><input type="number" min="0" step="5" value="' + m.xp + '" data-change="missionXp" data-i="' + i + '"><em>XP</em></span>' +
+                '<span class="hint">' + esc(m.target) + '</span></div>';
+            }).join('') +
+          '</div>' +
+          '<div class="hint" style="margin-top:8px">모든 미션을 끝내면 보너스 +' + S.state.settings.bonus.p + 'P · 게임 +' + S.state.settings.bonus.game + '분</div>' +
+        '</div>' +
+        '<div class="card pad-lg"><div class="card-h" style="padding:0 0 8px"><h3>아이템 가격 · 판매</h3></div>' +
+          '<div style="display:flex;flex-direction:column;gap:7px">' + items.map(function (it) {
+            return '<div style="display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid #eee8fa;border-radius:10px;padding:7px 9px">' +
+              '<div class="th" style="width:34px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:#f6f3ff;flex:0 0 34px"><img src="' + esc(it.icon) + '" style="height:24px" alt=""></div>' +
+              '<b style="flex:1;font-size:12px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(it.name) + '</b>' +
+              '<span class="tinput" style="width:86px"><input type="number" min="0" step="50" value="' + it.price + '" data-change="shopPrice" data-id="' + it.id + '"><em>P</em></span>' +
+              '<button class="switch ' + (it.sell === false ? '' : 'on') + '" data-act="toggleSell" data-id="' + it.id + '" aria-label="판매"><i></i></button>' +
+            '</div>';
+          }).join('') + '</div>' +
+          '<button class="addbtn" style="margin-top:10px;width:100%;justify-content:center" data-act="addItem">+ 새 아이템 추가</button>' +
+          '<div class="hint" style="margin-top:6px">가격을 바꾸면 다음 교환부터 적용돼요. 이미 요청된 교환은 요청 당시 가격으로 처리됩니다.</div>' +
+        '</div>' +
+      '</div>';
+  };
+
+  KP.addItem = function () {
+    U.modal({
+      title: '새 아이템 추가',
+      body: '<div class="field"><label>아이템 이름</label><input class="input" id="niName" placeholder="예: 황금 삽"></div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+          '<div class="field"><label>종류</label><select class="select" id="niCat"><option value="weapon">무기·도구</option><option value="armor">갑옷·날개</option><option value="hat">모자·펫</option></select></div>' +
+          '<div class="field"><label>부위</label><select class="select" id="niSlot"><option value="weapon">무기</option><option value="armor">갑옷</option><option value="cape">망토·날개</option><option value="hat">모자</option><option value="pet">펫</option></select></div>' +
+        '</div>' +
+        '<div class="field"><label>가격 (P)</label><input class="input" id="niPrice" type="number" value="1000" min="0" step="100"></div>' +
+        '<div class="field"><label>아이콘</label><select class="select" id="niIcon">' +
+          '<option value="sprites/sword.svg">다이아 검</option><option value="sprites/pickaxe.svg">곡괭이</option><option value="sprites/bow.svg">활</option>' +
+          '<option value="sprites/staff.svg">지팡이</option><option value="sprites/armor.svg">갑옷</option><option value="sprites/netherite.svg">네더라이트 갑옷</option>' +
+          '<option value="sprites/wings.svg">날개</option><option value="sprites/cape.svg">빨강 망토</option><option value="sprites/cape_purple.svg">보라 망토</option>' +
+          '<option value="sprites/crown.svg">왕관</option><option value="sprites/bunny.svg">토끼귀</option><option value="sprites/goggles.svg">고글</option><option value="sprites/wolf.svg">늑대 펫</option>' +
+        '</select></div>' +
+        '<div class="field"><label>설명</label><input class="input" id="niDesc" placeholder="짧은 설명"></div>',
+      footer: '<button class="btn ghost" data-act="closeModal">취소</button><button class="btn" data-act="saveItem">추가하기</button>'
+    });
+  };
+
+  KP.saveItem = function () {
+    var name = ((document.getElementById('niName') || {}).value || '').trim();
+    var price = Number((document.getElementById('niPrice') || {}).value) || 0;
+    if (!name) { U.toast('아이템 이름을 적어 주세요'); return; }
+    var cat = (document.getElementById('niCat') || {}).value;
+    var slot = (document.getElementById('niSlot') || {}).value;
+    var icon = (document.getElementById('niIcon') || {}).value;
+    var desc = ((document.getElementById('niDesc') || {}).value || '').trim();
+    S.state.shop.push({ id: 'c_' + Date.now().toString(36), kind: 'item', name: name, price: price, category: cat, slot: slot, icon: icon, desc: desc, sell: true });
+    S.save(); U.closeModal(); U.toast('새 아이템을 추가했어요'); KP.render();
+  };
+
+  /* ---------------- 리포트 ---------------- */
+  KP.views.preport = function () {
+    var id = KP.ui.pchild || 'jihun';
+    var c = S.child(id), m = S.meta(id);
+    var ws = S.wrongStats(id), wk = S.weekStats(id), wp = S.weekPoints(id);
+    var recent = S.state.attempts.filter(function (a) { return a.childId === id; }).slice(0, 8);
+    var ledger = S.state.ledger.filter(function (l) { return l.childId === id; }).slice(0, 8);
+    return '' +
+      '<div class="page-head"><div class="ph-t"><div class="eyebrow">학습 리포트</div><div class="h1">' + m.name + '의 성장 기록</div>' +
+      '<div class="sub">과목별 정답률과 많이 틀리는 단원을 보고 다음 학습을 정해요.</div></div></div>' +
+      '<div class="seg" style="margin-bottom:12px">' + ['jihun', 'daon'].map(function (cid) {
+        return '<button class="' + (cid === id ? 'on' : '') + '" data-act="pchild" data-id="' + cid + '">' + S.meta(cid).label + ' ' + S.meta(cid).name + '</button>';
+      }).join('') + '</div>' +
+      '<div class="grid cols-4">' +
+        '<div class="stat"><b>' + ws.pct + '%</b><span>전체 정답률</span></div>' +
+        '<div class="stat gold"><b>' + ws.totalQ + '문제</b><span>누적 문제</span></div>' +
+        '<div class="stat pink"><b>' + ws.wrongCount + '개</b><span>다시 풀 문제</span></div>' +
+        '<div class="stat mint"><b>' + wk.done + ' / ' + wk.total + '</b><span>이번 주 미션</span></div>' +
+      '</div>' +
+      '<div class="split" style="margin-top:16px">' +
+        '<div class="card pad-lg"><div class="card-h" style="padding:0 0 8px"><h3>과목별 정답률</h3><span class="sp"></span><span class="hint">낮은 순</span></div>' +
+          (ws.subjectStats.length ? ws.subjectStats.map(function (s) {
+            return '<div class="sbar ' + (s.pct < 70 ? 'warn' : '') + '"><span class="lb">' + esc(s.name) + '</span><div class="bar ' + (s.pct < 70 ? 'warn' : '') + '"><i style="width:' + s.pct + '%"></i></div><span class="pc">' + s.pct + '%</span></div>';
+          }).join('') : '<div class="empty"><div class="em">📚</div>아직 푼 문제가 없어요</div>') +
+          '<div class="sec-title" style="margin:14px 0 4px">요일별 미션 달성</div>' +
+          '<div class="weekchart">' + wk.days.map(function (d) {
+            var p = pct(d.done, d.total);
+            return '<div class="wcol ' + (d.future ? 'future' : '') + '"><i style="height:' + Math.max(4, p) + '%"></i><b>' + (p ? p + '%' : '') + '</b><span>' + d.label + '</span></div>';
+          }).join('') + '</div>' +
+        '</div>' +
+        '<div class="card pad-lg"><div class="card-h" style="padding:0 0 8px"><h3>많이 틀리는 단원 TOP 3</h3></div>' +
+          (ws.topUnits.length ? ws.topUnits.map(function (t, i) {
+            return '<div class="rank r' + (i + 1) + '" style="margin-bottom:8px"><div class="rk">' + (i + 1) + '</div><div class="rb"><div class="rt"><b>' + esc(t.unitName) + '</b><span class="c">' + esc(t.subjectName) + '</span></div><div class="rbar2"><i style="width:' + Math.min(100, t.count * 20) + '%"></i></div></div><span class="cnt">오답 ' + t.count + '</span></div>';
+          }).join('') : '<div class="empty"><div class="em">🌱</div>아직 오답이 없어요</div>') +
+          '<div class="notice" style="margin-top:8px"><div>💡 틀린 문제는 아이 화면 오답노트에 자동 저장돼요</div><div>📈 다음 주 목표: ' + (ws.subjectStats[0] ? esc(ws.subjectStats[0].name) + ' 정답률 ' + Math.min(100, ws.subjectStats[0].pct + 10) + '%' : '학습지 3세트') + '</div></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="split" style="margin-top:16px">' +
+        '<div class="card pad-lg"><div class="card-h" style="padding:0 0 8px"><h3>최근 학습 기록</h3></div>' +
+          (recent.length ? recent.map(function (a) {
+            return '<div class="ledger-row"><span>' + (a.subject === 'math' ? '🧮' : a.subject === 'english' ? '🔤' : '📖') + '</span><span class="ld-t">' + esc(a.subjectName) + ' · ' + esc(a.unitName) + ' <span class="ld-d">' + a.correct + '/' + a.total + '</span></span><span class="ld-d">' + U.shortDay(a.day) + '</span></div>';
+          }).join('') : '<div class="empty"><div class="em">📝</div>학습 기록이 없어요</div>') +
+        '</div>' +
+        '<div class="card pad-lg"><div class="card-h" style="padding:0 0 8px"><h3>최근 포인트 기록</h3><span class="sp"></span><span class="hint">이번 주 +' + won(wp.p) + 'P</span></div>' +
+          (ledger.length ? ledger.map(function (l) {
+            return '<div class="ledger-row"><span>' + (l.kind === 'shop' ? '🛒' : l.kind === 'bonus' ? '🎁' : '⭐') + '</span><span class="ld-t">' + esc(l.note) + '</span><span class="' + (l.p < 0 ? 'minus' : 'plus') + '">' + (l.p > 0 ? '+' : '') + won(l.p) + 'P</span></div>';
+          }).join('') : '<div class="empty"><div class="em">⭐</div>포인트 기록이 없어요</div>') +
+        '</div>' +
+      '</div>';
+  };
+
+  /* ---------------- 설정 ---------------- */
+  KP.views.psettings = function () {
+    var f = S.state.family, set = S.state.settings;
+    var fb = set.firebase || {};
+    var cfgText = fb.config ? JSON.stringify(fb.config, null, 2) : '';
+    var cloudStatus = S.cloud ? S.cloud.status : 'off';
+    var cloudMsg = S.cloud ? S.cloud.message : '';
+    return '' +
+      '<div class="page-head"><div class="ph-t"><div class="eyebrow">설정</div><div class="h1">가족 계정 · 데이터</div>' +
+      '<div class="sub">PIN 잠금, 기기 간 동기화, 백업까지 여기서 관리해요.</div></div></div>' +
+      '<div class="set-grid">' +
+        '<div class="card pad-lg"><div class="card-h" style="padding:0 0 8px"><h3>가족 계정</h3></div>' +
+          '<div class="field"><label>가족 아이디</label><input class="input sm" value="' + esc(f.id) + '" data-change="famId"></div>' +
+          '<div class="field"><label>새 비밀번호 (바꿀 때만)</label><input class="input sm" type="password" id="newPw" placeholder="4자 이상"></div>' +
+          '<button class="btn sm" style="margin-top:8px" data-act="changePw">비밀번호 변경</button>' +
+          '<div class="set-row" style="margin-top:10px"><label>부모 화면 PIN 잠금</label><button class="switch ' + (f.pin ? 'on' : '') + '" data-act="togglePin"><i></i></button></div>' +
+          '<div class="hint">' + (f.pin ? 'PIN이 설정되어 있어요. 부모 화면에 들어갈 때 4자리를 입력해요.' : 'PIN을 켜면 아이가 부모 화면에 들어갈 때 4자리를 입력해야 해요.') + '</div>' +
+          (f.pin ? '<button class="btn ghost sm" style="margin-top:6px" data-act="changePin">PIN 바꾸기</button>' : '') +
+        '</div>' +
+        '<div class="card pad-lg"><div class="card-h" style="padding:0 0 8px"><h3>기기 간 동기화 (선택)</h3><span class="sp"></span><span class="chip">' + (cloudStatus === 'on' ? '연결됨' : cloudStatus === 'error' ? '오류' : '사용 안 함') + '</span></div>' +
+          '<div class="hint" style="margin-bottom:8px">Firebase Firestore를 쓰면 폰과 PC가 같은 데이터를 실시간으로 봐요. 비워 두면 이 기기에만 저장돼요.</div>' +
+          '<div class="field"><label>가족 코드 (두 기기에 같은 값)</label><input class="input sm" id="fbCode" value="' + esc(fb.code || '') + '" placeholder="예: nayeong-home-1"></div>' +
+          '<div class="field"><label>firebaseConfig 붙여넣기</label><textarea class="input sm" id="fbConfig" rows="4" placeholder="const firebaseConfig = { apiKey: ... };">' + esc(cfgText) + '</textarea></div>' +
+          '<div style="display:flex;gap:6px;margin-top:8px"><button class="btn sm" data-act="saveFirebase">저장 후 연결</button>' +
+          '<button class="btn sm ghost" data-act="firebaseOff">사용 안 함</button></div>' +
+          '<div class="hint" style="margin-top:6px">' + (cloudMsg ? esc(cloudMsg) : '연결 상태가 여기에 보여요.') + '</div>' +
+        '</div>' +
+        '<div class="card pad-lg"><div class="card-h" style="padding:0 0 8px"><h3>백업 · 복원</h3></div>' +
+          '<div class="hint">기기를 바꾸거나 데이터를 옮길 때 JSON 파일을 써요.</div>' +
+          '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm" data-act="backup">JSON 백업 내려받기</button>' +
+          '<label class="btn sm ghost" style="cursor:pointer">JSON 복원<input type="file" accept="application/json" id="restoreFile" style="display:none"></label></div>' +
+          '<div class="hint" style="margin-top:8px">복원하면 지금 이 기기의 데이터가 백업 파일 내용으로 바뀌어요.</div>' +
+          '<div class="set-row" style="margin-top:14px"><label>모든 데이터 처음부터 다시</label><button class="btn xs danger" data-act="resetAll">초기화</button></div>' +
+        '</div>' +
+        '<div class="card pad-lg"><div class="card-h" style="padding:0 0 8px"><h3>이 앱에 대하여</h3></div>' +
+          '<div class="hint" style="line-height:1.7">우리 아이 플래너 · 방학 학습·생활 관리<br>P(포인트)는 상점에서, XP(경험치)는 레벨에만 써요.<br>모든 지급은 부모 승인 후 확정됩니다.</div>' +
+          '<div class="notice" style="margin-top:10px"><div>👨‍👩‍👧 첫째 지훈 · 초6 / 둘째 다온 · 초1</div><div>🏠 데이터는 이 기기 브라우저에 저장돼요</div></div>' +
+          '<button class="btn ghost sm" style="margin-top:10px" data-act="logout">로그아웃</button>' +
+        '</div>' +
+      '</div>';
+  };
+})(window);

@@ -1,0 +1,17 @@
+{
+  "name": "우리 아이 플래너 — 방학 미션·포인트·학습",
+  "short_name": "우리 아이 플래너",
+  "description": "미션을 끝내고 포인트로 게임시간과 캐릭터 아이템을 받는 방학 플래너",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f5f1fc",
+  "theme_color": "#4a2d8c",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

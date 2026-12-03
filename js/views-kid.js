@@ -1,0 +1,815 @@
+/* ============================================================
+   아이 화면
+   ============================================================ */
+(function (global) {
+  'use strict';
+  var S = global.Store, D = global.DATA, U = global.KP.ui;
+  var esc = U.esc, pct = U.pct, won = U.won;
+
+  var KP = global.KP;
+  KP.views = KP.views || {};
+
+  /* ---------------- 공통 조각 ---------------- */
+  function hud(id) {
+    var c = S.child(id), m = S.meta(id), need = S.xpNeed(c);
+    return '' +
+      '<div class="hud">' +
+        '<div class="hava"><img src="' + m.avatar + '" alt=""></div>' +
+        '<div class="hinfo">' +
+          '<div class="hn"><span class="lv">LV.' + c.level + '</span>' + m.label + ' ' + m.name + ' <span>' + m.grade + '</span></div>' +
+          '<div class="hxp"><div class="bar gold"><i style="width:' + pct(c.xp, need) + '%"></i></div><em>' + c.xp + ' / ' + need + ' XP</em></div>' +
+        '</div>' +
+        '<div class="hpv">' + won(c.p) + '<small>P</small></div>' +
+      '</div>';
+  }
+
+  function missionRow(id, m) {
+    var st = S.missionState(id, m.id);
+    var state = st ? st.state : '';
+    var action;
+    if (state === 'done') action = '<span class="status-tag done">완료</span>';
+    else if (state === 'pending') action = '<span class="status-tag wait">승인 대기</span>';
+    else if (m.id === 'vocab' || m.id === 'hanja') {
+      action = '<button class="btn sm" data-act="goLearn" data-tab="' + m.id + '">학습하기</button>';
+    } else {
+      action = '<button class="btn sm green" data-act="askMission" data-id="' + m.id + '">완료 요청</button>';
+    }
+    return '' +
+      '<div class="mrow ' + (state === 'done' ? 'done' : state === 'pending' ? 'wait' : '') + '">' +
+        '<div class="mi-ic">' + esc(m.icon) + '</div>' +
+        '<div class="mi-t"><b>' + esc(m.title) + '</b><span>' + esc(m.target) + '</span></div>' +
+        '<div class="mi-p"><span class="pchip">' + m.p + 'P</span><span class="xchip">' + m.xp + 'XP</span></div>' +
+        '<div class="mi-a">' + action + '</div>' +
+      '</div>';
+  }
+
+  function missionSummary(id) {
+    var total = S.missions(id).length, done = S.doneCount(id);
+    var pending = S.pending(id).filter(function (r) { return r.type === 'mission'; }).length;
+    return '<div class="mrow" style="background:#f7f3ff;border-color:#e2d8fa">' +
+      '<div class="mi-ic" style="background:#efe8ff">🎯</div>' +
+      '<div class="mi-t"><b>오늘 미션 ' + done + ' / ' + total + '</b><span>승인 대기 ' + pending + '건 · 모두 끝내면 보너스!</span></div>' +
+      '<div class="bar gold" style="width:110px"><i style="width:' + pct(done, total) + '%"></i></div>' +
+      '</div>';
+  }
+
+  function bonusCard(id) {
+    var total = S.missions(id).length, done = S.doneCount(id);
+    var given = S.bonusGiven(id);
+    var b = S.state.settings.bonus;
+    return '<div class="bonus-card">' +
+      '<img src="sprites/chest.svg" alt="">' +
+      '<div class="bt"><b>모두 완료 보너스</b><span>+' + b.p + 'P · 게임시간 +' + b.game + '분</span></div>' +
+      '<span class="bp">' + (given ? '받았어요!' : done + ' / ' + total) + '</span>' +
+      '</div>';
+  }
+
+  function notifBanner(id) {
+    var list = S.unread(id);
+    if (!list.length) return '';
+    var last = list[0];
+    return '<div class="card pad" style="border-color:#cdbbf2;background:linear-gradient(180deg,#f8f4ff,#fff)">' +
+      '<div style="display:flex;gap:9px;align-items:flex-start">' +
+        '<div style="font-size:20px">🔔</div>' +
+        '<div style="flex:1;min-width:0">' +
+          '<b style="font-size:13px">부모님 알림 ' + list.length + '개</b>' +
+          '<div class="hint" style="margin-top:2px">' + esc(last.text) + '</div>' +
+        '</div>' +
+        '<button class="linkish" data-act="readNotif">확인</button>' +
+      '</div></div>';
+  }
+
+  /* ---------------- 홈 ---------------- */
+  KP.views.kidHome = function () {
+    var id = S.state.ui.childId, c = S.child(id), m = S.meta(id);
+    var missions = S.missions(id), done = S.doneCount(id);
+    var left = missions.length - done;
+    var v = S.vocabToday(id), h = S.hanjaToday(id);
+    var gl = S.gameLeft(id), used = S.gameToday(id);
+    var dow = U.todayDow();
+    var routine = S.routine(id, dow).filter(function (b) { return b.time; });
+    var nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+    var nextBlocks = routine.filter(function (b) {
+      var p = (b.time || '').split(':');
+      return p.length === 2 && (Number(p[0]) * 60 + Number(p[1])) >= nowMin - 30;
+    }).slice(0, 4);
+    if (!nextBlocks.length) nextBlocks = routine.slice(0, 3);
+
+    var rows = missions.slice(0, 5).map(function (mm) { return missionRow(id, mm); }).join('');
+
+    return '' +
+      hud(id) +
+      '<div style="height:14px"></div>' +
+      notifBanner(id) +
+      '<div class="hero">' +
+        '<div class="hv">' +
+          '<div class="hi">' + U.greeting() + ', ' + m.name + '!</div>' +
+          '<h2>' + (left > 0 ? '오늘 미션 ' + left + '개가 남았어요' : '오늘 미션을 모두 끝냈어요! 🎉') + '</h2>' +
+          '<p>' + (left > 0 ? '하나씩 클리어하고 포인트를 모아 봐요.' : '보너스까지 챙겼다면 최고예요. 내일도 화이팅!') + '</p>' +
+          '<div class="hstat">' +
+            '<span>오늘 미션 <b>' + done + '/' + missions.length + '</b></span>' +
+            '<span>게임시간 <b>' + gl + '분</b></span>' +
+            '<span>연속 달성 <b>' + S.streak(id) + '일</b></span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="himg"><img src="' + m.hero + '" alt=""></div>' +
+      '</div>' +
+      '<div style="height:14px"></div>' +
+      '<div class="quick">' +
+        '<button class="qcard mint" data-act="goLearn" data-tab="sheet"><div class="qi">📚</div><b>오늘의 학습</b><span>학습지 · 영단어 · 한자</span><div class="qv">' + (S.state.attempts.filter(function (a) { return a.childId === id && a.day === S.today(); }).length) + '세트 풀었어요</div></button>' +
+        '<button class="qcard gold" data-act="go" data-view="game"><div class="qi">🎮</div><b>게임시간</b><span>사용 ' + used + '분</span><div class="qv">' + gl + '분 남음</div></button>' +
+        '<button class="qcard" data-act="go" data-view="shop"><div class="qi">🛒</div><b>포인트 상점</b><span>아이템 · 게임시간</span><div class="qv">' + won(c.p) + 'P</div></button>' +
+        '<button class="qcard pink" data-act="go" data-view="character"><div class="qi">🧑‍🎨</div><b>내 캐릭터</b><span>장착 ' + Object.keys(c.equipped).filter(function (k) { return c.equipped[k]; }).length + '개</span><div class="qv">꾸미러 가기</div></button>' +
+      '</div>' +
+      '<div class="split" style="margin-top:16px">' +
+        '<div>' +
+          '<div class="sec-title">오늘의 미션 <span class="hint">' + done + ' / ' + missions.length + ' 완료</span></div>' +
+          missionSummary(id) +
+          '<div class="mlist" style="margin-top:8px">' + rows + '</div>' +
+          '<div style="margin-top:8px">' + bonusCard(id) + '</div>' +
+          '<div style="margin-top:10px;text-align:right"><button class="linkish" data-act="go" data-view="missions">미션 전체 보기 →</button></div>' +
+        '</div>' +
+        '<div>' +
+          '<div class="sec-title">오늘의 일정 <span class="hint">' + U.dayLabel(S.today()) + '</span></div>' +
+          '<div class="card pad" style="display:flex;flex-direction:column;gap:10px">' +
+            (nextBlocks.length ? nextBlocks.map(function (b) {
+              var stt = b.missionId ? S.missionState(id, b.missionId) : null;
+              var doneB = stt && stt.state === 'done';
+              return '<div style="display:flex;gap:9px;align-items:center">' +
+                '<span style="flex:0 0 46px;font-size:12px;font-weight:900;color:#8a7fae">' + esc(b.time || '') + '</span>' +
+                '<span style="width:9px;height:9px;border-radius:50%;background:' + (doneB ? '#4cc46a' : '#ded5f2') + ';flex:0 0 9px"></span>' +
+                '<span style="flex:1;font-size:13px;font-weight:800;color:#3b2a66">' + esc(b.title) + '</span>' +
+                (doneB ? '<span class="status-tag done">완료</span>' : '') +
+                '</div>';
+            }).join('') : '<div class="empty"><div class="em">🌤</div>오늘은 일정이 없어요. 푹 쉬어요!</div>') +
+            '<button class="btn ghost sm" data-act="go" data-view="schedule">일정 전체 보기</button>' +
+          '</div>' +
+          '<div class="sec-title">오늘의 학습 <span class="hint">매일 조금씩</span></div>' +
+          '<div class="card pad" style="display:flex;flex-direction:column;gap:9px">' +
+            '<div style="display:flex;align-items:center;gap:8px"><span style="font-size:17px">🔤</span><span style="flex:1;font-size:13px;font-weight:800">영단어 ' + v.words.length + '개</span>' + (v.done ? '<span class="status-tag done">' + v.score + ' / ' + v.total + '</span>' : '<button class="btn xs" data-act="goLearn" data-tab="vocab">외우기</button>') + '</div>' +
+            '<div style="display:flex;align-items:center;gap:8px"><span style="font-size:17px">🈶</span><span style="flex:1;font-size:13px;font-weight:800">한자 ' + h.chars.length + '자</span>' + (h.done ? '<span class="status-tag done">' + h.score + ' / ' + h.total + '</span>' : '<button class="btn xs" data-act="goLearn" data-tab="hanja">공부하기</button>') + '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  };
+
+  /* ---------------- 일정 ---------------- */
+  KP.views.kidSchedule = function () {
+    var id = S.state.ui.childId;
+    var dow = (KP.ui.schedDow === undefined || KP.ui.schedDow === null) ? U.todayDow() : KP.ui.schedDow;
+    var blocks = S.routine(id, dow);
+    var names = ['일', '월', '화', '수', '목', '금', '토'];
+    var nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+    var today = U.todayDow();
+    var body = blocks.length ? blocks.map(function (b) {
+      var stt = b.missionId ? S.missionState(id, b.missionId) : null;
+      var done = stt && stt.state === 'done';
+      var wait = stt && stt.state === 'pending';
+      var parts = (b.time || '').split(':');
+      var isNow = dow === today && parts.length === 2 && Math.abs((Number(parts[0]) * 60 + Number(parts[1])) - nowMin) < 45;
+      var mission = b.missionId ? S.mission(id, b.missionId) : null;
+      return '<div class="tl-row ' + (done ? 'done' : '') + (isNow ? ' now' : '') + '">' +
+        '<span class="tt">' + esc(b.time || '--:--') + '</span>' +
+        '<span class="dot"></span>' +
+        '<span class="tl-t">' + esc(b.title) +
+          (mission ? ' <small>' + mission.p + 'P</small>' : '') +
+          (isNow ? ' <span class="status-tag wait">지금</span>' : '') +
+        '</span>' +
+        '<span class="tl-a">' + (done ? '<span class="status-tag done">완료</span>' : wait ? '<span class="status-tag wait">승인 대기</span>' : (mission ? '<button class="btn xs ghost" data-act="askMission" data-id="' + mission.id + '">완료 요청</button>' : '')) + '</span>' +
+        '</div>';
+    }).join('') : '<div class="empty"><div class="em">🌈</div>' + names[dow] + '요일은 일정이 없어요.<br>푹 쉬는 날이에요!</div>';
+
+    return '' +
+      '<div class="page-head"><div class="ph-t"><div class="eyebrow">오늘의 일정</div><div class="h1">' + U.dayLabel(S.today()) + ' <small>' + names[dow] + '요일 루틴</small></div>' +
+      '<div class="sub">시간보다 순서대로 하나씩! 방과후·학원 시간이 나오면 부모님이 넣어 주세요.</div></div></div>' +
+      '<div class="daybar"><div class="daytab">' + names.map(function (n, i) {
+        return '<button class="' + (i === dow ? 'on' : '') + (i === 0 ? ' sun' : '') + (i === 6 ? ' sat' : '') + '" data-act="schedDow" data-dow="' + i + '">' + n + '</button>';
+      }).join('') + '</div>' +
+      '<span class="hint" style="margin-left:auto">' + (dow === today ? '오늘' : names[dow] + '요일') + ' · ' + blocks.length + '개 일정</span></div>' +
+      '<div class="timeline">' + body + '</div>' +
+      '<div class="tl-note" style="margin-top:12px"><span class="ic">🔔</span>일정을 끝내고 [완료 요청]을 누르면 부모님 확인 후 포인트가 지급돼요.</div>' +
+      '<div class="card pad" style="margin-top:16px;background:#fbf7ff">' +
+        '<b style="font-size:13px">📌 우리 집 방학 규칙</b>' +
+        '<div class="hint" style="margin-top:5px;line-height:1.7">· 매일: 영단어 ' + (id === 'jihun' ? '10개' : '3개') + ' + 한자 + 책 읽기<br>· 월·수·금: 수학 데이 (EBS · 기초 개념 · 빨간펜' + (id === 'jihun' ? ' · 상위권 수학' : '') + ')<br>· 화·목: 영어·국어 데이 (EBS · 영어 읽기·문법 · 빨간펜 · 도요새)<br>· 토: 오답노트 + 밀린 공부 · 일: 휴식</div>' +
+      '</div>';
+  };
+
+  /* ---------------- 미션 ---------------- */
+  KP.views.kidMissions = function () {
+    var id = S.state.ui.childId;
+    var rows = S.missions(id).map(function (m) { return missionRow(id, m); }).join('');
+    var total = S.missions(id).length, done = S.doneCount(id);
+    var pending = S.pending(id);
+    return '' +
+      '<div class="page-head"><div class="ph-t"><div class="eyebrow">데일리 미션</div><div class="h1">오늘의 미션</div>' +
+      '<div class="sub">완료 요청 → 부모님 승인 → P·XP 지급! 거절되면 다시 도전할 수 있어요.</div></div>' +
+      '<div class="ph-a"><span class="chip">' + U.dayLabel(S.today()) + '</span></div></div>' +
+      '<div class="grid cols-3">' +
+        '<div class="stat"><b>' + done + ' / ' + total + '</b><span>오늘 완료한 미션</span></div>' +
+        '<div class="stat gold"><b>' + pending.length + '건</b><span>부모님 승인 대기</span></div>' +
+        '<div class="stat mint"><b>' + won(S.child(id).p) + 'P</b><span>내 보유 포인트</span></div>' +
+      '</div>' +
+      '<div class="sec-title">미션 목록 <span class="hint">하루 최대 ' + S.missions(id).reduce(function (a, m) { return a + m.p; }, 0) + 'P</span></div>' +
+      '<div class="mlist">' + rows + '</div>' +
+      '<div style="margin-top:10px">' + bonusCard(id) + '</div>' +
+      (pending.length ? '<div class="card pad" style="margin-top:14px;background:#fffbef;border-color:#f2e2bc">' +
+        '<b style="font-size:13px;color:#a8770c">⏳ 부모님 확인을 기다리는 요청</b>' +
+        '<div class="hint" style="margin-top:4px">' + pending.map(function (r) { return esc(r.title); }).join(' · ') + '</div></div>' : '');
+  };
+
+  /* ---------------- 학습 (학습지·단어·한자·오답) ---------------- */
+  KP.views.kidLearn = function () {
+    if (KP.quiz) return quizScreen();
+    var id = S.state.ui.childId;
+    var tab = KP.ui.learnTab || 'sheet';
+    var tabs = [
+      ['sheet', '📚 학습지'], ['vocab', '🔤 영단어'], ['hanja', '🈶 한자'], ['wrong', '📝 오답노트']
+    ];
+    var head = '<div class="page-head"><div class="ph-t"><div class="eyebrow">오늘의 학습</div><div class="h1">학습 놀이터</div>' +
+      '<div class="sub">5문제만 풀어도 좋아요. 틀린 문제는 오답노트에 차곡차곡 쌓여요.</div></div></div>' +
+      '<div class="seg" style="margin-bottom:14px">' + tabs.map(function (t) {
+        return '<button class="' + (tab === t[0] ? 'on' : '') + '" data-act="learnTab" data-tab="' + t[0] + '">' + t[1] + '</button>';
+      }).join('') + '</div>';
+
+    if (tab === 'sheet') return head + sheetTab(id);
+    if (tab === 'vocab') return head + vocabTab(id);
+    if (tab === 'hanja') return head + hanjaTab(id);
+    return head + wrongTab(id);
+  };
+
+  function sheetTab(id) {
+    var subs = S.subjects(id);
+    var sid = KP.ui.studySubject || subs[0].id;
+    if (!subs.filter(function (s) { return s.id === sid; }).length) sid = subs[0].id;
+    var units = S.units(id, sid);
+    var subject = subs.filter(function (s) { return s.id === sid; })[0];
+    var todayCount = S.state.attempts.filter(function (a) { return a.childId === id && a.day === S.today(); }).length;
+    return '' +
+      '<div class="learn-hero"><div class="lh-ic">📚</div><div class="lh-t"><b>문제 은행에서 골라 풀어요</b>' +
+      '<span>' + S.state.attempts.filter(function (a) { return a.childId === id; }).length + '문제를 지금까지 풀었어요</span></div>' +
+      '<div class="lh-p">오늘<b>' + todayCount + '세트</b></div></div>' +
+      '<div class="seg" style="margin:14px 0 12px">' + subs.map(function (s) {
+        return '<button class="' + (s.id === sid ? 'on' : '') + '" data-act="studySubject" data-id="' + s.id + '">' + esc(s.icon) + ' ' + esc(s.name) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="unit-grid">' + units.map(function (u) {
+        var wrong = S.wrongList(id).filter(function (w) { return w.subject === sid && w.unit === u.id; }).length;
+        var tries = S.state.attempts.filter(function (a) { return a.childId === id && a.unit === u.id; });
+        var last = tries[0];
+        return '<div class="unit-card">' +
+          '<div class="uc-h"><span class="ic">' + esc(subject.icon) + '</span><b>' + esc(u.name) + '</b><span class="tag-soft">' + esc(u.level || '기본') + '</span></div>' +
+          '<div class="uc-m"><span>문제 ' + u.questions.length + '개</span>' + (wrong ? '<span style="color:#b23c1a">오답 ' + wrong + '</span>' : '') +
+            (last ? '<span>· 지난번 ' + last.correct + '/' + last.total + '</span>' : '<span>· 아직 안 풀었어요</span>') + '</div>' +
+          '<div class="uc-f"><button class="btn sm" data-act="startQuiz" data-mode="worksheet" data-subject="' + sid + '" data-unit="' + esc(u.id) + '">5문제 풀기</button></div>' +
+          '</div>';
+      }).join('') + '</div>' +
+      '<div class="hint" style="margin-top:12px">세트를 끝내면 +' + S.state.settings.studyReward[id].p + 'P · +' + S.state.settings.studyReward[id].xp + 'XP 승인 요청이 부모님께 가요.</div>';
+  }
+
+  function vocabTab(id) {
+    var v = S.vocabToday(id);
+    var lvName = { 1: '기초 필수', 2: '초등 필수', 3: '예비중' };
+    return '' +
+      '<div class="learn-hero"><div class="lh-ic">🔤</div><div class="lh-t"><b>오늘의 영단어 ' + v.words.length + '개</b>' +
+      '<span>먼저 뜻을 보고, 퀴즈로 확인해요</span></div><div class="lh-p">' + (v.done ? '완료<b>' + v.score + '/' + v.total + '</b>' : '도전<b>READY</b>') + '</div></div>' +
+      '<div class="vocab-list" style="margin:14px 0">' + v.words.map(function (w) {
+        return '<div class="vcard"><span class="vw">' + esc(w.en) + '</span>' + (w.lv ? '<span class="vlv">' + (lvName[w.lv] || '') + '</span>' : '') + '<span class="vk">' + esc(w.ko) + '</span></div>';
+      }).join('') + '</div>' +
+      '<div style="display:flex;gap:8px;align-items:center">' +
+        (v.done ? '<span class="status-tag done">오늘 학습 완료 · ' + v.score + ' / ' + v.total + '</span><button class="btn sm ghost" data-act="startQuiz" data-mode="vocab">한 번 더</button>' :
+          '<button class="btn green" data-act="startQuiz" data-mode="vocab">4지선다로 확인하기</button>') +
+        '<span class="hint">맞히면 바로 다음 단어! 틀려도 괜찮아요.</span>' +
+      '</div>' +
+      (v.done ? '<div class="hint" style="margin-top:10px">완료하면 영단어 미션 승인 요청이 자동으로 만들어져요. 부모님 확인을 기다려요!</div>' : '');
+  }
+
+  function hanjaTab(id) {
+    var h = S.hanjaToday(id);
+    return '' +
+      '<div class="learn-hero"><div class="lh-ic">🈶</div><div class="lh-t"><b>오늘의 한자 ' + h.chars.length + '자</b>' +
+      '<span>음과 뜻을 익히고 4지선다로 확인해요</span></div><div class="lh-p">' + (h.done ? '완료<b>' + h.score + '/' + h.total + '</b>' : '도전<b>READY</b>') + '</div></div>' +
+      '<div class="hanja-grid" style="margin:14px 0">' + h.chars.map(function (c) {
+        return '<div class="hcard"><div class="hc">' + esc(c[0]) + '</div><div class="hs">' + esc(c[1]) + ' · ' + esc(c[2]) + '</div><div class="hm">' + (c[3] ? esc(c[3]) : '') + '</div></div>';
+      }).join('') + '</div>' +
+      '<div style="display:flex;gap:8px;align-items:center">' +
+        (h.done ? '<span class="status-tag done">오늘 학습 완료 · ' + h.score + ' / ' + h.total + '</span><button class="btn sm ghost" data-act="startQuiz" data-mode="hanja">한 번 더</button>' :
+          '<button class="btn gold" data-act="startQuiz" data-mode="hanja">4지선다로 확인하기</button>') +
+        '<span class="hint">8급부터 7급까지 차근차근</span>' +
+      '</div>';
+  }
+
+  function wrongTab(id) {
+    var stats = S.wrongStats(id);
+    var list = S.wrongList(id);
+    return '' +
+      '<div class="grid cols-4">' +
+        '<div class="stat"><b>' + stats.attempts + '세트</b><span>지금까지 푼 학습지</span></div>' +
+        '<div class="stat mint"><b>' + stats.pct + '%</b><span>전체 정답률</span></div>' +
+        '<div class="stat pink"><b>' + stats.wrongCount + '개</b><span>다시 풀 문제</span></div>' +
+        '<div class="stat gold"><b>' + stats.totalQ + '문제</b><span>누적 문제</span></div>' +
+      '</div>' +
+      (stats.subjectStats.length ? '<div class="card pad" style="margin-top:14px"><div class="card-h" style="padding:0 0 8px"><h3>과목별 정답률</h3></div>' +
+        stats.subjectStats.map(function (s) {
+          return '<div class="sbar ' + (s.pct < 70 ? 'warn' : '') + '"><span class="lb">' + esc(s.name) + '</span><div class="bar ' + (s.pct < 70 ? 'warn' : '') + '"><i style="width:' + s.pct + '%"></i></div><span class="pc">' + s.pct + '%</span></div>';
+        }).join('') + '</div>' : '') +
+      (stats.topUnits.length ? '<div class="sec-title">많이 틀리는 단원 TOP ' + stats.topUnits.length + '</div>' +
+        stats.topUnits.map(function (t, i) {
+          return '<div class="rank r' + (i + 1) + '" style="margin-bottom:8px"><div class="rk">' + (i + 1) + '</div>' +
+            '<div class="rb"><div class="rt"><b>' + esc(t.unitName) + '</b><span class="c">' + esc(t.subjectName) + '</span></div>' +
+            '<div class="rbar2"><i style="width:' + Math.min(100, t.count * 20) + '%"></i></div></div>' +
+            '<span class="cnt">오답 ' + t.count + '번</span></div>';
+        }).join('') : '') +
+      '<div class="sec-title">오답노트 <span class="hint">' + list.length + '문제</span>' +
+        (list.length ? '<button class="btn sm" style="margin-left:auto" data-act="startQuiz" data-mode="wrong">틀린 문제만 다시 풀기</button>' : '') + '</div>' +
+      (list.length ? list.slice(0, 30).map(function (w) {
+        return '<div class="wrong-item" style="margin-bottom:8px"><div class="wi-n">' + w.count + '</div>' +
+          '<div class="wi-b"><b>' + esc(w.q) + '</b><div class="wi-m"><span class="tag-soft">' + esc(w.subjectName) + '</span><span>' + esc(w.unitName) + '</span><span>· ' + U.shortDay(w.lastAt.slice(0, 10)) + ' 틀림</span></div></div>' +
+          '<span class="wi-a">오답 ' + w.count + '번</span></div>';
+      }).join('') : '<div class="empty"><div class="em">🌱</div>아직 오답이 없어요.<br>학습지를 풀면 틀린 문제가 여기에 모여요!</div>');
+  }
+
+  /* ---------------- 퀴즈 엔진 ---------------- */
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function makeOptions(correct, pool, n) {
+    var opts = [correct];
+    pool = shuffle(pool.filter(function (p) { return p !== correct; }));
+    for (var i = 0; i < n - 1 && i < pool.length; i++) opts.push(pool[i]);
+    while (opts.length < n) opts.push(correct + ' ');
+    var sh = shuffle(opts);
+    return { options: sh, answer: sh.indexOf(correct) };
+  }
+
+  function buildVocabQuestions(id) {
+    var v = S.vocabToday(id);
+    var all = D.VOCAB[id];
+    var kos = all.map(function (w) { return w[1]; });
+    var ens = all.map(function (w) { return w[0]; });
+    return v.words.map(function (w, i) {
+      if (i % 2 === 0) {
+        var o = makeOptions(w.ko, kos, 4);
+        return { qid: 'v|' + S.today() + '|' + id + '|' + w.en, q: '‘' + w.en + '’의 뜻은?', options: o.options, answer: o.answer, explain: w.en + ' = ' + w.ko };
+      }
+      var o2 = makeOptions(w.en, ens, 4);
+      return { qid: 'v|' + S.today() + '|' + id + '|' + w.en, q: '‘' + w.ko + '’를 영어로 하면?', options: o2.options, answer: o2.answer, explain: w.ko + ' = ' + w.en };
+    });
+  }
+  function buildHanjaQuestions(id) {
+    var h = S.hanjaToday(id);
+    var all = D.HANJA;
+    var meanings = all.map(function (c) { return c[1] + ' · ' + c[2]; });
+    return h.chars.map(function (c) {
+      var correct = c[1] + ' · ' + c[2];
+      var o = makeOptions(correct, meanings, 4);
+      return { qid: 'h|' + S.today() + '|' + id + '|' + c[0], q: '‘' + c[0] + '’의 음과 뜻으로 알맞은 것은?', options: o.options, answer: o.answer, explain: c[0] + ' = ' + c[1] + ' · ' + c[2] + (c[3] ? ' — ' + c[3] : '') };
+    });
+  }
+  function buildWrongQuestions(id) {
+    return S.wrongList(id).slice(0, 15).map(function (w) {
+      return { qid: w.qid, q: w.q, options: w.options, answer: w.answer, explain: w.explain, subject: w.subject, subjectName: w.subjectName, unitName: w.unitName };
+    });
+  }
+
+  KP.startQuiz = function (mode, opts) {
+    opts = opts || {};
+    var id = S.state.ui.childId;
+    var quiz = { mode: mode, childId: id, idx: 0, answers: [], questions: [], title: '', subtitle: '', answered: false };
+    if (mode === 'worksheet') {
+      var unit = S.findUnit(id, opts.subject, opts.unit);
+      if (!unit) return;
+      var pool = shuffle(unit.questions).slice(0, Math.min(5, unit.questions.length));
+      var subj = (D.BANK[id][opts.subject] || {});
+      quiz.subject = opts.subject; quiz.unit = opts.unit;
+      quiz.title = unit.name; quiz.subtitle = subj.name + ' · ' + (unit.level || '기본');
+      quiz.questions = pool.map(function (q, i) {
+        return { qid: [id, opts.subject, opts.unit, unit.questions.indexOf(q)].join('|'), q: q.q, options: q.options, answer: q.answer, explain: q.explain };
+      });
+      quiz.reward = S.state.settings.studyReward[id];
+    } else if (mode === 'vocab') {
+      quiz.title = '오늘의 영단어'; quiz.subtitle = S.vocabToday(id).words.length + '개 확인 퀴즈';
+      quiz.questions = buildVocabQuestions(id);
+    } else if (mode === 'hanja') {
+      quiz.title = '오늘의 한자'; quiz.subtitle = S.hanjaToday(id).chars.length + '자 확인 퀴즈';
+      quiz.questions = buildHanjaQuestions(id);
+    } else if (mode === 'wrong') {
+      quiz.title = '오답노트 다시 풀기'; quiz.subtitle = '틀린 문제만 모아서';
+      quiz.questions = buildWrongQuestions(id);
+    }
+    if (!quiz.questions.length) { U.toast('풀 문제가 없어요'); return; }
+    KP.quiz = quiz;
+    KP.render();
+  };
+
+  KP.answerQuiz = function (i) {
+    var q = KP.quiz;
+    if (!q || q.answered) return;
+    var cur = q.questions[q.idx];
+    q.picked = i;
+    q.answered = true;
+    q.answers.push({
+      qid: cur.qid, q: cur.q, options: cur.options, answer: cur.answer, chosen: i,
+      ok: i === cur.answer, explain: cur.explain,
+      subject: q.subject, subjectName: cur.subjectName
+    });
+    KP.render();
+  };
+
+  KP.quizNext = function () {
+    var q = KP.quiz;
+    if (!q) return;
+    if (q.idx < q.questions.length - 1) {
+      q.idx++; q.answered = false; q.picked = null;
+      KP.render();
+      return;
+    }
+    /* 마무리 */
+    q.done = true;
+    var correct = q.answers.filter(function (a) { return a.ok; }).length;
+    q.correct = correct;
+    if (q.mode === 'worksheet') {
+      var attempt = S.recordAttempt(q.childId, q.subject, q.unit, q.answers);
+      var req = S.requestStudy(q.childId, {
+        subjectId: q.subject, subjectName: attempt.subjectName, unitId: q.unit,
+        unitName: attempt.unitName, total: attempt.total, correct: attempt.correct
+      });
+      q.request = req;
+    } else if (q.mode === 'vocab') {
+      S.saveVocabResult(q.childId, correct, q.questions.length);
+      if (!S.missionState(q.childId, 'vocab')) S.requestMission(q.childId, 'vocab');
+    } else if (q.mode === 'hanja') {
+      S.saveHanjaResult(q.childId, correct, q.questions.length);
+      if (!S.missionState(q.childId, 'hanja')) S.requestMission(q.childId, 'hanja');
+    } else if (q.mode === 'wrong') {
+      q.answers.forEach(function (a) { S.resolveWrong(q.childId, a.qid, a.ok); });
+      S.save();
+    }
+    KP.render();
+  };
+
+  KP.quizExit = function () {
+    KP.quiz = null;
+    KP.render();
+  };
+
+  function quizScreen() {
+    var q = KP.quiz;
+    if (q.done) return quizResult(q);
+    var cur = q.questions[q.idx];
+    var answered = q.answered;
+    var opts = cur.options.map(function (o, i) {
+      var cls = '';
+      if (answered) {
+        if (i === cur.answer) cls = 'ok';
+        else if (i === q.picked) cls = 'bad';
+      }
+      return '<button class="opt ' + cls + '" data-act="quizAnswer" data-i="' + i + '"' + (answered ? ' disabled' : '') + '>' +
+        '<span class="num">' + (i + 1) + '</span><span>' + esc(o) + '</span>' +
+        (answered && i === cur.answer ? '<span class="tick">✓</span>' : answered && i === q.picked ? '<span class="tick">✕</span>' : '') +
+        '</button>';
+    }).join('');
+
+    var feedback = '';
+    if (answered) {
+      var ok = q.picked === cur.answer;
+      feedback = '<div class="feedback ' + (ok ? 'ok' : 'bad') + '">' +
+        '<div class="fb-h"><span class="ckc">' + (ok ? '✓' : '✕') + '</span>' + (ok ? '정답이에요!' : '아쉬워요, 다시 확인해 봐요') + '</div>' +
+        (ok ? '' : '<div class="fb-x">내 답 <b>' + (q.picked + 1) + '번</b> · 정답은 <b>' + (cur.answer + 1) + '번</b>이에요.</div>') +
+        '<div class="fb-ex"><b>쉬운 해설</b>' + esc(cur.explain || '') + '</div>' +
+        '</div>';
+    }
+
+    return '<div class="page-head" style="margin-bottom:12px"><div class="ph-t"><div class="eyebrow">' + esc(q.subtitle) + '</div>' +
+      '<div class="h1" style="font-size:22px">' + esc(q.title) + '</div></div>' +
+      '<div class="ph-a"><button class="btn ghost sm" data-act="quizExit">나가기</button></div></div>' +
+      '<div class="quiz-top"><div class="qt-l"><span class="q-num">Q ' + (q.idx + 1) + ' / ' + q.questions.length + '</span>' +
+      (q.mode === 'wrong' ? '<span>틀린 문제</span>' : '') + '</div>' +
+      '<div class="quiz-prog">' + q.questions.map(function (_, i) {
+        return '<i class="' + (i < q.idx || (i === q.idx && q.answered) ? 'on' : '') + '"></i>';
+      }).join('') + '</div></div>' +
+      '<div class="quiz-card">' +
+        '<div class="q-meta"><span class="tag-soft">' + esc(q.mode === 'worksheet' ? q.subtitle : q.title) + '</span>' +
+          (cur.subjectName ? '<span class="tag-soft">' + esc(cur.subjectName) + '</span>' : '') +
+          (cur.unitName ? '<span class="chip">' + esc(cur.unitName) + '</span>' : '') + '</div>' +
+        '<div class="q-text">' + esc(cur.q) + '</div>' +
+        '<div class="opts">' + opts + '</div>' +
+        feedback +
+        '<div class="quiz-foot">' +
+          (answered ? '<button class="btn green wide" data-act="quizNext">' + (q.idx + 1 < q.questions.length ? '다음 문제 →' : '결과 보기 →') + '</button>'
+            : '<button class="btn ghost wide" disabled>보기를 고르면 바로 채점돼요</button>') +
+        '</div>' +
+      '</div>' +
+      '<div class="hint" style="text-align:center;margin-top:10px">' + (q.mode === 'worksheet' ? '세트를 끝내면 +' + q.reward.p + 'P · +' + q.reward.xp + 'XP 승인 요청이 만들어져요' : q.mode === 'vocab' || q.mode === 'hanja' ? '끝내면 오늘의 ' + (q.mode === 'vocab' ? '영단어' : '한자') + ' 미션 완료 요청이 자동으로 만들어져요' : '맞히면 오답노트에서 지워져요') + '</div>';
+  }
+
+  function quizResult(q) {
+    var p = pct(q.correct, q.questions.length);
+    var title = p === 100 ? '완벽해요! 🏆' : p >= 80 ? '아주 잘했어요! 🎉' : p >= 60 ? '좋아요, 조금만 더! 💪' : '괜찮아요, 오답노트로 복습해요 🌱';
+    return '<div class="page-head" style="margin-bottom:12px"><div class="ph-t"><div class="eyebrow">채점 결과</div><div class="h1" style="font-size:22px">' + esc(q.title) + '</div></div></div>' +
+      '<div class="quiz-card"><div class="quiz-result">' +
+        '<div class="ring" style="--pct:' + p + '%"><b>' + p + '%</b></div>' +
+        '<h3>' + title + '</h3>' +
+        '<p>' + q.questions.length + '문제 중 <b>' + q.correct + '문제</b> 정답</p>' +
+        (q.mode === 'worksheet' ? '<div class="bonus-card" style="width:100%;text-align:left"><img src="sprites/chest.svg" alt=""><div class="bt"><b>+' + q.reward.p + 'P · +' + q.reward.xp + 'XP 승인 요청</b><span>부모님이 확인하면 포인트가 들어와요</span></div></div>' : '') +
+        (q.mode === 'vocab' || q.mode === 'hanja' ? '<div class="notice" style="width:100%;text-align:left"><div>✅ 오늘의 ' + (q.mode === 'vocab' ? '영단어' : '한자') + ' 미션 완료 요청을 보냈어요</div><div>🔔 부모님 승인을 기다려 주세요</div></div>' : '') +
+        (q.mode === 'wrong' ? '<div class="notice" style="width:100%;text-align:left"><div>📝 맞힌 문제는 오답노트에서 지웠어요</div><div>틀린 문제는 다시 남겨 두었어요</div></div>' : '') +
+        '<div class="quiz-foot" style="width:100%"><button class="btn ghost" data-act="quizExit">학습 홈</button>' +
+        '<button class="btn" data-act="quizRetry">다시 풀기</button></div>' +
+      '</div></div>';
+  }
+
+  KP.quizRetry = function () {
+    var q = KP.quiz;
+    var mode = q.mode, opts = { subject: q.subject, unit: q.unit };
+    KP.quiz = null;
+    KP.startQuiz(mode, opts);
+  };
+
+  /* 퀴즈에서 나간 뒤 오답 목록 확인용 */
+  KP.finishStudy = function () { KP.quiz = null; KP.render(); };
+
+  /* ---------------- 상점 ---------------- */
+  KP.views.kidShop = function () {
+    var id = S.state.ui.childId, c = S.child(id);
+    var cat = KP.ui.shopCat || 'all';
+    var cats = [['all', '전체'], ['game', '게임시간'], ['weapon', '무기·도구'], ['armor', '갑옷·날개'], ['hat', '모자·펫']];
+    var items = S.state.shop.filter(function (i) { return cat === 'all' || i.category === cat; });
+    var pendingItems = S.pending(id).filter(function (r) { return r.type === 'shop'; }).map(function (r) { return r.itemId; });
+    return '' +
+      '<div class="page-head"><div class="ph-t"><div class="eyebrow">포인트 상점</div><div class="h1">보상으로 바꿔요</div>' +
+      '<div class="sub">게임시간도, 캐릭터 아이템도 부모님 승인 후 확정! 한 번 산 아이템은 계속 써요.</div></div></div>' +
+      '<div class="bal"><span class="lb">보유 포인트</span><b>' + won(c.p) + ' P</b><span class="sp"></span><em>교환은 부모님 승인 후 확정</em></div>' +
+      '<div class="seg" style="margin:14px 0 12px">' + cats.map(function (x) {
+        return '<button class="' + (cat === x[0] ? 'on' : '') + '" data-act="shopCat" data-id="' + x[0] + '">' + x[1] + '</button>';
+      }).join('') + '</div>' +
+      '<div class="shop-grid">' + items.map(function (it) {
+        var owned = it.kind === 'item' && c.inventory.indexOf(it.id) >= 0;
+        var pending = pendingItems.indexOf(it.id) >= 0;
+        var affordable = c.p >= it.price;
+        var soldOut = it.sell === false;
+        var btn;
+        if (owned) btn = '<button class="buy own" disabled>보유 중</button>';
+        else if (soldOut) btn = '<button class="buy off" disabled>판매 안 함</button>';
+        else if (pending) btn = '<button class="buy" data-act="openItem" data-id="' + it.id + '">승인 대기</button>';
+        else if (!affordable) btn = '<button class="buy off" data-act="openItem" data-id="' + it.id + '">포인트 부족</button>';
+        else btn = '<button class="buy" data-act="openItem" data-id="' + it.id + '">교환</button>';
+        var thumbClass = it.category === 'game' ? 't-game' : it.category === 'weapon' ? 't-weapon' : it.category === 'armor' ? 't-armor' : 't-hat';
+        return '<div class="item">' +
+          (owned ? '<span class="badge ownb">보유</span>' : it.id === 'sword' ? '<span class="badge hot">인기</span>' : it.id === 'bow' ? '<span class="badge">NEW</span>' : '') +
+          '<div class="thumb ' + thumbClass + '">' + (it.icon ? '<img src="' + esc(it.icon) + '" alt="">' : '<span class="emoji">🎁</span>') + '</div>' +
+          '<div class="nm">' + esc(it.name) + '</div>' +
+          '<div class="pr">' + won(it.price) + ' P</div>' +
+          btn +
+          '</div>';
+      }).join('') + '</div>' +
+      '<div class="shop-note">🕒 게임시간은 교환할 때마다 충전 · 🎁 아이템은 한 번 사면 계속 사용 · 잔액보다 비싼 아이템은 버튼이 잠겨요</div>' +
+      (S.pending(id).length ? '<div class="card pad" style="margin-top:14px;background:#fffbef;border-color:#f2e2bc"><b style="font-size:13px;color:#a8770c">⏳ 승인 기다리는 교환 ' + S.pending(id).length + '건</b><div class="hint" style="margin-top:4px">' + S.pending(id).map(function (r) { return esc(r.title); }).join(' · ') + '</div></div>' : '');
+  };
+
+  KP.openItem = function (itemId) {
+    var id = S.state.ui.childId, c = S.child(id);
+    var it = S.state.shop.filter(function (x) { return x.id === itemId; })[0];
+    if (!it) return;
+    var qty = 1;
+    var body = '<div class="detail-hero"><div class="dh-ic ' + (it.category === 'game' ? 't-game' : 't-hat') + '">' + (it.icon ? '<img src="' + esc(it.icon) + '" alt="">' : '') + '</div>' +
+      '<div class="dh-t"><b>' + esc(it.name) + '</b><span>' + esc(it.desc || '') + '</span><span class="tag-soft" style="margin-top:4px">' + (it.kind === 'game' ? '게임시간' : '캐릭터 아이템') + '</span></div></div>' +
+      '<div class="kv"><span>필요 포인트</span><b>' + won(it.price) + ' P</b></div>' +
+      (it.kind === 'game' ? '<div class="kv"><span>교환 수량</span><span class="stepper"><button data-act="qtyMinus">−</button><b id="qtyV">1</b><button data-act="qtyPlus">+</button></span></div>' +
+        '<div class="kv total"><span>총 필요 포인트</span><b id="totalV">' + won(it.price) + ' P</b></div>' : '<div class="kv total"><span>총 필요 포인트</span><b>' + won(it.price) + ' P</b></div>') +
+      '<div class="balance hint">보유 <b>' + won(c.p) + ' P</b> → 교환 후 <b id="afterV">' + won(c.p - it.price) + ' P</b></div>' +
+      '<div class="notice"><div>✅ 부모님 승인 후 ' + (it.kind === 'game' ? '게임시간이 충전돼요' : '아이템이 내 것으로 확정돼요') + '</div><div>🔔 승인되면 바로 알려 드려요</div></div>';
+    U.modal({
+      title: '교환 확인',
+      body: body,
+      footer: '<button class="btn ghost" data-act="closeModal">취소</button><button class="btn" data-act="doBuy" data-id="' + it.id + '">교환 요청하기</button>',
+      onMount: function (bg) {
+        KP._buyQty = 1;
+        KP._buyItem = it;
+        var minus = bg.querySelector('[data-act="qtyMinus"]');
+        var plus = bg.querySelector('[data-act="qtyPlus"]');
+        function upd() {
+          var q = KP._buyQty;
+          var total = it.price * q;
+          var qv = bg.querySelector('#qtyV'); if (qv) qv.textContent = q;
+          var tv = bg.querySelector('#totalV'); if (tv) tv.textContent = won(total) + ' P';
+          var av = bg.querySelector('#afterV'); if (av) av.textContent = won(c.p - total) + ' P';
+          var buy = bg.querySelector('[data-act="doBuy"]');
+          if (buy) buy.textContent = c.p >= total ? '교환 요청하기' : '포인트가 부족해요';
+          if (buy) buy.classList.toggle('off', c.p < total);
+        }
+        if (minus) minus.onclick = function () { KP._buyQty = Math.max(1, KP._buyQty - 1); upd(); };
+        if (plus) plus.onclick = function () { KP._buyQty = Math.min(5, KP._buyQty + 1); upd(); };
+        upd();
+      }
+    });
+  };
+
+  KP.doBuy = function (itemId) {
+    var id = S.state.ui.childId;
+    var qty = KP._buyQty || 1;
+    var res = S.requestShop(id, itemId, qty);
+    U.closeModal();
+    if (res.error) { U.toast(res.error); return; }
+    U.toast('교환 요청을 보냈어요! 부모님 승인을 기다려요 🎁');
+    KP.render();
+  };
+
+  /* ---------------- 캐릭터 ---------------- */
+  function equippedOverlay(c) {
+    var eq = c.equipped, out = '';
+    function itemOf(id) { return S.state.shop.filter(function (i) { return i.id === id; })[0]; }
+    if (eq.cape) {
+      var cape = itemOf(eq.cape);
+      if (cape) out += '<div class="eq cape ' + (eq.cape === 'wings' ? 'wings' : 'cloth') + '"><img src="' + cape.icon + '" alt=""></div>';
+    }
+    if (eq.armor) {
+      var ar = itemOf(eq.armor);
+      if (ar) out += '<div class="eq armor"><img src="' + ar.icon + '" alt=""></div>';
+    }
+    if (eq.hat && !(c.id === 'daon' && eq.hat === 'crown')) {
+      var hat = itemOf(eq.hat);
+      if (hat) out += '<div class="eq hat ' + (eq.hat === 'bunny' ? 'bunny' : eq.hat === 'goggles' ? 'goggles' : '') + '"><img src="' + hat.icon + '" alt=""></div>';
+    }
+    if (eq.weapon) {
+      var wp = itemOf(eq.weapon);
+      if (wp) out += '<div class="eq weapon ' + eq.weapon + '"><img src="' + wp.icon + '" alt=""></div>';
+    }
+    if (eq.pet) {
+      var pet = itemOf(eq.pet);
+      if (pet) out += '<div class="eq pet"><img src="' + pet.icon + '" alt=""></div>';
+    }
+    return out;
+  }
+
+  KP.views.kidCharacter = function () {
+    var id = S.state.ui.childId, c = S.child(id), m = S.meta(id);
+    var slots = [['hat', '모자'], ['weapon', '무기'], ['armor', '갑옷'], ['cape', '망토·날개'], ['pet', '펫']];
+    var equippedCount = Object.keys(c.equipped).filter(function (k) { return c.equipped[k]; }).length;
+    return '' +
+      '<div class="page-head"><div class="ph-t"><div class="eyebrow">내 캐릭터</div><div class="h1">오늘은 뭘 입어 볼까?</div>' +
+      '<div class="sub">상점에서 산 아이템을 부위별로 장착해요. 장착한 아이템은 금색 테두리로 표시돼요.</div></div>' +
+      '<div class="ph-a"><span class="chip">장착 ' + equippedCount + ' / 5</span><span class="chip">' + won(c.p) + ' P</span></div></div>' +
+      '<div class="char-wrap">' +
+        '<div class="stage">' +
+          '<div class="stage-tag">잔디 언덕 · ' + m.name + '의 무대</div>' +
+          '<div class="stage-lv"><span class="lv">LV.' + c.level + '</span><span class="chip">' + m.grade + '</span></div>' +
+          '<div class="char-holder"><img class="hero-img" src="' + m.hero + '" alt="">' + equippedOverlay(c) + '</div>' +
+        '</div>' +
+        '<div style="display:flex;flex-direction:column;gap:12px">' +
+          '<div class="card pad"><div class="card-h" style="padding:0 0 8px"><h3>부위별 장착</h3><span class="sp"></span><span class="hint">탭해서 장착/해제</span></div>' +
+          '<div class="slots">' + slots.map(function (s) {
+            var owned = c.inventory.map(function (iid) { return S.state.shop.filter(function (x) { return x.id === iid; })[0]; })
+              .filter(function (x) { return x && x.slot === s[0]; });
+            var eqId = c.equipped[s[0]];
+            var cells = '';
+            if (eqId) cells += '<button class="slot empty" data-act="unequip" data-slot="' + s[0] + '" title="장착 해제">✕</button>';
+            owned.forEach(function (o) {
+              cells += '<button class="slot ' + (eqId === o.id ? 'on' : '') + '" data-act="equip" data-slot="' + s[0] + '" data-id="' + o.id + '" title="' + esc(o.name) + '"><img src="' + o.icon + '" alt=""></button>';
+            });
+            if (!owned.length) cells += '<span class="slot lock">🔒</span>';
+            return '<div class="slot-row"><span class="sl-lb">' + s[1] + '</span><span class="sl-items">' + cells + '</span></div>';
+          }).join('') + '</div></div>' +
+          '<div class="card pad"><div class="card-h" style="padding:0 0 8px"><h3>보유 아이템</h3><span class="sp"></span><span class="hint">' + c.inventory.length + '개</span></div>' +
+            (c.inventory.length ? '<div class="inv-grid">' + c.inventory.map(function (iid) {
+              var it = S.state.shop.filter(function (x) { return x.id === iid; })[0];
+              if (!it) return '';
+              var on = c.equipped[it.slot] === it.id;
+              return '<button class="inv ' + (on ? 'on' : '') + '" data-act="equip" data-slot="' + it.slot + '" data-id="' + it.id + '"><img src="' + it.icon + '" alt=""><b>' + esc(it.name) + '</b>' + (on ? '<span class="owned-lb">장착 중</span>' : '') + '</button>';
+            }).join('') + '</div>' : '<div class="empty"><div class="em">🎒</div>아직 아이템이 없어요.<br>상점에서 첫 아이템을 사 보세요!</div>') +
+            '<button class="btn gold wide" style="margin-top:10px" data-act="go" data-view="shop">상점 가기</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  };
+
+  /* ---------------- 게임시간 ---------------- */
+  KP.views.kidGame = function () {
+    var id = S.state.ui.childId, c = S.child(id);
+    var left = S.gameLeft(id), granted = c.game.granted, usedTotal = S.gameUsed(id);
+    var today = S.gameToday(id);
+    var sessions = c.game.sessions.slice(0, 8);
+    var week = 0;
+    var from = new Date(); from.setDate(from.getDate() - 6); from.setHours(0, 0, 0, 0);
+    c.game.sessions.forEach(function (s) { if (new Date(s.end || s.start || Date.now()) >= from) week += s.minutes; });
+    var running = c.game.running;
+    var mm = '00', ss = '00';
+    if (running) {
+      var el = Math.floor((Date.now() - new Date(running.startAt).getTime()) / 1000);
+      mm = ('0' + Math.floor(el / 60)).slice(-2); ss = ('0' + (el % 60)).slice(-2);
+    }
+    return '' +
+      '<div class="page-head"><div class="ph-t"><div class="eyebrow">게임시간 관리</div><div class="h1">게임은 약속한 만큼만!</div>' +
+      '<div class="sub">시작·종료를 직접 눌러 주세요. 기록되면 부모님께 바로 알림이 가요.</div></div></div>' +
+      '<div class="grid cols-2" style="align-items:start">' +
+        '<div class="game-hero">' +
+          '<div class="gh-lb">' + (running ? '지금 게임 중!' : '사용 가능한 시간') + '</div>' +
+          '<div class="gh-num">' + (running ? mm + '<small>분</small>' : left + '<small>분</small>') + '</div>' +
+          '<div class="bar"><i style="width:' + (granted ? Math.min(100, left / granted * 100) : 0) + '%"></i></div>' +
+          '<div class="gh-s"><span>오늘 충전 ' + granted + '분</span><span>오늘 사용 ' + today + '분</span><span>남은 ' + left + '분</span></div>' +
+          '<div class="gh-btn">' +
+            (running ? '<button class="btn ghost" data-act="gameStop">■ 게임 종료</button>' : '<button class="btn gold" data-act="gameStart"' + (left <= 0 ? ' disabled' : '') + '>▶ 게임 시작</button>') +
+          '</div>' +
+        '</div>' +
+        '<div class="card pad" style="display:flex;flex-direction:column;gap:10px">' +
+          '<div class="card-h" style="padding:0"><h3>오늘 사용 기록</h3><span class="sp"></span><span class="hint">' + today + '분</span></div>' +
+          (c.game.sessions.filter(function (s) { return s.day === S.today(); }).length ?
+            c.game.sessions.filter(function (s) { return s.day === S.today(); }).map(function (s) {
+              return '<div class="rec-row"><span class="rr-t">' + (s.manual ? '직접 기록' : U.hhmm(s.start) + ' ~ ' + U.hhmm(s.end)) + '</span><b>' + s.minutes + '분</b><em>' + (s.manual ? '직접' : '타이머') + '</em></div>';
+            }).join('') :
+            '<div class="empty" style="padding:16px"><div class="em">🎮</div>오늘 사용한 기록이 없어요</div>') +
+          '<button class="btn ghost wide sm" data-act="manualGame"' + (left <= 0 ? ' disabled' : '') + '>직접 기록하기</button>' +
+          '<div class="grid cols-3" style="gap:8px">' +
+            '<div class="stat" style="padding:9px"><b style="font-size:16px">' + week + '분</b><span>이번 주</span></div>' +
+            '<div class="stat" style="padding:9px"><b style="font-size:16px">' + (usedTotal ? Math.round(usedTotal / 7) : 0) + '분</b><span>하루 평균</span></div>' +
+            '<div class="stat gold" style="padding:9px"><b style="font-size:16px">' + (S.bonusGiven(id) ? '+' + S.state.settings.bonus.game + '분' : '대기') + '</b><span>보너스</span></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="sec-title">게임시간 더 받기 <span class="hint">상점에서 포인트로 교환</span></div>' +
+      '<div class="grid cols-3">' + S.state.shop.filter(function (i) { return i.kind === 'game'; }).map(function (it) {
+        return '<div class="item" style="flex-direction:row;gap:10px;padding:10px 12px;align-items:center">' +
+          '<div class="thumb t-game" style="width:48px;height:44px;flex:0 0 48px"><img src="' + it.icon + '" alt="" style="height:30px"></div>' +
+          '<div style="flex:1;text-align:left"><div class="nm">' + esc(it.name) + '</div><div class="pr">' + won(it.price) + ' P</div></div>' +
+          '<button class="buy" style="width:auto;padding:0 12px" data-act="openItem" data-id="' + it.id + '">교환</button></div>';
+      }).join('') + '</div>' +
+      '<div class="hint" style="margin-top:10px">남은 시간이 0분이면 게임 시작 버튼이 잠겨요. 게임 시작·종료는 부모님께 알림이 가요.</div>';
+  };
+
+  /* ---------------- 성장 리포트 ---------------- */
+  KP.views.kidGrowth = function () {
+    var id = S.state.ui.childId;
+    var wk = S.weekStats(id), wp = S.weekPoints(id), ws = S.wrongStats(id), st = S.streak(id);
+    var donutPct = wk.pct;
+    return '' +
+      '<div class="page-head"><div class="ph-t"><div class="eyebrow">나의 성장</div><div class="h1">이번 주 리포트</div>' +
+      '<div class="sub">XP는 레벨 올리는 데만, P는 상점에서만 써요.</div></div>' +
+      '<div class="ph-a"><span class="chip">' + U.dayLabel(S.today()) + ' 기준</span></div></div>' +
+      '<div class="card pad-lg"><div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap">' +
+        '<div class="donut" style="--pct:' + donutPct + '%"><b>' + donutPct + '%</b></div>' +
+        '<div style="flex:1;min-width:200px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">' +
+          '<div class="stat"><b>+' + won(wp.p) + '</b><span>획득 포인트</span></div>' +
+          '<div class="stat mint"><b>+' + wp.xp + '</b><span>획득 XP</span></div>' +
+          '<div class="stat gold"><b>' + st + '일</b><span>연속 달성</span></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="hint" style="margin-top:10px">이번 주 미션 ' + wk.done + ' / ' + wk.total + '개를 끝냈어요.</div></div>' +
+      '<div class="split" style="margin-top:16px">' +
+        '<div class="card pad-lg">' +
+          '<div class="card-h" style="padding:0 0 8px"><h3>문제 풀이 정답률</h3><span class="sp"></span><span class="hint">누적 ' + ws.totalQ + '문제</span></div>' +
+          (ws.subjectStats.length ? ws.subjectStats.map(function (s) {
+            return '<div class="sbar ' + (s.pct < 70 ? 'warn' : '') + '"><span class="lb">' + esc(s.name) + '</span><div class="bar ' + (s.pct < 70 ? 'warn' : '') + '"><i style="width:' + s.pct + '%"></i></div><span class="pc">' + s.pct + '%</span></div>';
+          }).join('') : '<div class="empty"><div class="em">📚</div>학습지를 풀면 정답률이 보여요</div>') +
+          '<div class="sec-title" style="margin:16px 0 8px">요일별 미션 달성률</div>' +
+          '<div class="weekchart">' + wk.days.map(function (d) {
+            var p = pct(d.done, d.total);
+            return '<div class="wcol ' + (d.future ? 'future' : '') + '"><i style="height:' + Math.max(4, p) + '%"></i><b>' + (p ? p + '%' : '') + '</b><span>' + d.label + '</span></div>';
+          }).join('') + '</div>' +
+        '</div>' +
+        '<div class="card pad-lg">' +
+          '<div class="card-h" style="padding:0 0 8px"><h3>많이 틀리는 단원</h3></div>' +
+          (ws.topUnits.length ? ws.topUnits.map(function (t, i) {
+            return '<div class="rank r' + (i + 1) + '" style="margin-bottom:8px"><div class="rk">' + (i + 1) + '</div><div class="rb"><div class="rt"><b>' + esc(t.unitName) + '</b><span class="c">' + esc(t.subjectName) + '</span></div><div class="rbar2"><i style="width:' + Math.min(100, t.count * 20) + '%"></i></div></div><span class="cnt">' + t.count + '번</span></div>';
+          }).join('') : '<div class="empty"><div class="em">🌱</div>아직 오답이 없어요</div>') +
+          '<button class="btn ghost wide sm" style="margin-top:8px" data-act="goLearn" data-tab="wrong">오답노트 보기</button>' +
+          '<div class="notice" style="margin-top:12px"><div>🏆 가장 잘한 과목: ' + (ws.subjectStats.length ? esc(ws.subjectStats[ws.subjectStats.length - 1].name) + ' ' + ws.subjectStats[ws.subjectStats.length - 1].pct + '%' : '아직 없음') + '</div><div>📈 다음 목표: 미션 ' + Math.max(1, Math.round(wk.total * 0.9)) + '개 달성</div></div>' +
+        '</div>' +
+      '</div>';
+  };
+
+  /* ---------------- 교재 ---------------- */
+  KP.views.kidBooks = function () {
+    var id = S.state.ui.childId;
+    var books = S.books(id);
+    return '' +
+      '<div class="page-head"><div class="ph-t"><div class="eyebrow">내 교재</div><div class="h1">오늘 몇 쪽까지 했지?</div>' +
+      '<div class="sub">교재 진도는 부모님이 입력해요. 나는 진행률만 확인해요.</div></div></div>' +
+      '<div class="grid">' + books.map(function (b) {
+        var p = pct(b.cur, b.total);
+        var icon = b.subject === '수학' ? '📕' : b.subject === '국어' ? '📘' : b.subject === '영어' ? '📗' : '📙';
+        return '<div class="book-row"><div class="bi">' + icon + '</div>' +
+          '<div class="bm"><b>' + esc(b.title) + '</b><span>' + esc(b.unit) + '</span>' +
+            '<div class="bar"><i style="width:' + p + '%"></i></div>' +
+            '<span class="hint">마지막 업데이트 ' + (b.updatedAt ? U.shortDay(b.updatedAt.slice(0, 10)) : '-') + '</span></div>' +
+          '<div class="bn">' + b.cur + ' / ' + b.total + b.unitLabel + '<b>' + p + '%</b></div></div>';
+      }).join('') + '</div>' +
+      '<div class="card pad" style="margin-top:14px;background:#f7f3ff"><b style="font-size:13px">📌 이번 주 목표</b>' +
+      '<div class="hint" style="margin-top:4px">' + books.map(function (b) { return b.subject + ' ' + Math.max(0, Math.round(b.total / 8) - 0) + b.unitLabel + ' 진도'; }).join(' · ') + ' — 부모님과 함께 정해 보세요!</div></div>';
+  };
+
+  /* ---------------- 초기 안내 ---------------- */
+  KP.views.kidNotifications = function () {
+    var id = S.state.ui.childId;
+    var list = S.state.notifications.filter(function (n) { return n.childId === id; });
+    return '<div class="page-head"><div class="ph-t"><div class="eyebrow">알림</div><div class="h1">부모님 알림</div></div></div>' +
+      (list.length ? list.map(function (n) {
+        return '<div class="card pad" style="margin-bottom:8px"><div style="display:flex;gap:8px"><span>🔔</span><div><b style="font-size:13px">' + esc(n.text) + '</b><div class="hint" style="margin-top:3px">' + U.timeAgo(n.at) + '</div></div></div></div>';
+      }).join('') : '<div class="empty"><div class="em">🔔</div>아직 알림이 없어요</div>');
+  };
+
+  /* ---------------- 새 메시지(부모가 거절한 사유 등) ---------------- */
+  KP.views.kidHome.alias = true;
+})(window);
