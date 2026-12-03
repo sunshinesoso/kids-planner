@@ -167,9 +167,12 @@
         (KP.ui.remoteAccounts ? ' (계정 ' + KP.ui.remoteAccounts + '개)' : '') +
         '. 아이디·비밀번호를 넣으면 이 기기로 자동으로 내려와요.</div>';
     } else if (KP.ui.authProbe === 'error') {
+      var perr = String(KP.ui.probeError || '');
+      var isRule = /규칙|permission/i.test(perr);
       banner = '<div class="auth-note" style="text-align:left;background:#fff8ea;border:1px solid #f2e2bc;border-radius:10px;padding:9px 11px">☁️ 서버에 연결하지 못했어요' +
-        (KP.ui.probeError ? ' · ' + esc(KP.ui.probeError) : '') +
-        '<br>이미 계정이 있다면 그대로 로그인해 보세요.</div>';
+        (perr ? ' · ' + esc(perr.replace(' 아래 규칙을 콘솔에 게시해 주세요.', '')) : '') + '<br>' +
+        (isRule ? '부모 기기에서 <b>설정 → 기기 간 자동 동기화</b>의 규칙을 게시하면 이 기기도 바로 연결돼요.<br>' : '') +
+        '이미 계정이 있다면 그대로 로그인해 보세요.</div>';
     }
     return authShell(
       '<div class="auth-h">로그인</div>' + banner +

@@ -513,7 +513,7 @@
           '<div class="set-row" style="margin-top:14px"><label>모든 데이터 처음부터 다시</label><button class="btn xs danger" data-act="resetAll">초기화</button></div>' +
         '</div>' +
         '<div class="card pad-lg"><div class="card-h" style="padding:0 0 8px"><h3>이 앱에 대하여</h3></div>' +
-          '<div class="hint" style="line-height:1.7">우리 아이 플래너 · 방학 학습·생활 관리<br>P(포인트)는 상점에서, XP(경험치)는 레벨에만 써요.<br>모든 지급은 부모 승인 후 확정됩니다.</div>' +
+          '<div class="hint" style="line-height:1.7">우리 아이 플래너<br>P(포인트)는 상점에서, XP(경험치)는 레벨에만 써요.<br>모든 지급은 부모 승인 후 확정됩니다.</div>' +
           '<div class="notice" style="margin-top:10px"><div>👨‍👩‍👧 ' + S.meta('jihun').label + ' ' + esc(S.meta('jihun').name) + ' · ' + esc(S.meta('jihun').grade) + ' / ' + S.meta('daon').label + ' ' + esc(S.meta('daon').name) + ' · ' + esc(S.meta('daon').grade) + '</div><div>☁️ 로그인하면 폰·태블릿·PC에 자동으로 동기화돼요</div></div>' +
           '<button class="btn ghost sm" style="margin-top:10px" data-act="logout">로그아웃</button>' +
         '</div>' +
