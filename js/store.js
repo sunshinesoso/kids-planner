@@ -116,6 +116,12 @@
       if (!s.settings.vocabPerDay) s.settings.vocabPerDay = base.settings.vocabPerDay;
       if (!s.settings.hanjaPerDay) s.settings.hanjaPerDay = base.settings.hanjaPerDay;
       if (!s.meta) s.meta = base.meta;
+      /* 새로 추가된 기본 상점 아이템은 기존 기기에도 채워 넣음 */
+      if (Array.isArray(s.shop)) {
+        base.shop.forEach(function (d) {
+          if (!s.shop.some(function (it) { return it.id === d.id; })) s.shop.push(d);
+        });
+      }
       return s;
     },
 

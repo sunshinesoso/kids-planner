@@ -612,7 +612,9 @@
     { id: 'crown', kind: 'item', slot: 'hat', name: '황금 왕관', price: 900, category: 'hat', icon: 'sprites/crown.svg', desc: '머리에 쓰면 반짝반짝' },
     { id: 'bunny', kind: 'item', slot: 'hat', name: '토끼귀 머리띠', price: 700, category: 'hat', icon: 'sprites/bunny.svg', desc: '귀여운 토끼귀가 폴짝' },
     { id: 'goggles', kind: 'item', slot: 'hat', name: '고글', price: 600, category: 'hat', icon: 'sprites/goggles.svg', desc: '모험가 느낌이 나요' },
-    { id: 'wolf', kind: 'item', slot: 'pet', name: '미니 늑대 펫', price: 2200, category: 'hat', icon: 'sprites/wolf.svg', desc: '옆에 따라다녀요' }
+    { id: 'wolf', kind: 'item', slot: 'pet', name: '미니 늑대 펫', price: 2200, category: 'hat', icon: 'sprites/wolf.svg', desc: '옆에 따라다녀요' },
+    { id: 'cloudWings', kind: 'item', slot: 'cape', name: '구름 날개', price: 1900, category: 'armor', icon: 'sprites/cloud.svg', desc: '구름처럼 가볍게 떠 있어요' },
+    { id: 'boxPet', kind: 'item', slot: 'pet', name: '미니 상자 펫', price: 1500, category: 'hat', icon: 'sprites/box.svg', desc: '보물 상자가 따라다녀요' }
   ];
 
   /* ---------------- 교재 ---------------- */
