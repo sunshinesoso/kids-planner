@@ -771,6 +771,54 @@
           }).catch(function (err) { cloud.setStatus('error', (err && err.code) || '저장 실패'); });
         } catch (e) { /* noop */ }
       }, 1200);
+    },
+
+    /* 다른 기기에서 처음 열 때: Firestore에서 가족 데이터를 한 번 읽어 옴 */
+    fetchFamily: function (cfg, code) {
+      function friendly(msg) { var e = new Error(msg); e.friendly = true; return e; }
+      var CDN = 'https://www.gstatic.com/firebasejs/10.12.2';
+      var imp = new Function('u', 'return import(u);');
+      return Promise.all([imp(CDN + '/firebase-app.js'), imp(CDN + '/firebase-firestore.js')])
+        .then(function (mods) {
+          var appMod = mods[0], fs = mods[1];
+          var name = 'kids-' + (cfg.projectId || 'app');
+          var app;
+          try { app = appMod.getApp(name); } catch (e) { app = appMod.initializeApp(cfg, name); }
+          var db = fs.getFirestore(app);
+          var ref = fs.doc(db, 'families', code);
+          cloud.app = app; cloud.db = db; cloud.ref = ref; cloud.fs = fs;
+          return fs.getDoc(ref).then(function (snap) {
+            if (!snap.exists()) throw friendly('이 가족 코드로 저장된 데이터가 없어요. 코드를 확인해 주세요.');
+            var data = snap.data();
+            if (!data || !data.state || !data.state.children || !data.state.accounts) {
+              throw friendly('가족 데이터 형식이 아니에요. 부모 기기에서 동기화를 켜 두었는지 확인해 주세요.');
+            }
+            return data.state;
+          });
+        })
+        .catch(function (err) {
+          if (err && err.friendly) throw err;
+          throw friendly('Firebase에서 불러오지 못했어요. firebaseConfig·가족 코드·인터넷 연결을 확인해 주세요.');
+        });
+    },
+
+    pullOnce: function (code, cfgText) {
+      var cfg = cloud.parseConfig(cfgText);
+      if (!cfg) return Promise.reject(new Error('firebaseConfig를 읽지 못했어요. Firebase 콘솔에서 통째로 복사해 붙여넣어 주세요.'));
+      if (!cfg.projectId) return Promise.reject(new Error('firebaseConfig에 projectId가 없어요. 콘솔의 설정을 통째로 붙여넣어 주세요.'));
+      code = String(code || '').trim();
+      if (!code) return Promise.reject(new Error('가족 코드를 적어 주세요.'));
+      return cloud.fetchFamily(cfg, code).then(function (remote) {
+        var localDevice = S.state.meta.deviceId;
+        var keep = S.state.ui;
+        S.state = S.migrate(remote);
+        S.state.meta.deviceId = localDevice;
+        S.state.ui = { childId: (keep && keep.childId) || 'jihun', view: 'home', day: dayStr() };
+        S.state.settings.firebase = { config: cfg, code: code, enabled: true };
+        S.save({ cloud: false });
+        var have = ['parent', 'jihun', 'daon'].filter(function (w) { return S.account(w); });
+        return { accounts: have.length };
+      });
     }
   };
 

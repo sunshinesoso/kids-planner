@@ -98,7 +98,12 @@
     return '<div class="auth-screen"><div class="auth-card">' +
       '<div class="auth-hero"><div class="auth-sign"><div class="cloudlogo">우리 아이 <span>플래너</span></div>' +
       '<div class="cloudsub">공부와 생활을 게임처럼!</div></div></div>' +
-      '<div class="auth-body">' + inner + '</div></div></div>';
+      '<div class="auth-body">' + inner +
+        '<div style="margin-top:16px;border-top:1px dashed #e2d8fa;padding-top:12px">' +
+          '<button class="btn ghost" style="width:100%" data-act="openImport">📥 다른 기기 데이터 불러오기 (Firebase 연결)</button>' +
+          '<div class="auth-note" style="margin-top:8px;text-align:center;line-height:1.6">폰·태블릿에서 처음 열 때는 계정을 만들지 않고,<br>부모 기기의 가족 코드와 firebaseConfig로 바로 불러올 수 있어요.</div>' +
+        '</div>' +
+      '</div></div></div>';
   }
 
   function authScreen() {
@@ -245,6 +250,39 @@
       saveSession();
       KP.render();
       U.toast(roleInfo(who).label + ' 계정으로 들어왔어요');
+    });
+  };
+
+  /* ---------------- 다른 기기에서 불러오기 (온보딩·로그인 공통) ---------------- */
+  KP.openImport = function () {
+    U.modal({
+      title: '📥 다른 기기 데이터 불러오기',
+      body: '<div class="hint" style="line-height:1.65;margin-bottom:8px">부모 기기의 <b>설정 → 기기 간 동기화</b>에 있는 가족 코드와 firebaseConfig를 그대로 넣어 주세요. 계정·포인트·학습 기록이 이 기기로 내려와요. 이 기기에 있던 데이터는 가족 데이터로 바뀝니다.</div>' +
+        '<div class="field"><label>가족 코드</label><input class="input" id="impCode" placeholder="예: nayeong-home-1" autocomplete="off"></div>' +
+        '<div class="field"><label>firebaseConfig</label><textarea class="input" id="impConfig" rows="5" placeholder="const firebaseConfig = { apiKey: ... };"></textarea></div>' +
+        '<div id="impStatus" class="hint" style="margin-top:4px"></div>',
+      footer: '<button class="btn ghost" data-act="closeModal">취소</button><button class="btn" data-act="doImport">불러오기</button>'
+    });
+  };
+
+  KP.doImport = function () {
+    var code = (document.getElementById('impCode') || {}).value || '';
+    var cfg = (document.getElementById('impConfig') || {}).value || '';
+    var st = document.getElementById('impStatus');
+    if (!S.cloud || typeof S.cloud.pullOnce !== 'function') {
+      if (st) st.textContent = '지금은 불러오기를 쓸 수 없어요.';
+      return;
+    }
+    if (st) { st.style.color = ''; st.textContent = 'Firebase에서 불러오는 중이에요…'; }
+    S.cloud.pullOnce(code, cfg).then(function () {
+      U.closeModal();
+      try { S.cloud.connect(); } catch (e) {}
+      KP.session = { role: null, childId: null };
+      KP.ui.mode = 'auth'; KP.ui.view = 'home'; KP.ui.setupStep = 0; KP.ui.setup = {}; KP.quiz = null;
+      KP.render();
+      U.toast('가족 데이터를 불러왔어요 · 기존 계정으로 로그인하세요');
+    }).catch(function (err) {
+      if (st) { st.style.color = '#c0392b'; st.textContent = (err && err.message) || '불러오지 못했어요. 잠시 후 다시 해 주세요.'; }
     });
   };
 
@@ -487,6 +525,8 @@
     saveGemini: function () { KP.saveGemini(); },
     aiGenerate: function () { KP.generateAI(); },
     editName: function (d) { KP.openNameEdit(d.id || KP.session.childId); },
+    openImport: function () { KP.openImport(); },
+    doImport: function () { KP.doImport(); },
     saveKidName: function (d) {
       var who = d.who;
       if (!KP.canEditName(who)) { U.toast('내 별명만 바꿀 수 있어요'); return; }

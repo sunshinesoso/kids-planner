@@ -38,6 +38,10 @@ with sync_playwright() as p:
     check('배포 사이트 접속', page.title().startswith('우리 아이 플래너'), page.title())
     page.screenshot(path=os.path.join(SHOTS, 'live-01-setup.png'))
     check('첫 실행 계정 만들기 화면', page.is_visible('#suId'))
+    check('첫 실행에 다른 기기 불러오기 버튼', page.is_visible('[data-act="openImport"]'))
+    page.click('[data-act="openImport"]'); page.wait_for_timeout(400)
+    check('불러오기 모달 입력칸', page.is_visible('#impCode') and page.is_visible('#impConfig'))
+    page.click('[data-act="closeModal"]'); page.wait_for_timeout(200)
     check('부모 → 지훈 → 다온 3단계', page.evaluate("document.querySelectorAll('.auth-steps span').length") == 3)
     fill_step(page, 'nayeong', '1234')
     fill_step(page, 'jihun', '1234')
@@ -88,7 +92,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(1800)
     check('서비스워커 등록', page.evaluate("navigator.serviceWorker.getRegistrations().then(r=>r.length)") >= 1)
     cached = page.evaluate("caches.keys()")
-    check('새 캐시 버전(v1.1.1) 적용', any('v1.1.1' in k for k in cached), cached)
+    check('새 캐시 버전(v1.1.2) 적용', any('v1.1.2' in k for k in cached), cached)
     ctx.close()
 
     # ---------- 모바일 ----------
