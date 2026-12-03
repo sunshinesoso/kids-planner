@@ -1,11 +1,10 @@
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from harness import run
+from harness import run, create_accounts, login_as
 
 def flows(page, base):
-    page.fill('#signId', 'nayeong_family'); page.fill('#signPw', '1234'); page.fill('#signPw2', '1234')
-    page.click('[data-act="doSignup"]'); page.wait_for_timeout(300)
-    page.click('[data-act="pickChild"][data-id="jihun"]'); page.wait_for_timeout(300)
+    create_accounts(page)
+    login_as(page, 'jihun'); page.wait_for_timeout(300)
     # 인벤토리에 왕관 강제 지급 (상점 흐름은 다른 테스트에서 검증)
     page.evaluate("Store.state.children.jihun.inventory.push('crown'); Store.save(); KP.go('character')")
     page.wait_for_timeout(300)

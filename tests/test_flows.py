@@ -1,6 +1,6 @@
 import sys, os, json, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from harness import run
+from harness import run, create_accounts, login_as, to_account
 
 SHOTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'shots')
 os.makedirs(SHOTS, exist_ok=True)
@@ -31,19 +31,19 @@ def answer_quiz(page, wrong_idx=None):
         page.wait_for_timeout(80)
 
 def flows(page, base):
-    # ---------- 가입 ----------
-    page.fill('#signId', 'nayeong_family'); page.fill('#signPw', '1234'); page.fill('#signPw2', '1234')
-    page.click('[data-act="doSignup"]'); page.wait_for_timeout(300)
-    page.click('[data-act="pickChild"][data-id="jihun"]'); page.wait_for_timeout(300)
+    # ---------- 계정 3개 만들고 첫째 로그인 ----------
+    create_accounts(page)
+    login_as(page, 'jihun'); page.wait_for_timeout(300)
     s = st(page)
-    check('가족 계정 생성', s['family']['id'] == 'nayeong_family' and len(s['family']['pw']) == 64, s['family'].get('pw', '')[:8])
+    check('계정 3개 생성', all(s['accounts'].get(k) for k in ('parent', 'jihun', 'daon')) and
+          s['accounts']['parent']['id'] == 'nayeong_family', s['accounts'].get('parent'))
 
     # ---------- 1. 미션 요청 → 부모 승인 ----------
     page.click('[data-act="askMission"][data-id="read"]'); page.wait_for_timeout(250)
     s = st(page)
     check('미션 완료 요청 생성', len(s['requests']) == 1 and s['requests'][0]['status'] == 'pending')
     check('아이 화면 승인 대기 표시', page.is_visible('.status-tag.wait'))
-    page.click('.side [data-act="pickParent"]'); page.wait_for_timeout(300)
+    to_account(page, 'nayeong_family'); page.wait_for_timeout(300)
     check('부모 대시보드 진입', 'pdash' == page.evaluate('KP.ui.view'))
     page.click('.snav-item[data-view="papprove"]'); page.wait_for_timeout(250)
     shot(page, 'p1-approve.png')
@@ -96,7 +96,7 @@ def flows(page, base):
     page.click('[data-act="quizExit"]'); page.wait_for_timeout(150)
 
     # ---------- 4. 부모: 가격 조정 → 교환 → 승인 → 게임시간 ----------
-    page.click('.side [data-act="pickParent"]'); page.wait_for_timeout(250)
+    to_account(page, 'nayeong_family'); page.wait_for_timeout(250)
     nav(page, 'pshop')
     inp = page.locator('input[data-change="shopPrice"][data-id="game30"]')
     inp.fill('100'); inp.press('Tab'); page.wait_for_timeout(250)
@@ -121,7 +121,7 @@ def flows(page, base):
     s = st(page)
     check('교환 요청 생성', any(r['type'] == 'shop' and r['itemId'] == 'game30' for r in s['requests']))
 
-    page.click('.side [data-act="pickParent"]'); page.wait_for_timeout(200)
+    to_account(page, 'nayeong_family'); page.wait_for_timeout(200)
     nav(page, 'papprove')
     page.click('[data-act="approve"]'); page.wait_for_timeout(300)
     s = st(page)
@@ -143,7 +143,7 @@ def flows(page, base):
     shot(page, 'p8-game.png')
 
     # ---------- 5. 캐릭터 아이템 구매 → 장착 ----------
-    page.click('.side [data-act="pickParent"]'); page.wait_for_timeout(200)
+    to_account(page, 'nayeong_family'); page.wait_for_timeout(200)
     nav(page, 'pshop')
     inp = page.locator('input[data-change="shopPrice"][data-id="crown"]')
     inp.fill('10'); inp.press('Tab'); page.wait_for_timeout(200)
@@ -151,7 +151,7 @@ def flows(page, base):
     nav(page, 'shop')
     page.click('[data-act="openItem"][data-id="crown"]'); page.wait_for_timeout(200)
     page.click('[data-act="doBuy"]'); page.wait_for_timeout(200)
-    page.click('.side [data-act="pickParent"]'); page.wait_for_timeout(200)
+    to_account(page, 'nayeong_family'); page.wait_for_timeout(200)
     nav(page, 'papprove')
     page.click('[data-act="approve"]'); page.wait_for_timeout(250)
     s = st(page)
@@ -173,7 +173,7 @@ def flows(page, base):
     nav(page, 'missions')
     page.click('[data-act="askMission"][data-id="doyo"]'); page.wait_for_timeout(150)
     page.click('[data-act="askMission"][data-id="tidy"]'); page.wait_for_timeout(150)
-    page.click('.side [data-act="pickParent"]'); page.wait_for_timeout(200)
+    to_account(page, 'nayeong_family'); page.wait_for_timeout(200)
     nav(page, 'papprove')
     page.click('[data-act="approveAll"]'); page.wait_for_timeout(400)
     s = st(page)
@@ -181,28 +181,25 @@ def flows(page, base):
     check('보너스 게임시간 지급', s['children']['jihun']['game']['granted'] == 60, s['children']['jihun']['game']['granted'])
     check('둘째 데이터 그대로', s['children']['daon']['p'] == 0 and len(s['children']['daon']['game']['sessions']) == 0)
 
-    # ---------- 7. PIN 설정 ----------
+    # ---------- 7. 계정 관리: 둘째 비밀번호 변경 ----------
     nav(page, 'psettings')
-    page.click('[data-act="togglePin"]'); page.wait_for_timeout(200)
-    page.fill('#pinNew', '2580'); page.click('[data-act="pinSetOk"]'); page.wait_for_timeout(250)
+    check('설정에 계정 관리', page.evaluate("document.querySelectorAll('.acct-row').length") == 3)
+    page.fill('#acctPw_daon', '5678')
+    page.click('[data-act="saveAcct"][data-who="daon"]'); page.wait_for_timeout(400)
     s = st(page)
-    check('PIN 설정 저장', s['family']['pin'] == '2580')
+    check('둘째 비밀번호 변경 저장', len(s['accounts']['daon']['pw']) == 64 and s['accounts']['daon']['pw'] != s['accounts']['jihun']['pw'])
     page.evaluate("KP.logout()"); page.wait_for_timeout(300)
-    page.fill('#loginId', 'nayeong_family'); page.fill('#loginPw', '1234')
+    page.fill('#loginId', 'daon'); page.fill('#loginPw', '1234')
     page.click('[data-act="doLogin"]'); page.wait_for_timeout(400)
-    check('로그인 후 가족 선택', 'pick' == page.evaluate('KP.ui.mode'))
-    page.click('[data-act="pickParent"]'); page.wait_for_timeout(250)
-    check('PIN 입력 요구', page.is_visible('.pinpad'))
-    for d in '2580':
-        page.click('[data-pin="%s"]' % d); page.wait_for_timeout(50)
-    page.wait_for_timeout(250)
-    check('PIN 잠금 해제', page.evaluate('KP.ui.mode') == 'parent')
+    check('변경 전 비밀번호 거부', page.is_visible('#loginErr') and page.evaluate('KP.ui.mode') == 'auth')
+    page.fill('#loginPw', '5678'); page.click('[data-act="doLogin"]'); page.wait_for_timeout(400)
+    check('바뀐 비밀번호로 둘째 로그인', page.evaluate('KP.ui.mode') == 'kid' and page.evaluate('KP.ui.childId') == 'daon')
 
     # ---------- 8. 새로고침 후 데이터 유지 ----------
     page.reload(wait_until='networkidle'); page.wait_for_timeout(500)
     s = st(page)
     check('새로고침 후 데이터 유지', s['children']['jihun']['inventory'] == ['crown'] and s['children']['jihun']['level'] >= 1)
-    check('PIN이 있으면 새로고침 후 잠금', page.evaluate('KP.ui.mode') == 'pick')
+    check('새로고침 후 둘째 세션 유지', page.evaluate('KP.ui.mode') == 'kid' and page.evaluate('KP.ui.childId') == 'daon')
 
 errs = run(flows)
 print('\n=== 기능 테스트 ===')

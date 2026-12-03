@@ -1,14 +1,13 @@
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from harness import run
+from harness import run, create_accounts, login_as
 R=[]
 def check(n,c,e=''):
     R.append((bool(c),n,e)); print(('PASS  ' if c else 'FAIL  ')+n+(('   ['+str(e)+']') if e and not c else ''))
 
 def flows(page, base):
-    page.fill('#signId','nayeong_family'); page.fill('#signPw','1234'); page.fill('#signPw2','1234')
-    page.click('[data-act="doSignup"]'); page.wait_for_timeout(300)
-    page.click('[data-act="pickParent"]'); page.wait_for_timeout(300)
+    create_accounts(page)
+    login_as(page, 'nayeong_family'); page.wait_for_timeout(300)
     page.evaluate("KP.ui.view='pschedule'; KP.render()"); page.wait_for_timeout(300)
 
     # 블록 추가

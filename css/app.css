@@ -78,6 +78,10 @@ img{max-width:100%}
 .ks-btn small{font-size:9.5px; color:#a99bd6; font-weight:700}
 .ks-btn.on{background:linear-gradient(180deg,#ffdf8a,#f0b32a); color:#4a2d00; border-color:#ffe9ae; box-shadow:0 2px 0 #a8761b}
 .ks-btn.on small{color:#7a5200}
+.kidswitch .ks-acct{display:flex; gap:9px; align-items:center; background:rgba(0,0,0,.18); border:1px solid rgba(255,255,255,.12); border-radius:10px; padding:8px 9px}
+.kidswitch .ks-acct img{height:30px; width:auto}
+.kidswitch .ks-acct b{color:#fff; font-size:12.5px; display:block}
+.kidswitch .ks-acct .hint{color:#b7a9e3; font-size:10.5px; font-weight:700}
 .ks-btns.parent{flex-direction:column}
 .ks-btn.parent-btn{flex-direction:row; justify-content:center; gap:7px; padding:9px 6px; font-size:12px}
 
@@ -221,6 +225,26 @@ img{max-width:100%}
 .input.sm{padding:8px 10px; font-size:13.5px; border-radius:9px}
 .select{border:1.5px solid #ded5f2; background:#fff; border-radius:10px; padding:9px 11px; font-weight:800; font-size:13.5px; color:var(--ink)}
 .auth-note{font-size:11.5px; color:var(--muted); font-weight:700; text-align:center; line-height:1.5}
+.auth-h{font-family:var(--pixel); font-size:19px; color:#2a1a52; text-align:center; letter-spacing:.2px}
+.auth-steps{display:flex; gap:5px}
+.auth-steps span{flex:1; text-align:center; background:#efe9fb; color:var(--muted); border-radius:9px; padding:6px 2px; font-size:11px; font-weight:900}
+.auth-steps span.on{background:var(--purple); color:#fff}
+.auth-steps span.done{background:#dcd0f7; color:#4a2d8c}
+.btnrow{display:flex; gap:8px; align-items:center}
+.acct-row{display:flex; gap:12px; align-items:flex-start; padding:11px 0; border-bottom:1px dashed #eee8fa}
+.acct-row:last-of-type{border-bottom:0}
+.acct-who{display:flex; gap:8px; align-items:center; flex:0 0 150px; min-width:0}
+.acct-who .acct-ic{font-size:20px; width:34px; height:34px; border-radius:10px; background:#f4efff; border:1px solid #e4dbf6; display:flex; align-items:center; justify-content:center; flex:0 0 34px}
+.acct-who b{font-size:12.5px; display:block}
+.acct-who .hint{font-size:10.5px; margin-top:1px}
+.acct-f{display:flex; gap:6px; align-items:center; flex:1; min-width:0; flex-wrap:wrap}
+.acct-f input{flex:1 1 130px; min-width:0}
+.acct-f input[type=password]{flex:1 1 150px}
+@media (max-width:620px){
+  .acct-row{flex-direction:column; gap:6px}
+  .acct-who{flex:0 0 auto}
+  .acct-f{width:100%}
+}
 .auth-tabs{display:flex; gap:6px; background:#efe9fb; padding:4px; border-radius:12px}
 .auth-tabs button{flex:1; border:0; background:none; padding:8px; border-radius:9px; font-size:12.5px; font-weight:900; color:var(--muted)}
 .auth-tabs button.on{background:#fff; color:var(--purple); box-shadow:0 2px 6px rgba(90,53,176,.15)}

@@ -1,6 +1,6 @@
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from harness import run
+from harness import run, create_accounts, login_as, to_account
 
 SHOTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'shots')
 os.makedirs(SHOTS, exist_ok=True)
@@ -10,13 +10,9 @@ def shot(page, name, full=False):
 
 def flows(page, base):
     shot(page, '01-auth.png')
-    page.fill('#signId', 'nayeong_family')
-    page.fill('#signPw', '1234')
-    page.fill('#signPw2', '1234')
-    page.click('[data-act="doSignup"]')
-    page.wait_for_timeout(300)
-    shot(page, '02-pick.png', full=True)
-    page.click('[data-act="pickChild"][data-id="jihun"]')
+    create_accounts(page)
+    shot(page, '02-login.png', full=True)
+    login_as(page, 'jihun')
     page.wait_for_timeout(300)
 
     # 일정
@@ -48,7 +44,7 @@ def flows(page, base):
     shot(page, '11-growth.png', full=True)
 
     # 부모
-    page.click('.topbar [data-act="pickParent"]') if page.is_visible('.topbar') else page.click('[data-act="pickParent"]')
+    to_account(page, 'nayeong_family')
     page.wait_for_timeout(300)
     shot(page, '12-pdash.png', full=True)
 

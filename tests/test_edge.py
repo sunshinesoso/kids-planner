@@ -1,15 +1,14 @@
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from harness import run
+from harness import run, create_accounts, login_as, to_account
 
 R=[]
 def check(n,c,e=''):
     R.append((bool(c),n,e)); print(('PASS  ' if c else 'FAIL  ')+n+(('   ['+str(e)+']') if e and not c else ''))
 
 def flows(page, base):
-    page.fill('#signId','nayeong_family'); page.fill('#signPw','1234'); page.fill('#signPw2','1234')
-    page.click('[data-act="doSignup"]'); page.wait_for_timeout(300)
-    page.click('[data-act="pickChild"][data-id="jihun"]'); page.wait_for_timeout(300)
+    create_accounts(page)
+    login_as(page, 'jihun'); page.wait_for_timeout(300)
 
     # 레벨업
     page.evaluate("Store.addLedger('jihun',{p:0,xp:250,kind:'test',note:'xp test'}); Store.save()")
@@ -24,7 +23,7 @@ def flows(page, base):
     page.evaluate("Store.setMissionState('jihun','tidy',null); KP.go('missions')")
     page.wait_for_timeout(200)
     page.click('[data-act="askMission"][data-id="tidy"]'); page.wait_for_timeout(200)
-    page.evaluate("KP.pickParent()"); page.wait_for_timeout(200)
+    to_account(page, 'nayeong_family'); page.wait_for_timeout(200)
     page.evaluate("KP.ui.view='papprove'; KP.render()"); page.wait_for_timeout(200)
     page.click('[data-act="reject"]'); page.wait_for_timeout(200)
     page.fill('#rejectReason','오늘은 장난감을 다 정리하고 다시 신청해요')

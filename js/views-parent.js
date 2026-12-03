@@ -427,23 +427,33 @@
   };
 
   /* ---------------- 설정 ---------------- */
+  function acctRow(who) {
+    var info = (KP.ROLE_INFO || {})[who] || { icon: '👤', label: who };
+    var a = S.account(who) || { id: '' };
+    return '<div class="acct-row">' +
+      '<div class="acct-who"><span class="acct-ic">' + info.icon + '</span><div><b>' + esc(info.label) + '</b>' +
+        '<div class="hint">' + (who === 'parent' ? '모든 화면 · 승인·관리' : '자기 화면만') + '</div></div></div>' +
+      '<div class="acct-f">' +
+        '<input class="input sm" id="acctId_' + who + '" value="' + esc(a.id) + '" aria-label="' + esc(info.label) + ' 아이디" autocomplete="off">' +
+        '<input class="input sm" type="password" id="acctPw_' + who + '" placeholder="새 비밀번호 (바꿀 때만)" autocomplete="new-password">' +
+        '<button class="btn sm" data-act="saveAcct" data-who="' + who + '">저장</button>' +
+      '</div></div>';
+  }
+
   KP.views.psettings = function () {
-    var f = S.state.family, set = S.state.settings;
+    var set = S.state.settings;
     var fb = set.firebase || {};
     var cfgText = fb.config ? JSON.stringify(fb.config, null, 2) : '';
     var cloudStatus = S.cloud ? S.cloud.status : 'off';
     var cloudMsg = S.cloud ? S.cloud.message : '';
     return '' +
-      '<div class="page-head"><div class="ph-t"><div class="eyebrow">설정</div><div class="h1">가족 계정 · 데이터</div>' +
-      '<div class="sub">PIN 잠금, 기기 간 동기화, 백업까지 여기서 관리해요.</div></div></div>' +
+      '<div class="page-head"><div class="ph-t"><div class="eyebrow">설정</div><div class="h1">계정 · 데이터</div>' +
+      '<div class="sub">부모·첫째·둘째 계정, 기기 간 동기화, 백업까지 여기서 관리해요.</div></div></div>' +
       '<div class="set-grid">' +
-        '<div class="card pad-lg"><div class="card-h" style="padding:0 0 8px"><h3>가족 계정</h3></div>' +
-          '<div class="field"><label>가족 아이디</label><input class="input sm" value="' + esc(f.id) + '" data-change="famId"></div>' +
-          '<div class="field"><label>새 비밀번호 (바꿀 때만)</label><input class="input sm" type="password" id="newPw" placeholder="4자 이상"></div>' +
-          '<button class="btn sm" style="margin-top:8px" data-act="changePw">비밀번호 변경</button>' +
-          '<div class="set-row" style="margin-top:10px"><label>부모 화면 PIN 잠금</label><button class="switch ' + (f.pin ? 'on' : '') + '" data-act="togglePin"><i></i></button></div>' +
-          '<div class="hint">' + (f.pin ? 'PIN이 설정되어 있어요. 부모 화면에 들어갈 때 4자리를 입력해요.' : 'PIN을 켜면 아이가 부모 화면에 들어갈 때 4자리를 입력해야 해요.') + '</div>' +
-          (f.pin ? '<button class="btn ghost sm" style="margin-top:6px" data-act="changePin">PIN 바꾸기</button>' : '') +
+        '<div class="card pad-lg" style="grid-column:1/-1"><div class="card-h" style="padding:0 0 8px"><h3>계정 관리 — 부모 · 첫째 · 둘째</h3><span class="sp"></span><span class="hint">부모만 변경할 수 있어요</span></div>' +
+          '<div class="hint" style="margin-bottom:10px">아이디·비밀번호를 바꾸면 다음 로그인부터 새 값으로 들어가요. 아이가 비밀번호를 잊었을 때도 여기서 다시 정해 줄 수 있어요.</div>' +
+          ['parent', 'jihun', 'daon'].map(acctRow).join('') +
+          '<div class="hint" style="margin-top:8px">아이 계정은 자기 화면만 볼 수 있고, 로그아웃해야 다른 계정으로 바꿀 수 있어요.</div>' +
         '</div>' +
         '<div class="card pad-lg"><div class="card-h" style="padding:0 0 8px"><h3>기기 간 동기화 (선택)</h3><span class="sp"></span><span class="chip">' + (cloudStatus === 'on' ? '연결됨' : cloudStatus === 'error' ? '오류' : '사용 안 함') + '</span></div>' +
           '<div class="hint" style="margin-bottom:8px">Firebase Firestore를 쓰면 폰과 PC가 같은 데이터를 실시간으로 봐요. 비워 두면 이 기기에만 저장돼요.</div>' +

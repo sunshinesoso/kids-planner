@@ -14,6 +14,34 @@ def serve():
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv, port
 
+def create_accounts(page, ids=(('nayeong_family', '1234'), ('jihun', '1234'), ('daon', '1234'))):
+    """첫 실행 온보딩: 부모·첫째·둘째 계정 3개를 만들고 로그인 화면까지"""
+    for ident, pw in ids:
+        page.fill('#suId', ident)
+        page.fill('#suPw', pw)
+        page.fill('#suPw2', pw)
+        page.click('[data-act="setupNext"]')
+        page.wait_for_timeout(250)
+    page.wait_for_timeout(150)
+
+def login_as(page, ident='jihun', pw='1234'):
+    page.fill('#loginId', ident)
+    page.fill('#loginPw', pw)
+    page.click('[data-act="doLogin"]')
+    page.wait_for_timeout(450)
+
+def logout(page):
+    for sel in ('.side [data-act="logout"]', '.topbar [data-act="logout"]'):
+        if page.is_visible(sel):
+            page.click(sel)
+            break
+    page.wait_for_timeout(250)
+
+def to_account(page, ident='jihun', pw='1234'):
+    """로그아웃 후 다른 계정으로 로그인 (아이는 계정 전환 불가)"""
+    logout(page)
+    login_as(page, ident, pw)
+
 def run(flows, width=1440, height=950, mobile=False, user_agent=None):
     from playwright.sync_api import sync_playwright
     srv, port = serve()

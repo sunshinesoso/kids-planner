@@ -11,10 +11,17 @@
     mode: 'auth', view: 'home', childId: 'jihun',
     learnTab: 'sheet', shopCat: 'all', studySubject: null,
     schedDow: null, approveTab: 'pending', pchild: 'jihun', pdow: null,
-    authTab: 'login', pinBuf: ''
+    setupStep: 0, setup: {}
   }, KP.ui || {});
 
   KP.quiz = KP.quiz || null;
+
+  var ROLE_INFO = {
+    parent: { icon: '🔐', label: '부모(관리자)', short: '부모' },
+    jihun: { icon: '🧒', label: '첫째 지훈', short: '지훈' },
+    daon: { icon: '👧', label: '둘째 다온', short: '다온' }
+  };
+  KP.ROLE_INFO = ROLE_INFO;/* views-parent 설정 화면에서도 사용 */
 
   var NAV_KID = [
     ['home', '🏠', '홈'],
@@ -46,8 +53,13 @@
 
   /* ---------------- 세션 ---------------- */
   var SESSION_KEY = 'kidsPlanner.session';
+  KP.session = KP.session || { role: null, childId: null };
   function saveSession() {
-    try { localStorage.setItem(SESSION_KEY, JSON.stringify({ mode: KP.ui.mode, childId: KP.ui.childId, at: Date.now() })); } catch (e) {}
+    try {
+      localStorage.setItem(SESSION_KEY, JSON.stringify({
+        role: KP.session.role, childId: KP.session.childId, at: Date.now()
+      }));
+    } catch (e) {}
   }
   function clearSession() { try { localStorage.removeItem(SESSION_KEY); } catch (e) {} }
   function readSession() {
@@ -55,10 +67,12 @@
       var raw = localStorage.getItem(SESSION_KEY);
       if (!raw) return null;
       var s = JSON.parse(raw);
-      if (!s || !s.at || Date.now() - s.at > 1000 * 60 * 60 * 24 * 30) return null;
+      if (!s || !s.at || !s.role) return null;
+      if (Date.now() - s.at > 1000 * 60 * 60 * 24 * 30) return null;
       return s;
     } catch (e) { return null; }
   }
+  function roleIsParent() { return KP.session.role === 'parent'; }
 
   /* ---------------- 렌더 ---------------- */
   KP.render = function () {
@@ -66,156 +80,193 @@
     if (!app) return;
     stopTimer();
     if (KP.ui.mode === 'auth') { app.innerHTML = authScreen(); }
-    else if (KP.ui.mode === 'pick') { app.innerHTML = pickScreen(); }
-    else if (KP.ui.mode === 'parent') { app.innerHTML = shell('parent'); }
-    else { app.innerHTML = shell('kid'); }
+    else {
+      /* 아이 계정은 자기 화면에만 머무름 */
+      if (KP.ui.mode === 'kid' && KP.session.role && KP.session.role !== 'parent') {
+        KP.ui.childId = KP.session.role;
+      }
+      app.innerHTML = shell(KP.ui.mode === 'parent' ? 'parent' : 'kid');
+    }
     window.scrollTo(0, 0);
     startTimer();
   };
 
-  /* ---------------- 로그인 ---------------- */
-  function authScreen() {
-    var f = S.state.family;
-    var first = !f.pw;
-    var tab = first ? 'signup' : KP.ui.authTab;
+  /* ---------------- 로그인 / 계정 만들기 ---------------- */
+  function authShell(inner) {
     return '<div class="auth-screen"><div class="auth-card">' +
       '<div class="auth-hero"><div class="auth-sign"><div class="cloudlogo">우리 아이 <span>플래너</span></div>' +
       '<div class="cloudsub">공부와 생활을 게임처럼!</div></div></div>' +
-      '<div class="auth-body">' +
-        (first ? '<div class="auth-note" style="text-align:left;background:#f4efff;border:1px solid #e2d8fa;border-radius:10px;padding:10px 12px">처음 오셨네요! 가족 계정을 만들면 시작할 수 있어요.<br>아이 1명 = 계정 1개 · 첫째·둘째 데이터는 완전히 분리돼요.</div>' :
-          '<div class="auth-tabs"><button class="' + (tab === 'login' ? 'on' : '') + '" data-act="authTab" data-tab="login">로그인</button><button class="' + (tab === 'signup' ? 'on' : '') + '" data-act="authTab" data-tab="signup">가족 계정 만들기</button></div>') +
-        (tab === 'login' ?
-          '<div class="field"><label>가족 아이디</label><input class="input" id="loginId" value="' + esc(f.id) + '" autocomplete="username"></div>' +
-          '<div class="field"><label>비밀번호</label><input class="input" id="loginPw" type="password" autocomplete="current-password" placeholder="비밀번호"></div>' +
-          '<div id="loginErr"></div>' +
-          '<button class="btn wide" data-act="doLogin">로그인</button>' +
-          '<div class="auth-note">아이 1명 = 계정 1개 · 첫째·둘째는 따로 저장돼요</div>'
-          :
-          '<div class="field"><label>가족 아이디</label><input class="input" id="signId" value="' + esc(f.id) + '" placeholder="영문·숫자 4자 이상"></div>' +
-          '<div class="field"><label>비밀번호</label><input class="input" id="signPw" type="password" placeholder="4자 이상"></div>' +
-          '<div class="field"><label>비밀번호 확인</label><input class="input" id="signPw2" type="password" placeholder="한 번 더"></div>' +
-          '<div id="signErr"></div>' +
-          '<button class="btn green wide" data-act="doSignup">가족 계정 만들기</button>' +
-          '<div class="auth-note">이 기기의 브라우저에만 저장돼요. 폰과 PC를 같이 쓰려면 설정에서 동기화를 켜 주세요.</div>'
-        ) +
-      '</div></div></div>';
+      '<div class="auth-body">' + inner + '</div></div></div>';
   }
 
-  KP.authTab = function (tab) { KP.ui.authTab = tab; KP.render(); setTimeout(function () { var el = document.getElementById(tab === 'login' ? 'loginId' : 'signId'); if (el) el.focus(); }, 50); };
+  function authScreen() {
+    return S.accountsMissing().length ? setupScreen() : loginScreen();
+  }
+
+  function loginScreen() {
+    return authShell(
+      '<div class="auth-h">로그인</div>' +
+      '<div class="auth-note" style="text-align:left;background:#f4efff;border:1px solid #e2d8fa;border-radius:10px;padding:9px 11px">' +
+        '부모·첫째·둘째 계정이 따로 있어요. 아이디와 비밀번호를 넣으면 그 화면으로 바로 들어가요.<br>' +
+        '<b>부모</b>는 승인·관리 · <b>지훈·다온</b>은 자기 화면만 볼 수 있어요.</div>' +
+      '<div class="field"><label>아이디</label><input class="input" id="loginId" autocomplete="username" placeholder="아이디"></div>' +
+      '<div class="field"><label>비밀번호</label><input class="input" id="loginPw" type="password" autocomplete="current-password" placeholder="비밀번호"></div>' +
+      '<div id="loginErr"></div>' +
+      '<button class="btn wide" data-act="doLogin">로그인</button>' +
+      '<div class="auth-note">비밀번호를 잊었어요? 부모 계정으로 들어가 설정 → 계정 관리에서 다시 정할 수 있어요.</div>'
+    );
+  }
+
+  function setupScreen() {
+    var roles = S.accountsMissing();
+    if (KP.ui.setupStep >= roles.length) KP.ui.setupStep = 0;
+    var step = KP.ui.setupStep || 0;
+    var role = roles[step];
+    var info = ROLE_INFO[role];
+    var draft = (KP.ui.setup && KP.ui.setup[role]) || {};
+    var existing = S.account(role);
+    var sugId = draft.id || (existing && existing.id) || (role === 'parent' ? (S.state.family.id || '') : role);
+    var fresh = roles.length === 3 && step === 0;
+    var steps = roles.map(function (r, i) {
+      var cls = i < step ? 'done' : i === step ? 'on' : '';
+      return '<span class="' + cls + '">' + (i + 1) + '. ' + ROLE_INFO[r].short + '</span>';
+    }).join('');
+    return authShell(
+      '<div class="auth-steps">' + steps + '</div>' +
+      '<div class="auth-h">' + (fresh ? '가족 계정 3개 만들기' : '계정 만들기') + '</div>' +
+      '<div class="auth-note" style="text-align:left">' +
+        (fresh ? '부모·첫째·둘째 계정을 차례로 만들어요. ' : '') +
+        info.icon + ' <b>' + esc(info.label) + '</b> 계정의 아이디와 비밀번호를 정해 주세요.</div>' +
+      '<div class="field"><label>' + esc(info.label) + ' 아이디</label><input class="input" id="suId" value="' + esc(sugId) + '" placeholder="영문·숫자 4자 이상" autocomplete="off"></div>' +
+      '<div class="field"><label>비밀번호</label><input class="input" id="suPw" type="password" value="' + esc(draft.pw || '') + '" placeholder="4자 이상" autocomplete="new-password"></div>' +
+      '<div class="field"><label>비밀번호 확인</label><input class="input" id="suPw2" type="password" value="' + esc(draft.pw || '') + '" placeholder="한 번 더" autocomplete="new-password"></div>' +
+      '<div id="suErr"></div>' +
+      '<div class="btnrow">' +
+        (step > 0 ? '<button class="btn ghost" data-act="setupBack">이전</button>' : '') +
+        '<button class="btn green" style="flex:1" data-act="setupNext">' + (step === roles.length - 1 ? '계정 만들기 완료' : '다음') + '</button>' +
+      '</div>' +
+      '<div class="auth-note">아이디는 서로 겹치지 않게 정해 주세요. 비밀번호는 이 기기에 해시로만 저장돼요.</div>'
+    );
+  }
+
+  function setupDraftSave(role) {
+    var id = ((document.getElementById('suId') || {}).value || '').trim();
+    var pw = (document.getElementById('suPw') || {}).value || '';
+    if (!id && !pw) return;
+    KP.ui.setup = KP.ui.setup || {};
+    KP.ui.setup[role] = { id: id, pw: pw };
+  }
+
+  KP.setupBack = function () {
+    var roles = S.accountsMissing();
+    setupDraftSave(roles[KP.ui.setupStep || 0]);
+    KP.ui.setupStep = Math.max(0, (KP.ui.setupStep || 0) - 1);
+    KP.render();
+  };
+
+  KP.setupNext = function () {
+    var roles = S.accountsMissing();
+    var role = roles[KP.ui.setupStep || 0];
+    if (!role) { KP.ui.setupStep = 0; KP.render(); return; }
+    var id = ((document.getElementById('suId') || {}).value || '').trim();
+    var pw = (document.getElementById('suPw') || {}).value || '';
+    var pw2 = (document.getElementById('suPw2') || {}).value || '';
+    var err = document.getElementById('suErr');
+    function fail(msg) { if (err) err.innerHTML = '<div class="form-error">' + msg + '</div>'; }
+    if (id.length < 4) return fail('아이디를 4자 이상으로 정해 주세요.');
+    if (/\s/.test(id)) return fail('아이디에는 띄어쓰기를 넣을 수 없어요.');
+    var taken = ['parent', 'jihun', 'daon'].some(function (w) {
+      if (w === role) return false;
+      var a = S.account(w);
+      if (a && a.id.toLowerCase() === id.toLowerCase()) return true;
+      var d = KP.ui.setup && KP.ui.setup[w];
+      return !!(d && d.id && d.id.toLowerCase() === id.toLowerCase());
+    });
+    if (taken) return fail('이미 쓰고 있는 아이디예요. 다른 아이디로 정해 주세요.');
+    if (pw.length < 4) return fail('비밀번호를 4자 이상으로 정해 주세요.');
+    if (pw !== pw2) return fail('비밀번호가 서로 달라요. 다시 확인해 주세요.');
+
+    KP.ui.setup = KP.ui.setup || {};
+    KP.ui.setup[role] = { id: id, pw: pw };
+
+    if ((KP.ui.setupStep || 0) < roles.length - 1) {
+      KP.ui.setupStep = (KP.ui.setupStep || 0) + 1;
+      KP.render();
+      return;
+    }
+
+    /* 마지막 단계: 해시해서 세 계정을 한 번에 저장 */
+    var jobs = roles.map(function (r) {
+      return S.hashText(KP.ui.setup[r].pw).then(function (h) {
+        return { who: r, id: KP.ui.setup[r].id, pw: h };
+      });
+    });
+    Promise.all(jobs).then(function (list) {
+      list.forEach(function (x) {
+        S.state.accounts[x.who] = {
+          id: x.id, pw: x.pw, role: x.who === 'parent' ? 'parent' : 'kid', createdAt: new Date().toISOString()
+        };
+      });
+      var p = S.account('parent');
+      if (p) { S.state.family.id = p.id; S.state.family.pw = p.pw; }
+      S.save();
+      KP.ui.setup = {}; KP.ui.setupStep = 0;
+      KP.session = { role: null, childId: null };
+      clearSession();
+      KP.ui.mode = 'auth';
+      KP.render();
+      U.toast('계정 3개를 만들었어요. 이제 각자 아이디로 로그인해요');
+    });
+  };
 
   KP.doLogin = function () {
     var id = ((document.getElementById('loginId') || {}).value || '').trim();
     var pw = (document.getElementById('loginPw') || {}).value || '';
     var err = document.getElementById('loginErr');
-    if (!id || !pw) { if (err) err.innerHTML = '<div class="form-error">아이디와 비밀번호를 입력해 주세요.</div>'; return; }
-    global.Store.hashText(pw).then(function (h) {
-      if (id !== S.state.family.id || h !== S.state.family.pw) {
-        if (err) err.innerHTML = '<div class="form-error">아이디 또는 비밀번호가 맞지 않아요.</div>';
-        return;
-      }
-      KP.ui.mode = 'pick'; saveSession(); KP.render();
-    });
-  };
-
-  KP.doSignup = function () {
-    var id = ((document.getElementById('signId') || {}).value || '').trim();
-    var pw = (document.getElementById('signPw') || {}).value || '';
-    var pw2 = (document.getElementById('signPw2') || {}).value || '';
-    var err = document.getElementById('signErr');
     function fail(msg) { if (err) err.innerHTML = '<div class="form-error">' + msg + '</div>'; }
-    if (id.length < 4) return fail('아이디를 4자 이상으로 정해 주세요.');
-    if (pw.length < 4) return fail('비밀번호를 4자 이상으로 정해 주세요.');
-    if (pw !== pw2) return fail('비밀번호가 서로 달라요. 다시 확인해 주세요.');
-    global.Store.hashText(pw).then(function (h) {
-      S.state.family.id = id;
-      S.state.family.pw = h;
-      S.save();
-      KP.ui.mode = 'pick'; saveSession(); KP.render();
-      U.toast('가족 계정을 만들었어요!');
+    if (!id || !pw) return fail('아이디와 비밀번호를 입력해 주세요.');
+    var who = S.accountById(id);
+    if (!who) return fail('아이디 또는 비밀번호가 맞지 않아요.');
+    S.hashText(pw).then(function (h) {
+      var acct = S.account(who);
+      if (!acct || acct.pw !== h) return fail('아이디 또는 비밀번호가 맞지 않아요.');
+      if (who === 'parent') {
+        KP.session = { role: 'parent', childId: S.state.ui.childId || 'jihun' };
+        KP.ui.mode = 'parent'; KP.ui.view = 'pdash';
+      } else {
+        KP.session = { role: who, childId: who };
+        S.state.ui.childId = who;
+        S.save({ cloud: false });
+        KP.ui.mode = 'kid'; KP.ui.view = 'home';
+      }
+      KP.quiz = null;
+      saveSession();
+      KP.render();
+      U.toast(ROLE_INFO[who].label + ' 계정으로 들어왔어요');
     });
   };
 
-  /* ---------------- 가족 선택 ---------------- */
-  function pickScreen() {
-    var kids = ['jihun', 'daon'].map(function (id) {
-      var c = S.child(id), m = S.meta(id), need = S.xpNeed(c);
-      var done = S.doneCount(id), total = S.missions(id).length;
-      return '<button class="pick-card" data-act="pickChild" data-id="' + id + '">' +
-        '<div class="pc-img"><img src="' + m.pick + '" alt=""></div>' +
-        '<div class="pc-name">' + m.label + ' ' + m.name + ' <span class="lv">LV.' + c.level + '</span></div>' +
-        '<div class="pc-meta">' + m.grade + ' · ' + c.xp + ' / ' + need + ' XP</div>' +
-        '<div class="pc-bar bar gold"><i style="width:' + pct(c.xp, need) + '%"></i></div>' +
-        '<div class="pc-pt">' + won(c.p) + ' P · 오늘 미션 ' + done + '/' + total + '</div>' +
-        '</button>';
-    }).join('');
-    return '<div class="pick-screen"><div class="pick-wrap">' +
-      '<div class="pick-head"><div class="logo"><img class="lg" src="sprites/grass.svg" alt=""></div>' +
-        '<div class="pick-title">우리 아이 플래너</div>' +
-        '<div class="pick-sub">누구의 모험을 시작할까요? 아이마다 포인트·인벤토리가 따로 저장돼요.</div></div>' +
-      '<div class="pick-grid">' + kids +
-        '<button class="pick-card parent" data-act="pickParent">' +
-          '<div class="pc-img">🔐</div>' +
-          '<div class="pc-name">부모(관리자)</div>' +
-          '<div class="pc-meta">승인 · 가격 조정 · 리포트</div>' +
-          (S.state.family.pin ? '<div class="pc-pt" style="color:#ffd76a">PIN 잠금 사용 중</div>' : '<div class="pc-pt" style="color:#bdb0e8">PIN 잠금 꺼짐</div>') +
-        '</button>' +
-      '</div>' +
-      '<div class="pick-foot">아이 화면은 아이 계정으로만 입장 · 부모는 승인·관리만 해요</div>' +
-      '<div class="pick-foot"><button class="linkish" data-act="logout">로그아웃</button></div>' +
-      '</div></div>';
-  }
-
-  KP.pickChild = function (id) {
-    KP.ui.childId = id;
-    KP.ui.view = 'home';
-    KP.quiz = null;
-    S.state.ui.childId = id;
-    S.save({ cloud: false });
-    KP.ui.mode = 'kid'; saveSession(); KP.render();
-    if (S.unread(id).length) U.toast(S.unread(id).length + '개의 새 알림이 있어요');
+  /* ---------------- 계정 전환 (부모만) ---------------- */
+  KP.viewAsKid = function (id) {
+    if (!roleIsParent()) { U.toast('부모 계정으로만 볼 수 있어요'); return; }
+    KP.ui.mode = 'kid'; KP.ui.childId = id; KP.ui.view = 'home'; KP.quiz = null;
+    saveSession(); KP.render();
   };
-
+  KP.parentToKid = KP.viewAsKid;
+  KP.backToParent = function () {
+    if (!roleIsParent()) { U.toast('부모 계정으로만 들어갈 수 있어요'); return; }
+    KP.ui.mode = 'parent'; KP.ui.view = 'pdash';
+    saveSession(); KP.render();
+  };
+  KP.switchKid = function (id) {
+    if (!roleIsParent()) { U.toast('내 계정으로만 들어올 수 있어요. 로그아웃 후 다시 로그인해 주세요'); return; }
+    KP.ui.childId = id; KP.ui.view = 'home'; KP.quiz = null;
+    saveSession(); KP.render();
+  };
   KP.pickParent = function () {
-    if (S.state.family.pin) {
-      askPin(function () { KP.ui.mode = 'parent'; KP.ui.view = 'pdash'; saveSession(); KP.render(); });
-      return;
-    }
+    if (!roleIsParent()) { U.toast('부모 계정으로만 들어갈 수 있어요'); return; }
     KP.ui.mode = 'parent'; KP.ui.view = 'pdash'; saveSession(); KP.render();
   };
-
-  function askPin(onOk) {
-    KP.ui.pinBuf = '';
-    U.modal({
-      title: '부모님 PIN',
-      body: '<div class="hint" style="text-align:center">4자리를 입력해 주세요</div>' +
-        '<div class="pin-dots" id="pinDots"><i></i><i></i><i></i><i></i></div>' +
-        '<div id="pinErr"></div>' +
-        '<div class="pinpad">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<button data-pin="' + n + '">' + n + '</button>'; }).join('') +
-        '<button data-pin="clear">지움</button><button data-pin="0">0</button><button data-pin="close">✕</button></div>',
-      onMount: function (bg) {
-        function draw() {
-          bg.querySelectorAll('#pinDots i').forEach(function (d, i) { d.className = i < KP.ui.pinBuf.length ? 'on' : ''; });
-        }
-        bg.querySelectorAll('[data-pin]').forEach(function (b) {
-          b.onclick = function () {
-            var v = b.getAttribute('data-pin');
-            if (v === 'clear') KP.ui.pinBuf = '';
-            else if (v === 'close') { U.closeModal(); return; }
-            else if (KP.ui.pinBuf.length < 4) KP.ui.pinBuf += v;
-            draw();
-            if (KP.ui.pinBuf.length === 4) {
-              if (KP.ui.pinBuf === S.state.family.pin) { U.closeModal(); onOk(); }
-              else {
-                var e = bg.querySelector('#pinErr');
-                if (e) e.innerHTML = '<div class="form-error" style="text-align:center">PIN이 맞지 않아요</div>';
-                KP.ui.pinBuf = ''; setTimeout(draw, 150);
-              }
-            }
-          };
-        });
-      }
-    });
-  }
 
   /* ---------------- 앱 셸 ---------------- */
   function shell(mode) {
@@ -230,21 +281,29 @@
       return '<button class="snav-item ' + (on ? 'on' : '') + '" data-act="go" data-view="' + n[0] + '"><span class="ic">' + n[1] + '</span>' + n[2] + cnt + '</button>';
     }).join('');
 
-    var switchBlock = isParent ?
-      '<div class="kidswitch"><div class="ks-l">아이 화면으로 보기</div><div class="ks-btns parent">' +
+    var parentSession = KP.session.role === 'parent';
+    var preview = !isParent && parentSession;   /* 부모가 자녀 화면 미리보기 중 */
+    var switchBlock;
+    if (parentSession) {
+      switchBlock = '<div class="kidswitch"><div class="ks-l">' + (preview ? '자녀 화면 미리보기' : '아이 화면으로 보기') + '</div><div class="ks-btns parent">' +
         ['jihun', 'daon'].map(function (cid) {
           var m = S.meta(cid);
-          return '<button class="ks-btn parent-btn" data-act="parentToKid" data-id="' + cid + '">' + m.label + ' ' + m.name + ' 화면</button>';
-        }).join('') + '</div></div>' :
-      '<div class="kidswitch"><div class="ks-l">누구로 볼까요?</div><div class="ks-btns">' +
-        ['jihun', 'daon'].map(function (cid) {
-          var c = S.child(cid), m = S.meta(cid);
-          return '<button class="ks-btn ' + (cid === id ? 'on' : '') + '" data-act="switchKid" data-id="' + cid + '"><img src="' + m.avatar + '" alt=""><span>' + m.label + '</span><small>LV.' + c.level + ' · ' + won(c.p) + 'P</small></button>';
-        }).join('') +
-        '</div><div class="ks-btns parent" style="margin-top:6px"><button class="ks-btn parent-btn" data-act="pickParent">🔐 부모(관리자)</button></div></div>';
+          var on = preview && cid === id;
+          return '<button class="ks-btn parent-btn' + (on ? ' on' : '') + '" data-act="switchToKid" data-id="' + cid + '">' + m.label + ' ' + m.name + ' 화면</button>';
+        }).join('') + '</div>' +
+        (preview ? '<button class="btn ghost sm wide" style="margin-top:8px" data-act="backToParent">← 부모 화면으로</button>' : '') +
+        '</div>';
+    } else {
+      var mine = S.meta(id), myAcc = S.account(KP.session.role) || { id: '' };
+      switchBlock = '<div class="kidswitch"><div class="ks-l">내 계정</div>' +
+        '<div class="ks-acct"><img src="' + mine.avatar + '" alt=""><div><b>' + mine.label + ' ' + mine.name + '</b>' +
+        '<div class="hint">' + esc(myAcc.id) + ' 계정으로 로그인 중</div></div></div>' +
+        '<div class="hint" style="margin-top:6px">다른 계정으로 들어가려면 로그아웃해요</div></div>';
+    }
 
     var brand = '<div class="side-brand"><div class="logo"><img class="g" src="sprites/grass.svg" alt=""><img class="d" src="sprites/diamond.svg" alt=""></div>' +
-      '<div><div class="sb-t">우리 아이 플래너</div><div class="sb-s">' + (isParent ? '부모 관리 화면' : '공부와 생활을 게임처럼') + '</div></div></div>';
+      '<div><div class="sb-t">우리 아이 플래너</div><div class="sb-s">' +
+        (isParent ? '부모 관리 화면' : preview ? '부모 미리보기' : S.meta(id).label + ' ' + S.meta(id).name + ' 계정') + '</div></div></div>';
 
     var footChips = isParent ?
       '<div class="sf-row"><span class="sf-chip">승인 대기 ' + pending + '건</span><span class="sf-chip gold">' + won(S.state.children.jihun.p + S.state.children.daon.p) + ' P</span></div>' :
@@ -266,13 +325,14 @@
         '<div class="snav">' + sideNav + '</div>' +
         '<div class="side-foot">' + footChips +
           '<button class="logout" data-act="logout">↩ 로그아웃</button>' +
-          '<div class="logout" style="font-size:10px;opacity:.7">우리 아이 플래너 v1.0</div>' +
+          '<div class="logout" style="font-size:10px;opacity:.7">우리 아이 플래너 v1.1</div>' +
         '</div>' +
       '</aside>' +
       '<div class="main">' +
-        '<div class="topbar"><div class="tb-t">' + (isParent ? '부모 관리' : S.meta(id).label + ' ' + S.meta(id).name) + '</div>' +
+        '<div class="topbar"><div class="tb-t">' + (isParent ? '부모 관리' : S.meta(id).label + ' ' + S.meta(id).name + (preview ? ' · 미리보기' : '')) + '</div>' +
           '<div class="tb-r">' + (isParent ? '<span class="tb-chip">승인 ' + pending + '</span><button class="btn xs gold" data-act="parentToKid" data-id="jihun">아이 화면</button>' :
-            '<span class="tb-chip">LV.' + S.child(id).level + '</span><span class="tb-chip">' + won(S.child(id).p) + 'P</span><button class="btn xs ghost" data-act="pickParent">부모</button>') +
+            '<span class="tb-chip">LV.' + S.child(id).level + '</span><span class="tb-chip">' + won(S.child(id).p) + 'P</span>' +
+            (preview ? '<button class="btn xs" data-act="backToParent">부모 화면</button>' : '<button class="btn xs ghost" data-act="logout">로그아웃</button>')) +
           '</div></div>' +
         '<div class="page">' + content + '</div>' +
         '<nav class="tabbar">' + mobileNav.map(function (n) {
@@ -283,37 +343,38 @@
   }
 
   /* ---------------- 이동 ---------------- */
+  var KID_VIEWS = ['home', 'schedule', 'missions', 'learn', 'shop', 'character', 'game', 'growth', 'books'];
   KP.go = function (view) {
+    /* 아이는 자기 화면 안에서만 이동 */
+    if (KP.ui.mode === 'kid' && !roleIsParent() && KID_VIEWS.indexOf(view) < 0) return;
     KP.ui.view = view;
     if (view !== 'learn') KP.quiz = null;
     KP.render();
   };
-  KP.switchKid = function (id) {
-    KP.ui.childId = id; KP.ui.view = 'home'; KP.quiz = null;
-    S.state.ui.childId = id; S.save({ cloud: false });
-    saveSession(); KP.render();
-  };
-  KP.parentToKid = function (id) {
-    KP.ui.mode = 'kid'; KP.ui.childId = id; KP.ui.view = 'home';
-    saveSession(); KP.render();
-  };
   KP.logout = function () {
-    clearSession(); KP.ui.mode = 'auth'; KP.ui.authTab = 'login'; KP.quiz = null; KP.render();
+    clearSession();
+    KP.session = { role: null, childId: null };
+    KP.ui.mode = 'auth'; KP.ui.view = 'home'; KP.quiz = null;
+    KP.render();
   };
 
   /* ---------------- 액션 ---------------- */
   var ACTIONS = {
     closeModal: function () { U.closeModal(); },
-    authTab: function (d) { KP.authTab(d.tab); },
+    setupNext: function () { KP.setupNext(); },
+    setupBack: function () { KP.setupBack(); },
     doLogin: function () { KP.doLogin(); },
-    doSignup: function () { KP.doSignup(); },
-    pickChild: function (d) { KP.pickChild(d.id); },
+    switchToKid: function (d) { KP.viewAsKid(d.id); },
     pickParent: function () { KP.pickParent(); },
     switchKid: function (d) { KP.switchKid(d.id); },
     parentToKid: function (d) { KP.parentToKid(d.id); },
+    backToParent: function () { KP.backToParent(); },
     logout: function () { KP.logout(); },
     go: function (d) { KP.go(d.view); },
-    pgo: function (d) { KP.ui.mode = 'parent'; KP.ui.view = d.view; KP.render(); },
+    pgo: function (d) {
+      if (!roleIsParent()) return;
+      KP.ui.mode = 'parent'; KP.ui.view = d.view; KP.render();
+    },
     learnTab: function (d) { KP.ui.learnTab = d.tab; KP.ui.studySubject = null; KP.quiz = null; KP.ui.view = 'learn'; KP.render(); },
     goLearn: function (d) { KP.ui.learnTab = d.tab || 'sheet'; KP.quiz = null; KP.ui.view = 'learn'; KP.render(); },
     schedDow: function (d) { KP.ui.schedDow = Number(d.dow); KP.render(); },
@@ -421,7 +482,9 @@
     resetAll: function () {
       U.confirm({ title: '모든 데이터 초기화', body: '미션·포인트·학습 기록·계정이 모두 지워져요. 되돌릴 수 없습니다.<br>먼저 백업을 받아 두세요.', ok: '초기화', danger: true }).then(function (ok) {
         if (!ok) return;
-        S.reset(); clearSession(); KP.ui.mode = 'auth'; KP.render();
+        S.reset(); clearSession();
+        KP.session = { role: null, childId: null };
+        KP.ui.mode = 'auth'; KP.ui.setupStep = 0; KP.ui.setup = {}; KP.render();
       });
     },
     saveFirebase: function () {
@@ -443,37 +506,38 @@
       U.toast('동기화를 껐어요');
       KP.render();
     },
-    changePw: function () {
-      var pw = (document.getElementById('newPw') || {}).value || '';
-      if (pw.length < 4) { U.toast('비밀번호는 4자 이상으로 정해 주세요'); return; }
-      S.hashText(pw).then(function (h) { S.state.family.pw = h; S.save(); U.toast('비밀번호를 바꿨어요'); KP.render(); });
-    },
-    togglePin: function () {
-      if (S.state.family.pin) {
-        askPin(function () { S.state.family.pin = ''; S.save(); U.toast('PIN 잠금을 껐어요'); KP.render(); });
-      } else {
-        openSetPin();
+    saveAcct: function (d) {
+      var who = d && d.who;
+      if (!roleIsParent()) { U.toast('부모 계정으로만 바꿀 수 있어요'); return; }
+      if (['parent', 'jihun', 'daon'].indexOf(who) < 0) return;
+      var id = ((document.getElementById('acctId_' + who) || {}).value || '').trim();
+      var pw = (document.getElementById('acctPw_' + who) || {}).value || '';
+      var acct = S.account(who);
+      if (!acct) { U.toast('계정을 찾지 못했어요'); return; }
+      if (id.length < 4) { U.toast('아이디는 4자 이상으로 정해 주세요'); return; }
+      if (/\s/.test(id)) { U.toast('아이디에는 띄어쓰기를 넣을 수 없어요'); return; }
+      var dup = ['parent', 'jihun', 'daon'].some(function (w) {
+        if (w === who) return false;
+        var a = S.account(w);
+        return !!(a && a.id.toLowerCase() === id.toLowerCase());
+      });
+      if (dup) { U.toast('다른 계정이 쓰는 아이디예요'); return; }
+      if (pw && pw.length < 4) { U.toast('비밀번호는 4자 이상으로 정해 주세요'); return; }
+      function apply(h) {
+        acct.id = id;
+        if (h) acct.pw = h;
+        if (who === 'parent') {
+          S.state.family.id = id;
+          if (h) S.state.family.pw = h;
+        }
+        S.save();
+        U.toast(ROLE_INFO[who].label + ' 계정을 저장했어요' + (h ? ' · 새 비밀번호로 로그인해요' : ''));
+        KP.render();
       }
-    },
-    changePin: function () { openSetPin(); }
+      if (pw) S.hashText(pw).then(apply);
+      else apply(null);
+    }
   };
-
-  function openSetPin() {
-    U.modal({
-      title: 'PIN 설정',
-      body: '<div class="hint">부모 화면에 들어갈 때 쓸 4자리 숫자를 정해 주세요.</div>' +
-        '<input class="input" id="pinNew" type="password" inputmode="numeric" maxlength="4" placeholder="4자리 숫자">',
-      footer: '<button class="btn ghost" data-act="closeModal">취소</button><button class="btn" data-act="pinSetOk">저장</button>'
-    });
-    setTimeout(function () {
-      var b = document.querySelector('[data-act="pinSetOk"]');
-      if (b) b.onclick = function () {
-        var v = (document.getElementById('pinNew') || {}).value || '';
-        if (!/^\d{4}$/.test(v)) { U.toast('숫자 4자리를 입력해 주세요'); return; }
-        S.state.family.pin = v; S.save(); U.closeModal(); U.toast('PIN을 설정했어요'); KP.render();
-      };
-    }, 30);
-  }
 
   function openReject(reqId) {
     U.modal({
@@ -583,10 +647,6 @@
         S.save(); KP.render();
       }
     }
-    if (act === 'famId') {
-      var v = el.value.trim();
-      if (v.length >= 4) { S.state.family.id = v; S.save(); }
-    }
   });
 
   /* 복원 파일 */
@@ -600,8 +660,9 @@
           if (!ok) return;
           try {
             S.importJson(reader.result);
-            U.toast('백업을 복원했어요');
-            KP.ui.mode = 'pick'; KP.render();
+            U.toast('백업을 복원했어요. 계정으로 다시 로그인해 주세요');
+            clearSession(); KP.session = { role: null, childId: null };
+            KP.ui.mode = 'auth'; KP.ui.setupStep = 0; KP.ui.setup = {}; KP.render();
           } catch (err) { U.toast('복원하지 못했어요. 백업 파일을 확인해 주세요.'); }
         });
       };
@@ -653,6 +714,12 @@
     }
   };
   global.KP_CLOUD_APPLIED = function () {
+    if (S.accountsMissing().length) {
+      clearSession(); KP.session = { role: null, childId: null };
+      KP.ui.mode = 'auth'; KP.ui.setupStep = 0;
+    } else if (KP.session.role && KP.session.role !== 'parent' && !S.account(KP.session.role)) {
+      clearSession(); KP.session = { role: null, childId: null }; KP.ui.mode = 'auth';
+    }
     KP.render();
     U.toast('다른 기기의 기록을 불러왔어요');
   };
@@ -660,20 +727,28 @@
   /* ---------------- 시작 ---------------- */
   function boot() {
     S.load();
-    var sess = readSession();
-    if (sess && sess.mode && S.state.family.pw) {
-      KP.ui.mode = sess.mode === 'parent' && S.state.family.pin ? 'pick' : sess.mode;
-      KP.ui.childId = sess.childId || S.state.ui.childId || 'jihun';
-      KP.ui.view = sess.mode === 'parent' ? 'pdash' : 'home';
+    var missing = S.accountsMissing();
+    if (missing.length) {
+      /* 처음이거나, 기존 가족 계정에서 넘어온 경우 → 없는 계정부터 만들기 */
+      KP.ui.mode = 'auth'; KP.ui.setupStep = 0; KP.ui.setup = {};
     } else {
-      KP.ui.mode = 'auth';
+      var sess = readSession();
+      var okRole = sess && sess.role && (sess.role === 'parent' || S.account(sess.role));
+      if (okRole) {
+        KP.session = { role: sess.role, childId: sess.role === 'parent' ? (sess.childId || 'jihun') : sess.role };
+        KP.ui.mode = sess.role === 'parent' ? 'parent' : 'kid';
+        KP.ui.childId = KP.session.childId;
+        KP.ui.view = sess.role === 'parent' ? 'pdash' : 'home';
+      } else {
+        KP.ui.mode = 'auth';
+      }
     }
     KP.render();
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Enter') return;
       if (KP.ui.mode !== 'auth') return;
       if (document.getElementById('loginPw')) KP.doLogin();
-      else if (document.getElementById('signPw2')) KP.doSignup();
+      else if (document.getElementById('suPw2')) KP.setupNext();
     });
     if (S.state.settings.firebase && S.state.settings.firebase.enabled) S.cloud.connect();
 

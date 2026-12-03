@@ -1,6 +1,6 @@
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from harness import run
+from harness import run, create_accounts, login_as, to_account
 
 SHOTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'shots')
 os.makedirs(SHOTS, exist_ok=True)
@@ -14,10 +14,9 @@ def overflow(page):
     return page.evaluate("Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth")
 
 def flows(page, base):
-    page.fill('#signId', 'nayeong_family'); page.fill('#signPw', '1234'); page.fill('#signPw2', '1234')
-    page.click('[data-act="doSignup"]'); page.wait_for_timeout(300)
-    shot(page, 'm1-pick.png')
-    page.click('[data-act="pickChild"][data-id="daon"]'); page.wait_for_timeout(300)
+    create_accounts(page)
+    shot(page, 'm1-login.png')
+    login_as(page, 'daon'); page.wait_for_timeout(300)
     check('모바일 하단 탭바 표시', page.is_visible('.tabbar'))
     shot(page, 'm2-home.png')
     check('홈 가로 넘침 없음', overflow(page) <= 0, overflow(page))
@@ -49,7 +48,7 @@ def flows(page, base):
     shot(page, 'm13-vocab.png')
 
     # 부모 모바일
-    page.click('.topbar [data-act="pickParent"]'); page.wait_for_timeout(300)
+    to_account(page, 'nayeong_family'); page.wait_for_timeout(300)
     shot(page, 'm14-pdash.png')
     check('부모 모바일 넘침 없음', overflow(page) <= 0, overflow(page))
     for v, n in [('papprove', 'm15-approve'), ('pshop', 'm16-shop'), ('pschedule', 'm17-schedule')]:

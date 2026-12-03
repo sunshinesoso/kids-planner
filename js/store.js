@@ -34,8 +34,10 @@
 
   function defaultState() {
     var S = {
-      v: 1,
+      v: 2,
       family: { id: 'nayeong_family', pw: '', name: '나영님네', pin: '', createdAt: nowIso() },
+      /* 개별 계정: 부모 / 첫째(지훈) / 둘째(다온) — 비밀번호는 SHA-256 해시로만 저장 */
+      accounts: { parent: null, jihun: null, daon: null },
       meta: { deviceId: uid('dev'), updatedAt: nowIso(), createdAt: nowIso() },
       ui: { childId: 'jihun', view: 'home', day: dayStr() },
       children: { jihun: defaultChild('jihun'), daon: defaultChild('daon') },
@@ -109,6 +111,13 @@
         if (!s.children[id].equipped) s.children[id].equipped = d.equipped;
         if (!s.children[id].game) s.children[id].game = d.game;
       });
+      /* 기존 가족 공용 계정 → 부모 계정으로 이어받기(첫째·둘째 계정은 따로 설정) */
+      if (!s.accounts || typeof s.accounts !== 'object') s.accounts = { parent: null, jihun: null, daon: null };
+      ['parent', 'jihun', 'daon'].forEach(function (k) { if (s.accounts[k] === undefined) s.accounts[k] = null; });
+      if (!s.accounts.parent && s.family && s.family.id && s.family.pw) {
+        s.accounts.parent = { id: s.family.id, pw: s.family.pw, role: 'parent' };
+      }
+      s.v = 2;
       if (!s.settings.gemini) s.settings.gemini = base.settings.gemini;
       if (!s.settings.firebase) s.settings.firebase = base.settings.firebase;
       if (!s.settings.studyReward) s.settings.studyReward = base.settings.studyReward;
@@ -143,6 +152,22 @@
     reset: function () {
       this.state = defaultState();
       this.save();
+    },
+
+    /* ---- 계정(부모·지훈·다온) ---- */
+    account: function (who) { return (this.state.accounts && this.state.accounts[who]) || null; },
+    accountsMissing: function () {
+      var self = this;
+      return ['parent', 'jihun', 'daon'].filter(function (w) { return !self.account(w); });
+    },
+    accountById: function (id) {
+      var self = this, found = null;
+      id = String(id || '').trim().toLowerCase();
+      ['parent', 'jihun', 'daon'].forEach(function (w) {
+        var a = self.account(w);
+        if (a && String(a.id || '').trim().toLowerCase() === id) found = w;
+      });
+      return found;
     },
 
     /* ---- 파생 값 ---- */
