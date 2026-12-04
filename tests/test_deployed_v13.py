@@ -65,10 +65,21 @@ with sync_playwright() as p:
     check('배포: 아침활동 08:30~08:50', rows and '08:30 ~ 08:50' in rows[0], rows[0] if rows else None)
     page.screenshot(path=os.path.join(SHOTS, 'live-v13-jihun-mon.png'), full_page=True)
 
+    sem_body = page.inner_text('.page')
+    check('배포: 학기 중 일정에 부모 관리화면 안내 없음',
+          not any(b in sem_body for b in ('부모님이 고쳐', '일정 관리에서', '부모님이 입력', '관리화면')), sem_body[:200])
+
     page.click('[data-act="schedMode"][data-mode="vacation"]'); page.wait_for_timeout(250)
     v = page.eval_on_selector_all('.timeline .tl-row', "e => e.map(x => x.textContent)")
     check('배포: 방학 루틴 전환', any('기상' in x for x in v), v[:2])
+    vac_body = page.inner_text('.page')
+    check('배포: 방학 루틴 새 안내 문구', '오늘도 하나씩 해 봐요!' in vac_body, vac_body[:200])
+    check('배포: 방학 루틴에 부모 관리화면 안내 없음', '부모님이 고쳐' not in vac_body, vac_body[:200])
     page.click('[data-act="schedMode"][data-mode="semester"]'); page.wait_for_timeout(200)
+
+    page.click('.snav-item[data-view="books"]'); page.wait_for_timeout(250)
+    books_body = page.inner_text('.page')
+    check('배포: 내 교재 새 안내 문구', '한눈에 확인해요' in books_body and '부모님이 입력' not in books_body, books_body[:200])
 
     page.click('.snav-item[data-view="learn"]'); page.wait_for_timeout(250)
     page.click('[data-act="startQuiz"][data-mode="worksheet"][data-subject="math"][data-unit="m1"]')
@@ -100,7 +111,7 @@ with sync_playwright() as p:
     page.screenshot(path=os.path.join(SHOTS, 'live-v13-daon.png'), full_page=True)
     page.wait_for_timeout(1500)
     cached = page.evaluate('caches.keys()')
-    check('배포: 새 캐시 버전(v1.3.0)', any('v1.3.0' in k for k in cached), cached)
+    check('배포: 새 캐시 버전(v1.3.1)', any('v1.3.1' in k for k in cached), cached)
     ctx.close()
 
     # ---------- 모바일 ----------

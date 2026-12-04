@@ -199,7 +199,7 @@
     var headTitle = dow === today ? U.dayLabel(S.today()) : names[dow] + '요일';
     return '' +
       '<div class="page-head"><div class="ph-t"><div class="eyebrow">오늘의 일정</div><div class="h1">' + headTitle + ' <small>' + (sem ? '학기 중 시간표' : '방학 루틴') + '</small></div>' +
-      '<div class="sub">' + (sem ? '학교 시간표와 방과후·학원 시간이에요. 시간보다 순서대로 하나씩!' : '방학 동안의 하루 루틴이에요. 시간이 바뀌면 부모님이 고쳐 주세요.') + '</div></div></div>' +
+      '<div class="sub">' + (sem ? '학교 시간표와 방과후·학원 시간이에요. 시간보다 순서대로 하나씩!' : '방학 동안의 하루 루틴이에요. 오늘도 하나씩 해 봐요!') + '</div></div></div>' +
       '<div class="seg" style="margin-bottom:12px">' +
         '<button class="' + (sem ? 'on' : '') + '" data-act="schedMode" data-mode="semester">🏫  학기 중 시간표</button>' +
         '<button class="' + (!sem ? 'on' : '') + '" data-act="schedMode" data-mode="vacation">🌴 방학 루틴</button>' +
@@ -209,7 +209,7 @@
       }).join('') + '</div>' +
       '<span class="hint" style="margin-left:auto">' + (dow === today ? '오늘' : names[dow] + '요일') + ' · ' + blocks.length + '개 일정</span></div>' +
       '<div class="timeline">' + body + '</div>' +
-      '<div class="tl-note" style="margin-top:12px"><span class="ic">🔔</span>' + (sem ? '학기 중 일정은 학교 시간표대로 보여요. 방과후·학원 시간이 바뀌면 부모님이 일정 관리에서 고쳐 주세요.' : '일정을 끝내고 [완료 요청]을 누르면 부모님 확인 후 포인트가 지급돼요.') + '</div>' +
+      (sem ? '' : '<div class="tl-note" style="margin-top:12px"><span class="ic">🔔</span>일정을 끝내고 [완료 요청]을 누르면 부모님 확인 후 포인트가 지급돼요.</div>') +
       (sem ? '' : '<div class="card pad" style="margin-top:16px;background:#fbf7ff">' +
         '<b style="font-size:13px">📌 우리 집 방학 규칙</b>' +
         '<div class="hint" style="margin-top:5px;line-height:1.7">· 매일: 영단어 ' + (id === 'jihun' ? '10개' : '3개') + ' + 한자 + 책 읽기<br>· 월·수·금: 수학 데이 (EBS · 기초 개념 · 빨간펜' + (id === 'jihun' ? ' · 상위권 수학' : '') + ')<br>· 화·목: 영어·국어 데이 (EBS · 영어 읽기·문법 · 빨간펜 · 도요새)<br>· 토: 오답노트 + 밀린 공부 · 일: 휴식</div>' +
@@ -812,7 +812,7 @@
     var books = S.books(id);
     return '' +
       '<div class="page-head"><div class="ph-t"><div class="eyebrow">내 교재</div><div class="h1">오늘 몇 쪽까지 했지?</div>' +
-      '<div class="sub">교재 진도는 부모님이 입력해요. 나는 진행률만 확인해요.</div></div></div>' +
+      '<div class="sub">내가 풀고 있는 교재와 진행률을 한눈에 확인해요.</div></div></div>' +
       '<div class="grid">' + books.map(function (b) {
         var p = pct(b.cur, b.total);
         var icon = b.subject === '수학' ? '📕' : b.subject === '국어' ? '📘' : b.subject === '영어' ? '📗' : '📙';
