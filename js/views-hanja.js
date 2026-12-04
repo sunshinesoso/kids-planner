@@ -4,11 +4,12 @@
 (function (global) {
   'use strict';
   var S = global.Store, U = global.KP.ui, KP = global.KP, HJ = global.HJ, HJW = global.HJW;
-  var esc = U.esc, pct = U.pct;
+  var esc = U.esc, pct = U.pct, won = U.won;
 
   KP.ui = Object.assign(KP.ui || {}, {
-    hjTab: 'home', hjChar: null, hjStep: 0, hjSlow: false,
-    hjWriteChar: null, hjDexLv: 'cur', hjExamLv: '', hjExamFull: false, hjDiagRes: null
+    hjTab: 'home', hjChar: null, hjStep: 0, hjSlow: false, hjSub: '',
+    hjWriteChar: null, hjDexLv: 'cur', hjExamLv: '', hjExamFull: false, hjDiagRes: null,
+    hjHomeChar: null, hjWriteMode: 'trace', hjIdiom: null
   });
   KP.ACTIONS = KP.ACTIONS || {};
   KP.hjq = KP.hjq || null;
@@ -70,6 +71,9 @@
     if (KP.ui.hjChar) return charScreen();
     var id = KP.activeChild();
     var tab = KP.ui.hjTab || 'home';
+    if (KP.ui.hjSub === 'idiom' || KP.ui.hjSub === 'game') {
+      return KP.ui.hjSub === 'idiom' ? viewIdiom(id) : viewGame(id);
+    }
     var head = '<div class="page-head"><div class="ph-t">' +
       '<div class="eyebrow">한자 탐험 월드 · 한국어문회 8급~5급</div>' +
       '<div class="h1">한자 탐험 <small>500자</small></div>' +
@@ -89,90 +93,302 @@
     return head + tabs + body;
   };
 
-  /* ---------------- 1. 홈 ---------------- */
-  function viewHome(id) {
-    var h = S.hjState(id), d = S.hjDay(id), q = S.hjQuests(id), c = S.hjCounts(id), m = S.meta(id);
-    var lv = HJ.level(h.level), due = S.hjDueList(id);
-    var nextLv = HJ.levels[HJ.li(h.level) + 1];
-    var next = S.hjTodayChars(id).slice(0, 4);
-    var left = Math.max(0, lv.neu - c.levelLearned);
+  /* ---------------- 1. 홈 (한자 탐험 월드 대시보드) ---------------- */
+  function hjStreak(id) {
+    var h = S.hjState(id), n = 0;
+    for (var i = 0; i < 365; i++) {
+      var dt = new Date(); dt.setDate(dt.getDate() - i);
+      var k = dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2) + '-' + ('0' + dt.getDate()).slice(-2);
+      var day = h.days[k];
+      var did = day && (day.learn || day.add || day.quiz || day.write);
+      if (did) n++;
+      else if (i === 0) continue;   /* 오늘 아직 안 했어도 어제까지 이어짐 */
+      else break;
+    }
+    return n;
+  }
+  function homeChar(id) {
+    var list = S.hjDay(id).chars || [];
+    var c = KP.ui.hjHomeChar;
+    if (c && list.indexOf(c) >= 0) return c;
+    return list[0] || null;
+  }
+  function dayDone(id) {
+    var h = S.hjState(id);
+    return h.exams.some(function (x) { return x.day === S.today(); });
+  }
 
-    var quests = q.list.map(function (x, i) {
+  function viewHome(id) {
+    var h = S.hjState(id), d = S.hjDay(id), q = S.hjQuests(id), c = S.hjCounts(id), m = S.meta(id), ch = S.child(id);
+    var lv = HJ.level(h.level), due = S.hjDueList(id);
+    var list = d.chars || [];
+    var cur = homeChar(id);
+    var info = cur ? HJ.chars[cur] : null;
+    var need = S.xpNeed(ch), xpPctNow = Math.min(100, Math.round(ch.xp / need * 100));
+    var examToday = dayDone(id);
+    var learnedToday = list.filter(function (x) { return h.learned[x]; }).length;
+
+    var status = [
+      { t: '한자 학습', v: learnedToday + '/' + list.length, ok: d.add, act: 'hjStartLearn' },
+      { t: '쓰기 연습', v: (d.write ? 1 : 0) + '/1', ok: d.write, act: 'hjGoWrite' },
+      { t: '문제 퀴즈', v: (d.quiz ? 1 : 0) + '/1', ok: d.quiz, act: 'hjStartTodayQuiz' },
+      { t: '복습 던전', v: (d.review || !due.length ? 1 : 0) + '/1', ok: d.review || !due.length, act: 'hjStartReview' },
+      { t: '급수 도전', v: (examToday ? 1 : 0) + '/1', ok: examToday, act: 'hjStartExamNow' }
+    ];
+
+    var questRows = q.list.map(function (x, i) {
       var act = x.k === 'learn' ? 'hjStartLearn'
         : x.k === 'quiz' ? 'hjStartTodayQuiz'
         : x.k === 'write' ? 'hjGoWrite'
         : x.k === 'review' ? 'hjStartReview'
         : 'hjAddToday';
       return '<div class="hj-quest' + (x.ok ? ' done' : '') + '">' +
-        '<div class="hq-ic">' + x.ic + '</div>' +
+        '<span class="hq-ck">' + (x.ok ? '✓' : '') + '</span>' +
         '<div class="hq-t"><b>' + esc(x.t) + '</b><span>' + esc(x.sub) + '</span></div>' +
-        (x.ok ? '<span class="status-tag done">완료</span>'
-          : '<button class="btn xs ' + (i === 0 ? 'gold' : '') + '" data-act="' + act + '">하기</button>') +
+        (x.ok ? '<span class="hq-done">완료</span>' : '<button class="btn xs ' + (i === 0 ? 'gold' : '') + '" data-act="' + act + '">하기</button>') +
         '</div>';
     }).join('');
+    var hm = S.mission(id, 'hanja') || { p: 20, xp: 10 };
+
+    /* 오늘의 한자 학습 카드 */
+    var idx = cur ? list.indexOf(cur) : -1;
+    var study = info ? (
+      '<div class="hjl-top">' +
+        '<button class="hjl-nav" data-act="hjHomeNav" data-dir="-1" aria-label="이전 한자">‹</button>' +
+        '<span class="hjl-count">' + (idx + 1) + ' / ' + list.length + '</span>' +
+        '<button class="hjl-nav" data-act="hjHomeNav" data-dir="1" aria-label="다음 한자">›</button>' +
+      '</div>' +
+      '<div class="hjl-body">' +
+        '<button class="hjl-char" data-act="hjChar" data-c="' + esc(cur) + '"><span class="hz">' + esc(cur) + '</span><em>' + esc(info.h + ' ' + info.e) + '</em></button>' +
+        '<div class="hjl-info">' +
+          '<div class="hjl-chips"><span>' + esc(HJ.levels[info.l].k) + '</span><span>부수 ' + esc(info.r) + '</span><span>' + info.s + '획</span></div>' +
+          '<div class="hjl-row"><span>뜻</span><b>' + esc(info.m.map(function (x) { return x[0]; }).join(', ')) + '</b></div>' +
+          '<div class="hjl-row"><span>음</span><b>' + esc(info.e) + '</b></div>' +
+          '<div class="hjl-row wide"><span>예문</span><b class="hz">' + esc(info.w[0] || '') + '</b><em>' + esc(wordReading(info.w[0] || '')) + (info.w[1] ? ' · ' + info.w.slice(1, 3).join(', ') : '') + '</em></div>' +
+          '<div class="hjl-btns">' +
+            '<button class="btn xs ghost" data-act="hjSpeak" data-text="' + esc(info.h + ' ' + info.e) + '">🔊 한자 읽기</button>' +
+            '<button class="btn xs ghost" data-act="hjSpeak" data-text="' + esc(wordReading(info.w[0] || '')) + '">🔊 예문 듣기</button>' +
+            '<button class="btn xs" data-act="hjOpenWrite" data-c="' + esc(cur) + '">✍️ 쓰기</button>' +
+          '</div>' +
+          (info.w.length > 1 ? '<div class="hjl-words">' + info.w.slice(1, 4).map(function (w) {
+            return '<span><b class="hz">' + esc(w) + '</b><em>' + esc(wordReading(w)) + '</em></span>';
+          }).join('') + '</div>' : '') +
+        '</div>' +
+      '</div>'
+    ) : '<div class="empty" style="padding:22px"><div class="em">🏆</div>' + esc(h.level) + ' 한자를 모두 배웠어요.<br>급수 탭에서 다음 급수를 골라 주세요.</div>';
+
+    var todayTiles = list.length ? '<div class="hjl-today">' +
+      '<div class="hjt-h">오늘 배울 한자 <span>' + learnedToday + '/' + list.length + '</span></div>' +
+      '<div class="hj-mini-grid">' + list.map(function (x) {
+        return '<button class="hj-tile' + (x === cur ? ' on' : '') + (h.learned[x] ? ' learned' : '') + '" data-act="hjHomeChar" data-c="' + esc(x) + '">' +
+          '<b class="hz">' + esc(x) + '</b><span>' + esc(HJ.chars[x] ? HJ.chars[x].e : '') + '</span>' +
+          (h.learned[x] ? '<em>✓</em>' : '') + '</button>';
+      }).join('') + '</div></div>' : '';
+
+    /* 쓰기 연습 패널 */
+    var wmode = KP.ui.hjWriteMode || 'trace';
+    var wc = cur || HJ.order[0];
+    var winfo = HJ.chars[wc];
+    var writePanel = '<div class="hjw-tabs">' +
+        [['trace', '따라쓰기'], ['free', '자유쓰기'], ['order', '획순보기']].map(function (x) {
+          return '<button class="' + (wmode === x[0] ? 'on' : '') + '" data-act="hjWriteMode" data-mode="' + x[0] + '">✔ ' + x[1] + '</button>';
+        }).join('') + '</div>' +
+      '<div class="hjw-body">' +
+        (wmode === 'order'
+          ? '<div class="hjw-order"><div class="hj-home-anim" data-c="' + esc(wc) + '">' + (HJW.has(wc) ? HJW.svgAnimated(wc, { width: 70 }) : '<span class="hz">' + esc(wc) + '</span>') + '</div>' +
+            '<div class="hjw-orderbar">' + (HJW.has(wc) ? '<button class="btn xs ghost" data-act="hjHomeAnim">▶ 획순 재생</button><button class="btn xs ghost" data-act="hjStep" data-step="2">단계 보기</button>' : '') + '</div></div>'
+          : '<div class="hjw-board">' +
+              '<div class="hj-guide" id="hjHomeGuide">' + HJW.svg(wc, { color: wmode === 'free' ? '#f4efff' : '#e4daf6' }) + '</div>' +
+              '<canvas id="hjHomeCanvas" class="hj-canvas"></canvas>' +
+              '<div class="hj-gridlines"><i></i><i></i></div>' +
+            '</div>') +
+        '<div class="hjw-side">' +
+          (wmode === 'order' ? '<div class="hjw-score-h">획순 익히기</div><div class="hjw-score"><div class="hjs-msg">번호 순서대로 획을 따라 그어 봐요</div><div class="hjs-meter"><span>전체 획</span><div class="bar"><i style="width:100%"></i></div><em>' + (winfo ? winfo.s : '') + '</em></div></div>' :
+          '<div class="hjw-score-h">쓰기 평가</div>' +
+          '<div id="hjHomeScore" class="hjw-score">' +
+            '<div class="hjs-msg">손가락으로 써 보세요</div>' +
+            '<div class="hjs-meter"><span>모양 정확도</span><div class="bar"><i></i></div><em>—</em></div>' +
+            '<div class="hjs-meter"><span>획 커버리지</span><div class="bar"><i></i></div><em>—</em></div>' +
+            '<div class="hjs-meter"><span>형태 점수</span><div class="bar"><i></i></div><em>—</em></div>' +
+          '</div>' +
+          '<div class="hjw-actions">' +
+            '<button class="btn xs ghost" data-act="hjHomeGrade">채점</button>' +
+            '<button class="btn xs ghost" data-act="hjHomeClear">다시 쓰기</button>' +
+          '</div>') +
+          '<button class="btn xs green wide" style="margin-top:6px" data-act="hjHomeNextChar">완료하고 다음 한자 →</button>' +
+          '<div class="hjw-note">' + esc(wc) + ' ' + esc(winfo ? winfo.h + ' ' + winfo.e : '') + '</div>' +
+        '</div>' +
+      '</div>';
+
+    var shortcuts = [
+      ['level', '🏆', '급수 도전', '8급~5급 로드맵', 'hjTab'],
+      ['quiz', '📝', '문제 퀴즈', '뜻·음·한자어 확인', 'hjStartTodayQuiz'],
+      ['review', '🗝️', '복습 던전', '틀린 한자 다시', 'hjStartReview'],
+      ['idiom', '📜', '사자성어', '네 글자 속담 한자', 'hjSub'],
+      ['dex', '📚', '한자 도감', '모은 한자 ' + c.total + '자', 'hjTab'],
+      ['write', '✏️', '쓰기 연습', '획순대로 또박또박', 'hjGoWrite'],
+      ['game', '🎮', '한자 게임', '60초 스피드 퀴즈', 'hjSub'],
+      ['books', '📗', '교재 연동', '내 교재 진도 보기', 'hjGoBooks']
+    ];
 
     return '' +
-      '<div class="hj-hero">' +
-        '<div class="hj-sky"><span class="cloud c1"></span><span class="cloud c2"></span><span class="cloud c3"></span></div>' +
-        '<div class="hj-hv">' +
-          '<div class="hj-hbadge">' + esc(h.level) + ' 탐험가</div>' +
-          '<h2>' + esc(childName(id)) + '님, 오늘의 한자 퀘스트 ' + q.done + ' / ' + q.total + '</h2>' +
-          '<p>' + (q.all ? '오늘 퀘스트를 모두 끝냈어요! 부모님 확인을 기다려요 🎉' : '한 자씩 모으면 ' + esc(hu(h.goal)) + '까지 갈 수 있어요.') + '</p>' +
-          '<div class="hj-hstat">' +
-            '<span>오늘 <b>' + d.chars.length + '자</b></span>' +
-            '<span>복습 대기 <b>' + due.length + '자</b></span>' +
-            '<span>도감 <b>' + c.total + '/500</b></span>' +
+      '<div class="hjx">' +
+        '<aside class="hjx-side">' +
+          '<div class="hj-prof">' +
+            '<div class="hp-av"><img src="' + m.hero + '" alt=""><span class="hp-lv">LV.' + ch.level + '</span></div>' +
+            '<div class="hp-n">' + esc(m.name) + '</div>' +
+            '<div class="hp-xp"><div class="bar gold"><i style="width:' + xpPctNow + '%"></i></div><em>' + ch.xp + ' / ' + need + ' XP · ' + xpPctNow + '%</em></div>' +
+            '<div class="hp-chips"><span class="hp-p">' + won(ch.p) + ' P</span><span class="hp-lv2">' + esc(h.level) + ' 탐험가</span></div>' +
           '</div>' +
-        '</div>' +
-        '<div class="hj-himg"><img src="' + m.hero + '" alt=""></div>' +
-      '</div>' +
-      '<div class="split" style="margin-top:16px">' +
-        '<div>' +
-          '<div class="sec-title">오늘의 한자 퀘스트 <span class="hint">' + q.done + ' / ' + q.total + ' 완료</span></div>' +
-          '<div class="hj-quests">' + quests + '</div>' +
-          (q.all ? '<div class="notice" style="margin-top:10px"><div>✅ 오늘의 한자 미션 완료 요청을 보냈어요</div><div>🔔 부모님 승인을 기다려 주세요</div></div>' : '') +
-          '<div class="hj-note">5개를 모두 끝내면 부모님께 완료 요청이 가요 · 승인되면 포인트가 들어와요</div>' +
-        '</div>' +
-        '<div>' +
-          '<div class="card pad">' +
-            '<div class="between"><b style="font-size:14px">' + (nextLv ? esc(h.level) + ' 관문' : '마지막 급수') + '</b>' + chip(esc(h.level) + ' ' + c.levelLearned + ' / ' + lv.neu, 'gold') + '</div>' +
-            pctBar(c.levelLearned, lv.neu) +
-            '<div class="between" style="margin-top:7px"><span class="hint">' + (nextLv ? '다음 관문 <b>' + esc(nextLv.k) + ' · ' + nextLv.cum + '자</b>' : '5급까지 완주!') + '</span>' +
-              '<span class="hint">' + left + '자 남음</span></div>' +
+          '<div class="hj-sum">' +
+            '<div class="hs-h">오늘의 학습 현황</div>' +
+            status.map(function (s) {
+              return '<button class="hs-row' + (s.ok ? ' ok' : '') + '" data-act="' + s.act + '"><span class="hs-ck">' + (s.ok ? '✓' : '') + '</span><b>' + s.t + '</b><em>' + s.v + '</em></button>';
+            }).join('') +
           '</div>' +
-          '<div class="card pad" style="margin-top:10px">' +
-            '<div class="between"><b style="font-size:13.5px">이번 주 계획</b><span class="hint">하루 ' + S.hjRate(id) + '자</span></div>' +
-            '<div class="hj-weekplan"><div><b>' + weekLearned(id) + '자</b><span>이번 주에 배움</span></div>' +
-              '<div><b>' + (S.hjRate(id) * 7) + '자</b><span>이번 주 목표</span></div>' +
-              '<div><b>' + left + '자</b><span>' + esc(h.level) + ' 남음</span></div></div>' +
-            pctBar(weekLearned(id), S.hjRate(id) * 7, 'green') +
-            '<div class="hint" style="margin-top:5px">매일 ' + S.hjRate(id) + '자 · 부모 설정에서 바꿀 수 있어요</div>' +
+          '<div class="hj-mini3">' +
+            '<div><b>' + hjStreak(id) + '일</b><span>연속 학습</span></div>' +
+            '<div><b>' + c.total + '자</b><span>총 학습 한자</span></div>' +
+            '<div><b>' + c.total + '/500</b><span>내 한자 도감</span></div>' +
           '</div>' +
-          '<div class="card pad" style="margin-top:10px">' +
-            '<div class="between"><b style="font-size:13.5px">이어서 배울 한자</b><span class="hint">하루 ' + S.hjRate(id) + '자</span></div>' +
-            '<div class="hj-mini-grid" style="margin-top:8px">' + next.map(function (x) { return tile(x, { new: true, flat: true }); }).join('') + '</div>' +
-            '<button class="btn gold sm wide" style="margin-top:8px" data-act="hjStartLearn">오늘의 한자 익히기 →</button>' +
-          '</div>' +
-          '<div class="card pad" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">' +
-            '<button class="btn ghost sm" data-act="hjTab" data-tab="dex">📚 도감 ' + c.total + '자</button>' +
-            '<button class="btn ghost sm" data-act="hjTab" data-tab="review">🔁 복습 ' + due.length + '자</button>' +
-            '<button class="btn ghost sm" data-act="hjTab" data-tab="exam">📝 모의시험</button>' +
-          '</div>' +
+        '</aside>' +
+        '<div class="hjx-main">' +
+          '<section class="hj-panel">' +
+            '<div class="hj-ph"><span class="ph-ic">⚔️</span><b>오늘의 한자 퀘스트</b><span class="ph-sub">' + q.done + '/' + q.total + '</span></div>' +
+            '<div class="hj-pb">' +
+              '<div class="hj-quests">' + questRows + '</div>' +
+              '<div class="hj-chest' + (q.all ? ' on' : '') + '">' +
+                '<div class="ch-ic">' + (q.all ? '🎉' : '🧰') + '</div>' +
+                '<div class="ch-t"><b>' + (q.all ? '오늘 퀘스트 완료!' : '5개를 모두 끝내면') + '</b>' +
+                  '<span>' + (q.all ? '부모님 승인을 기다려요' : '+' + hm.p + 'P · +' + hm.xp + 'XP') + '</span></div>' +
+                (q.all ? '<span class="ch-ok">완료</span>' : '<button class="btn xs gold" data-act="hjAddToday">도감 넣기</button>') +
+              '</div>' +
+            '</div>' +
+          '</section>' +
+          '<section class="hj-panel">' +
+            '<div class="hj-ph"><span class="ph-ic">🈶</span><b>오늘의 한자 학습</b><span class="ph-sub">' + (cur ? (idx + 1) + '/' + list.length : '0/0') + '</span></div>' +
+            '<div class="hj-pb">' + study + todayTiles + '</div>' +
+          '</section>' +
+          '<section class="hj-panel">' +
+            '<div class="hj-ph"><span class="ph-ic">✍️</span><b>한자 쓰기 연습</b><span class="ph-sub">모양 채점</span></div>' +
+            '<div class="hj-pb">' + writePanel + '</div>' +
+          '</section>' +
         '</div>' +
       '</div>' +
-      '<div class="sec-title">이번 주 복습 기록</div>' +
-      weekStrip(id);
+      '<div class="hj-shortcuts">' + shortcuts.map(function (s) {
+        var act = s[4], extra = '';
+        if (act === 'hjTab') extra = ' data-tab="' + s[0] + '"';
+        if (act === 'hjSub') extra = ' data-sub="' + s[0] + '"';
+        return '<button class="hj-sc" data-act="' + act + '"' + extra + '>' +
+          '<span class="sc-ic">' + s[1] + '</span><span class="sc-t"><b>' + s[2] + '</b><em>' + s[3] + '</em></span><span class="sc-go">›</span></button>';
+      }).join('') + '</div>';
   }
-  function hu(k) { return k; }
 
-  /* 이번 주(월~일)에 도감에 넣은 한자 수 */
-  function weekLearned(id) {
+  /* ---------------- 사자성어 ---------------- */
+  var IDIOMS = [
+    ['一石二鳥', '일석이조', '돌 하나로 새 두 마리를 잡는다 — 한 번에 두 가지 이득'],
+    ['苦盡甘來', '고진감래', '쓴 것이 다하면 단 것이 온다 — 고생 끝에 즐거움'],
+    ['大器晩成', '대기만성', '큰 그릇은 늦게 이루어진다'],
+    ['三人成虎', '삼인성호', '세 사람이 호랑이를 말하면 참이 된다 — 거짓말도 여럿이 하면 믿게 됨'],
+    ['東問西答', '동문서답', '동쪽을 물으니 서쪽을 답한다 — 물음과 다른 대답'],
+    ['馬耳東風', '마이동풍', '말 귀에 동풍 — 남의 말을 귀담아듣지 않음'],
+    ['有名無實', '유명무실', '이름만 있고 실속이 없음'],
+    ['自業自得', '자업자득', '자기 일은 자기가 감당한다'],
+    ['七轉八起', '칠전팔기', '일곱 번 넘어져도 여덟 번 일어난다'],
+    ['塞翁之馬', '새옹지마', '화가 복이 되고 복이 화가 된다'],
+    ['以心傳心', '이심전심', '마음에서 마음으로 전한다 — 말하지 않아도 통함'],
+    ['靑出於藍', '청출어람', '쪽에서 나온 남색이 쪽보다 푸르다 — 제자가 스승보다 나음'],
+    ['鶴首苦待', '학수고대', '학처럼 목을 빼고 기다린다'],
+    ['單刀直入', '단도직입', '한 칼로 바로 들어간다 — 바로 본론'],
+    ['十人十色', '십인십색', '열 사람이면 열 가지 색 — 사람마다 생각이 다름'],
+    ['百聞不如一見', '백문불여일견', '백 번 듣는 것보다 한 번 보는 것이 낫다'],
+    ['因果應報', '인과응보', '원인과 결과는 반드시 돌아온다'],
+    ['電光石火', '전광석화', '번개와 부싯돌 불꽃 — 매우 빠름'],
+    ['風前燈火', '풍전등화', '바람 앞의 등불 — 매우 위태로움'],
+    ['花無十日紅', '화무십일홍', '열흘 붉은 꽃은 있다 없다 — 좋은 때는 오래가지 않음'],
+    ['空手來空手去', '공수래공수거', '빈손으로 왔다가 빈손으로 간다'],
+    ['同苦同樂', '동고동락', '고생도 즐거움도 함께한다'],
+    ['一心同體', '일심동체', '한마음 한몸'],
+    ['速戰速決', '속전속결', '빨리 싸우고 빨리 결정한다'],
+    ['適材適所', '적재적소', '알맞은 인재를 알맞은 자리에 둔다'],
+    ['初志一貫', '초지일관', '처음 마음을 끝까지 지킨다'],
+    ['溫故知新', '온고지신', '옛것을 익혀 새것을 안다'],
+    ['多多益善', '다다익선', '많으면 많을수록 좋다'],
+    ['大同小異', '대동소이', '크게 같고 작게 다르다'],
+    ['一擧兩得', '일거양득', '한 번 들어 두 가지를 얻는다'],
+    ['走馬看山', '주마간산', '말 타고 산을 본다 — 대충 보아 넘김'],
+    ['亡羊補牢', '망양보로', '양을 잃고 외양간을 고친다 — 늦었지만 대비함'],
+    ['手不釋卷', '수불석권', '손에서 책을 놓지 않는다'],
+    ['讀書三昧', '독서삼매', '책읽기에 푹 빠짐']
+  ];
+  function viewIdiom(id) {
     var h = S.hjState(id);
-    var d = new Date();
-    var dow = (d.getDay() + 6) % 7; /* 월=0 */
-    var mon = new Date(d.getTime() - dow * 86400000);
-    var from = mon.getFullYear() + '-' + ('0' + (mon.getMonth() + 1)).slice(-2) + '-' + ('0' + mon.getDate()).slice(-2);
-    return Object.keys(h.learned).filter(function (c) { return (h.learned[c].at || '') >= from; }).length;
+    var got = h.idioms || {};
+    var cards = IDIOMS.map(function (x, i) {
+      return '<button class="hj-idcard' + (got[x[0]] ? ' on' : '') + '" data-act="hjIdiom" data-i="' + i + '">' +
+        '<b class="hz">' + esc(x[0]) + '</b><em>' + esc(x[1]) + '</em><span>' + (got[x[0]] ? '봤어요' : '눌러서 뜻 보기') + '</span></button>';
+    }).join('');
+    var sel = KP.ui.hjIdiom;
+    var chosen = sel != null ? IDIOMS[sel] : null;
+    return '<div class="page-head" style="margin-bottom:10px"><div class="ph-t"><div class="eyebrow">사자성어</div><div class="h1" style="font-size:21px">네 글자 속에 담긴 이야기</div>' +
+      '<div class="sub">카드를 누르면 뜻을 볼 수 있어요 · ' + Object.keys(got).length + ' / ' + IDIOMS.length + '개 봤어요</div></div>' +
+      '<div class="ph-a"><button class="btn ghost sm" data-act="hjSub" data-sub="">← 한자 홈</button></div></div>' +
+      (chosen ? '<div class="card pad-lg" style="margin-bottom:12px;background:linear-gradient(180deg,#fffdf3,#fff)">' +
+        '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">' +
+          '<b class="hz" style="font-size:34px;letter-spacing:4px;color:var(--ink)">' + esc(chosen[0]) + '</b>' +
+          '<div><b style="font-size:16px">' + esc(chosen[1]) + '</b><div class="hint" style="margin-top:3px;font-size:12.5px">' + esc(chosen[2]) + '</div></div>' +
+        '</div></div>' : '') +
+      '<div class="hj-idgrid">' + cards + '</div>';
+  }
+
+  /* ---------------- 한자 게임 (60초 스피드 퀴즈) ---------------- */
+  function gamePool(id) {
+    var h = S.hjState(id);
+    var learned = Object.keys(h.learned);
+    var pool = learned.length >= 8 ? learned : HJ.pool(h.level);
+    return pool.length >= 4 ? pool : HJ.order;
+  }
+  function nextGameQ(id) {
+    var pool = gamePool(id);
+    var c = pool[Math.floor(Math.random() * pool.length)];
+    var d = HJ.chars[c];
+    var correct = d.h + ' ' + d.e;
+    var o = pickOptions(correct, pool.map(function (x) { return HJ.chars[x].h + ' ' + HJ.chars[x].e; }), function (s) { return s; });
+    return { c: c, q: '이 한자의 뜻과 음은?', options: o.options, answer: o.answer };
+  }
+  function viewGame(id) {
+    var h = S.hjState(id);
+    var g = KP.hjGame;
+    var best = h.gameBest || 0;
+    if (!g) {
+      return '<div class="page-head" style="margin-bottom:10px"><div class="ph-t"><div class="eyebrow">한자 게임</div><div class="h1" style="font-size:21px">60초 스피드 퀴즈</div>' +
+        '<div class="sub">1분 동안 뜻·음을 맞혀요. 가장 많이 맞힌 기록이 남아요.</div></div>' +
+        '<div class="ph-a"><button class="btn ghost sm" data-act="hjSub" data-sub="">← 한자 홈</button></div></div>' +
+        '<div class="card pad-lg" style="text-align:center"><div style="font-size:44px">🎮</div>' +
+        '<div class="hint" style="margin:6px 0 12px">내 최고 기록 <b>' + best + '문제</b></div>' +
+        '<button class="btn gold wide" style="max-width:280px;margin:0 auto" data-act="hjGameStart">게임 시작</button></div>';
+    }
+    if (g.over) {
+      var isBest = g.score >= best;
+      return '<div class="page-head" style="margin-bottom:10px"><div class="ph-t"><div class="eyebrow">한자 게임</div><div class="h1" style="font-size:21px">결과</div></div>' +
+        '<div class="ph-a"><button class="btn ghost sm" data-act="hjSub" data-sub="">← 한자 홈</button></div></div>' +
+        '<div class="card pad-lg" style="text-align:center"><div style="font-size:40px">' + (isBest ? '🏆' : '🎮') + '</div>' +
+        '<div style="font-size:32px;font-weight:900;color:var(--purple)">' + g.score + '문제</div>' +
+        '<div class="hint">' + (isBest ? '새 최고 기록!' : '최고 기록 ' + best + '문제') + '</div>' +
+        '<div class="btnrow" style="justify-content:center;margin-top:12px"><button class="btn gold" data-act="hjGameStart">다시 하기</button>' +
+        '<button class="btn ghost" data-act="hjSub" data-sub="">한자 홈</button></div></div>';
+    }
+    var q = g.q;
+    return '<div class="page-head" style="margin-bottom:10px"><div class="ph-t"><div class="eyebrow">한자 게임</div>' +
+      '<div class="h1" style="font-size:21px">남은 시간 <span id="hjGameTime">' + g.left + '초</span></div></div>' +
+      '<div class="ph-a"><button class="btn ghost sm" data-act="hjGameStop">그만하기</button></div></div>' +
+      '<div class="quiz-card">' +
+        '<div class="q-meta"><span class="tag-soft">' + g.score + '문제 맞힘</span><span class="chip">최고 ' + best + '</span></div>' +
+        '<div class="q-text"><span class="q-big hz">' + esc(q.c) + '</span> ' + esc(q.q) + '</div>' +
+        '<div class="opts">' + q.options.map(function (o, i) {
+          return '<button class="opt" data-act="hjGamePick" data-i="' + i + '"><span class="num">' + (i + 1) + '</span><span>' + esc(o) + '</span></button>';
+        }).join('') + '</div>' +
+      '</div>';
   }
 
   function weekStrip(id) {
@@ -899,6 +1115,14 @@
   /* ============================================================
      화면 붙인 뒤 — 캔버스·애니메이션 연결 (app.js render 에서 호출)
      ============================================================ */
+  function stopGameTimer() { if (KP.hjGameTimer) { clearInterval(KP.hjGameTimer); KP.hjGameTimer = null; } }
+  function finishGame() {
+    var g = KP.hjGame;
+    if (!g) return;
+    var h = S.hjState(KP.activeChild());
+    if ((g.score || 0) > (h.gameBest || 0)) { h.gameBest = g.score; S.save(); }
+  }
+
   KP.hjAfter = function () {
     if (KP.ui.mode === 'kid' || KP.ui.mode === 'parent') {
       if (KP.ui.view !== 'hanja') { KP.hjTrace = null; return; }
@@ -912,6 +1136,18 @@
       }
     } else KP.hjAnimFor = null;
 
+    /* 홈: 획순 애니메이션 */
+    var hAnim = document.querySelector('.hj-home-anim');
+    if (hAnim && hAnim.dataset.played !== '1') {
+      hAnim.dataset.played = '1';
+      if (HJW.has(homeChar(KP.activeChild()))) HJW.animate(hAnim, { slow: true });
+    }
+    /* 홈: 쓰기 캔버스 */
+    var hcv = document.getElementById('hjHomeCanvas');
+    if (hcv && hcv.dataset.bound !== '1') {
+      hcv.dataset.bound = '1';
+      KP.hjHomeTrace = HJW.trace(hcv, homeChar(KP.activeChild()), {});
+    }
     /* 따라쓰기 판 */
     var cv = document.getElementById('hjCanvas');
     if (cv && cv.dataset.bound !== '1') {
@@ -927,7 +1163,116 @@
 
   /* ---------------- 액션 ---------------- */
   var A = {
-    hjTab: function (d) { KP.ui.hjTab = d.tab; KP.ui.hjChar = null; KP.hjq = null; KP.ui.hjStep = 0; KP.render(); },
+    hjTab: function (d) { KP.ui.hjTab = d.tab; KP.ui.hjChar = null; KP.hjq = null; KP.ui.hjStep = 0; KP.ui.hjSub = ''; KP.render(); },
+    hjSub: function (d) { KP.ui.hjSub = d.sub || ''; KP.ui.hjIdiom = null; KP.hjGame = null; KP.render(); },
+    hjSpeak: function (d) { U.speak(d.text); },
+    hjGoBooks: function () { KP.go('books'); },
+    hjStartExamNow: function () {
+      var id = KP.activeChild();
+      KP.hjStartQuiz('exam', { lv: KP.ui.hjExamLv || S.hjState(id).level, full: false });
+    },
+    hjHomeNav: function (d) {
+      var id = KP.activeChild();
+      var list = S.hjDay(id).chars || [];
+      if (!list.length) return;
+      var i = list.indexOf(homeChar(id));
+      var n = i + Number(d.dir || 1);
+      if (n < 0) n = list.length - 1;
+      if (n >= list.length) n = 0;
+      KP.ui.hjHomeChar = list[n];
+      KP.render();
+    },
+    hjHomeChar: function (d) { KP.ui.hjHomeChar = d.c; KP.render(); },
+    hjWriteMode: function (d) { KP.ui.hjWriteMode = d.mode || 'trace'; KP.render(); },
+    hjHomeClear: function () {
+      if (KP.hjHomeTrace) KP.hjHomeTrace.clear();
+      var box = document.getElementById('hjHomeScore');
+      if (box) {
+        box.querySelector('.hjs-msg').textContent = '손가락으로 써 보세요';
+        box.querySelectorAll('.hjs-meter em').forEach(function (e) { e.textContent = '—'; });
+        box.querySelectorAll('.hjs-meter .bar i').forEach(function (e) { e.style.width = '0%'; });
+      }
+    },
+    hjHomeGrade: function () {
+      var id = KP.activeChild(), c = homeChar(id);
+      if (!c || !KP.hjHomeTrace) return;
+      var res = HJW.has(c) ? KP.hjHomeTrace.grade() : HJW.maskGrade(document.getElementById('hjHomeCanvas'), c);
+      var box = document.getElementById('hjHomeScore');
+      if (box) {
+        var msg = res.score >= 85 ? '잘 썼어요!' : res.score >= 60 ? '좋아요, 조금만 더' : '다시 써 볼까요?';
+        box.querySelector('.hjs-msg').textContent = msg + ' · ' + res.score + '점';
+        var vals = [res.acc || 0, res.total ? Math.round((res.covered || 0) / res.total * 100) : 0, res.score || 0];
+        box.querySelectorAll('.hjs-meter').forEach(function (m, i) {
+          m.querySelector('em').textContent = vals[i] + '점';
+          m.querySelector('.bar i').style.width = Math.max(3, vals[i]) + '%';
+        });
+      }
+      if (res.score >= 60) {
+        S.hjWriteDone(id);
+        U.toast('쓰기 연습 완료! ' + res.score + '점');
+      }
+    },
+    hjHomeNextChar: function () {
+      var id = KP.activeChild();
+      var list = S.hjDay(id).chars || [];
+      if (!list.length) return;
+      var i = list.indexOf(homeChar(id));
+      KP.ui.hjHomeChar = list[(i + 1) % list.length];
+      S.hjWriteDone(id);
+      KP.render();
+      U.toast('다음 한자로 넘어갔어요');
+    },
+    hjHomeAnim: function () {
+      var host = document.querySelector('.hj-home-anim');
+      if (host) {
+        host.innerHTML = HJW.svgAnimated(homeChar(KP.activeChild()), { width: 70 });
+        HJW.animate(host, { slow: true });
+      }
+    },
+    hjIdiom: function (d) {
+      var id = KP.activeChild();
+      var i = Number(d.i);
+      KP.ui.hjIdiom = i;
+      var h = S.hjState(id);
+      h.idioms = h.idioms || {};
+      h.idioms[IDIOMS[i][0]] = 1;
+      S.save();
+      KP.render();
+    },
+    hjGameStart: function () {
+      stopGameTimer();
+      var id = KP.activeChild();
+      KP.ui.hjSub = 'game';
+      KP.hjGame = { left: 60, score: 0, tries: 0, q: nextGameQ(id), over: false, endsAt: Date.now() + 60000 };
+      KP.render();
+      KP.hjGameTimer = setInterval(function () {
+        var g = KP.hjGame;
+        if (!g || g.over) { stopGameTimer(); return; }
+        g.left = Math.max(0, Math.ceil((g.endsAt - Date.now()) / 1000));
+        var el = document.getElementById('hjGameTime');
+        if (el) el.textContent = g.left + '초';
+        if (g.left <= 0) {
+          g.over = true;
+          stopGameTimer();
+          finishGame();
+          KP.render();
+        }
+      }, 400);
+    },
+    hjGameStop: function () {
+      stopGameTimer();
+      if (KP.hjGame) { KP.hjGame.over = true; finishGame(); }
+      KP.render();
+    },
+    hjGamePick: function (d) {
+      var g = KP.hjGame;
+      if (!g || g.over) return;
+      var ok = Number(d.i) === g.q.answer;
+      g.tries++;
+      if (ok) g.score++;
+      g.q = nextGameQ(KP.activeChild());
+      KP.render();
+    },
     hjBack: function () {
       var day = S.hjDay(KP.activeChild());
       var list = day.chars || [];

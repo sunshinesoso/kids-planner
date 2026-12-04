@@ -39,7 +39,8 @@
   function hjDefault() {
     return {
       level: '8급', goal: '7급Ⅱ', pos: 0, startedAt: '',
-      learned: {}, days: {}, reviews: {}, exams: [], diag: null, wrong: []
+      learned: {}, days: {}, reviews: {}, exams: [], diag: null, wrong: [],
+      idioms: {}, gameBest: 0
     };
   }
 

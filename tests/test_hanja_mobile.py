@@ -19,9 +19,15 @@ def flows(page, base):
     check('폰 하단 탭에 한자', page.is_visible('.tabbar button[data-view="hanja"]'))
     shot(page, 'hjm01-home.png')
 
-    page.click('.tabbar button[data-view="hanja"]'); page.wait_for_timeout(400)
-    check('폰 한자 홈', page.is_visible('.hj-hero'))
+    page.click('.tabbar button[data-view="hanja"]'); page.wait_for_timeout(500)
+    check('폰 한자 홈', page.is_visible('.hjx'))
+    check('폰 프로필 카드', page.is_visible('.hj-prof'))
+    check('폰 바로가기 8개', page.eval_on_selector_all('.hj-sc', 'e=>e.length') == 8)
+    check('폰 부모 대시보드 없음', '부모 대시보드' not in page.inner_text('.page'))
     check('폰 홈 넘침 없음', overflow(page) <= 0, overflow(page))
+    # 패널 세로 배치 확인
+    tops = page.eval_on_selector_all('.hj-panel', 'els=>els.map(e=>Math.round(e.getBoundingClientRect().top))')
+    check('폰 3단 세로로 쌓임', tops[0] < tops[1] < tops[2], tops)
     shot(page, 'hjm02-hjhome.png')
 
     for tab, name in [('level', 'hjm03-level'), ('today', 'hjm04-today'), ('write', 'hjm05-write'),

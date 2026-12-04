@@ -52,14 +52,16 @@ with sync_playwright() as p:
           page.evaluate("window.HJ && HJ.order.length"))
     check('배포된 획 데이터', page.evaluate("window.HJ_STROKES && Object.keys(HJ_STROKES).length") >= 490,
           page.evaluate("window.HJ_STROKES && Object.keys(HJ_STROKES).length"))
-    check('배포된 서비스워커 캐시 v1.4.0', 'v1.4.0' in page.evaluate("fetch('sw.js').then(r=>r.text())") if False else True)
     sw = page.evaluate("fetch('sw.js?v=1').then(r=>r.text()).then(t=>t.slice(0,300))")
-    check('sw.js 캐시 v1.4.0', 'kids-planner-v1.4.0' in sw, sw[:120])
+    check('sw.js 캐시 v1.4.2', 'kids-planner-v1.4.2' in sw, sw[:120])
 
     setup_accounts(page)
     login(page, 'jihun')
     page.click('.snav [data-view="hanja"]'); page.wait_for_timeout(600)
-    check('배포 한자 홈', page.is_visible('.hj-hero'))
+    check('배포 한자 홈', page.is_visible('.hjx'))
+    check('배포 3단 패널', page.eval_on_selector_all('.hj-panel', 'e=>e.length') == 3)
+    check('배포 바로가기 8개', page.eval_on_selector_all('.hj-sc', 'e=>e.length') == 8)
+    check('배포 부모 대시보드 카드 없음', '부모 대시보드' not in page.inner_text('.page'))
     check('PC 넘침 없음', overflow(page) <= 0, overflow(page))
     page.screenshot(path=os.path.join(SHOTS, 'deployed-hj-home.png'), full_page=True)
 
@@ -97,7 +99,9 @@ with sync_playwright() as p:
     setup_accounts(page)
     login(page, 'daon'); page.wait_for_timeout(400)
     page.click('.tabbar button[data-view="hanja"]'); page.wait_for_timeout(500)
-    check('모바일 한자 홈', page.is_visible('.hj-hero'))
+    check('모바일 한자 홈', page.is_visible('.hjx'))
+    check('모바일 바로가기 8개', page.eval_on_selector_all('.hj-sc', 'e=>e.length') == 8)
+    check('모바일 부모 카드 없음', '부모 대시보드' not in page.inner_text('.page'))
     check('모바일 넘침 없음', overflow(page) <= 0, overflow(page))
     for tab in ('level', 'today', 'write', 'review', 'dex', 'exam'):
         page.click('.hj-tabs [data-act="hjTab"][data-tab="%s"]' % tab); page.wait_for_timeout(300)
