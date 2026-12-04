@@ -67,7 +67,10 @@ with sync_playwright() as p:
 
     for tab in ('level', 'today', 'write', 'review', 'dex', 'exam'):
         page.click('[data-act="hjTab"][data-tab="%s"]' % tab); page.wait_for_timeout(350)
-        check('배포 %s 탭' % tab, page.is_visible('.hj-tabs button.on'), tab)
+        if tab == 'exam':
+            check('배포 exam 탭', '급수 모의시험' in page.inner_text('.page'), tab)
+        else:
+            check('배포 %s 탭' % tab, page.is_visible('.hj-tabs button.on'), tab)
         check('배포 %s 넘침 없음' % tab, overflow(page) <= 0, overflow(page))
 
     page.click('[data-act="hjTab"][data-tab="today"]'); page.wait_for_timeout(300)
