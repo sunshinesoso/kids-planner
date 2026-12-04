@@ -81,7 +81,8 @@
         studyReward: { jihun: { p: 50, xp: 20 }, daon: { p: 40, xp: 15 } },
         bonus: { p: 100, game: 30 },
         vocabPerDay: { jihun: 10, daon: 3 },
-        hanjaPerDay: { jihun: 5, daon: 3 }
+        hanjaPerDay: { jihun: 5, daon: 3 },
+        worksheetPerDay: { jihun: 5, daon: 5 }
       }
     };
     return S;
@@ -161,6 +162,10 @@
       if (!s.settings.bonus) s.settings.bonus = base.settings.bonus;
       if (!s.settings.vocabPerDay) s.settings.vocabPerDay = base.settings.vocabPerDay;
       if (!s.settings.hanjaPerDay) s.settings.hanjaPerDay = base.settings.hanjaPerDay;
+      if (!s.settings.worksheetPerDay) s.settings.worksheetPerDay = base.settings.worksheetPerDay;
+      ['jihun', 'daon'].forEach(function (id) {
+        if (!s.settings.worksheetPerDay[id]) s.settings.worksheetPerDay[id] = base.settings.worksheetPerDay[id];
+      });
       /* 학기 중 시간표: 저장된 값이 있으면 그대로 두고, 없는 아이·요일만 기본 시간표로 채움 */
       if (!s.semester || typeof s.semester !== 'object') s.semester = {};
       ['jihun', 'daon'].forEach(function (id) {
@@ -263,7 +268,63 @@
     },
 
     /* ---- 미션 ---- */
-    missions: function (childId) { return this.state.missions[childId] || []; },
+    /* missions() = 아이 화면에 보이는 미션(꺼진 미션 제외), allMissions() = 부모 관리용 전체 */
+    missions: function (childId) {
+      return (this.state.missions[childId] || []).filter(function (m) { return !m.off; });
+    },
+    allMissions: function (childId) { return this.state.missions[childId] || []; },
+    addMission: function (target, data) {
+      var self = this;
+      var ids = target === 'both' ? ['jihun', 'daon'] : [target];
+      var title = String(data.title || '').trim();
+      if (!title) return { error: '미션 이름을 적어 주세요' };
+      if (title.length > 20) return { error: '미션 이름은 20자까지 가능해요' };
+      var mid = 'ms_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+      var item = {
+        id: mid, icon: data.icon || '⭐', title: title,
+        target: String(data.target || '매일 1회').trim().slice(0, 24),
+        p: Math.max(0, Math.min(1000, Math.round(Number(data.p) || 0))),
+        xp: Math.max(0, Math.min(1000, Math.round(Number(data.xp) || 0))),
+        custom: true
+      };
+      ids.forEach(function (cid) {
+        self.state.missions[cid] = self.state.missions[cid] || [];
+        self.state.missions[cid].push(JSON.parse(JSON.stringify(item)));
+      });
+      this.save();
+      return { id: mid, count: ids.length };
+    },
+    updateMission: function (childId, mid, patch) {
+      var m = (this.state.missions[childId] || []).filter(function (x) { return x.id === mid; })[0];
+      if (!m) return { error: '미션을 찾지 못했어요' };
+      if (patch.title !== undefined) {
+        var t = String(patch.title).trim();
+        if (!t) return { error: '미션 이름을 적어 주세요' };
+        if (t.length > 20) return { error: '미션 이름은 20자까지 가능해요' };
+        m.title = t;
+      }
+      if (patch.target !== undefined) m.target = String(patch.target).trim().slice(0, 24);
+      if (patch.icon !== undefined) m.icon = String(patch.icon).slice(0, 4);
+      if (patch.p !== undefined) m.p = Math.max(0, Math.min(1000, Math.round(Number(patch.p) || 0)));
+      if (patch.xp !== undefined) m.xp = Math.max(0, Math.min(1000, Math.round(Number(patch.xp) || 0)));
+      this.save();
+      return { mission: m };
+    },
+    toggleMission: function (childId, mid) {
+      var m = (this.state.missions[childId] || []).filter(function (x) { return x.id === mid; })[0];
+      if (!m) return { error: '미션을 찾지 못했어요' };
+      m.off = !m.off;
+      this.save();
+      return { off: !!m.off };
+    },
+    deleteMission: function (childId, mid) {
+      var list = this.state.missions[childId] || [];
+      var i = list.findIndex(function (x) { return x.id === mid; });
+      if (i < 0) return { error: '미션을 찾지 못했어요' };
+      list.splice(i, 1);
+      this.save();
+      return { ok: true };
+    },
     mission: function (childId, mid) {
       return this.missions(childId).filter(function (m) { return m.id === mid; })[0] || null;
     },
@@ -525,6 +586,26 @@
     hhmmNow: function () {
       var d = new Date();
       return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    },
+
+    /* ---- 하루 학습량 (부모가 바꾸면 오늘 화면에 바로 반영) ---- */
+    setDailyRate: function (childId, key, value) {
+      if (['vocabPerDay', 'hanjaPerDay', 'worksheetPerDay'].indexOf(key) < 0) return { error: '알 수 없는 설정이에요' };
+      var max = key === 'worksheetPerDay' ? 20 : key === 'vocabPerDay' ? 30 : 10;
+      var n = Math.max(1, Math.min(max, Math.round(Number(value) || 1)));
+      this.state.settings[key][childId] = n;
+      if (key === 'vocabPerDay') {
+        /* 오늘 영단어를 아직 안 끝냈으면 새 개수로 다시 구성 */
+        var day = this.today();
+        var box = this.state.daily[day] && this.state.daily[day][childId];
+        if (box && box.vocab && !box.vocab.done) delete box.vocab;
+      }
+      if (key === 'hanjaPerDay') {
+        var h = this.hjState(childId), d = this.hjDay(childId);
+        d.chars = this.hjTodayChars(childId);
+      }
+      this.save();
+      return { value: n };
     },
 
     /* ---- 영단어 / 한자 ---- */
@@ -902,6 +983,31 @@
 
     /* ---- 교재 ---- */
     books: function (childId) { return this.state.textbooks[childId] || []; },
+    addBook: function (childId, data) {
+      var title = String(data.title || '').trim();
+      if (!title) return { error: '교재 이름을 적어 주세요' };
+      if (title.length > 30) return { error: '교재 이름은 30자까지 가능해요' };
+      var total = Math.max(1, Math.min(9999, Math.round(Number(data.total) || 1)));
+      var cur = Math.max(0, Math.min(total, Math.round(Number(data.cur) || 0)));
+      this.state.textbooks[childId] = this.state.textbooks[childId] || [];
+      this.state.textbooks[childId].push({
+        id: uid('bk'), title: title,
+        subject: String(data.subject || '기타').trim().slice(0, 10),
+        unit: String(data.unit || '').trim().slice(0, 40),
+        cur: cur, total: total,
+        unitLabel: ['쪽', '강', 'Unit', '장'].indexOf(data.unitLabel) >= 0 ? data.unitLabel : '쪽',
+        updatedAt: nowIso()
+      });
+      this.save();
+      return { count: this.state.textbooks[childId].length };
+    },
+    deleteBook: function (childId, i) {
+      var list = this.state.textbooks[childId] || [];
+      if (i < 0 || i >= list.length) return { error: '교재를 찾지 못했어요' };
+      var removed = list.splice(i, 1)[0];
+      this.save();
+      return { book: removed };
+    },
 
     /* ---- 백업 ---- */
     exportJson: function () { return JSON.stringify(this.state, null, 2); },

@@ -41,6 +41,7 @@
   var NAV_PARENT = [
     ['pdash', '📊', '대시보드'],
     ['papprove', '✅', '보상 승인'],
+    ['pmission', '🎯', '미션 관리'],
     ['pschedule', '📅', '일정 관리'],
     ['plearn', '📚', '학습 관리'],
     ['phanja', '🈶', '한자 관리'],
@@ -52,7 +53,7 @@
   var TITLES = {
     home: '홈', schedule: '오늘의 일정', missions: '데일리 미션', learn: '학습 놀이터', hanja: '한자 탐험', shop: '포인트 상점',
     character: '내 캐릭터', game: '게임시간', growth: '나의 성장', books: '내 교재',
-    pdash: '대시보드', papprove: '보상 승인', pschedule: '일정 관리', plearn: '학습 관리',
+    pdash: '대시보드', papprove: '보상 승인', pmission: '미션 관리', pschedule: '일정 관리', plearn: '학습 관리',
     pbooks: '교재 관리', pshop: '상점·가격', preport: '리포트', psettings: '설정', phanja: '한자 관리'
   };
 
@@ -538,7 +539,7 @@
     else content = '<div class="empty"><div class="em">🧭</div>화면을 찾지 못했어요</div>';
 
     var mobileNav = isParent ?
-      [['pdash', '📊', '대시보드'], ['papprove', '✅', '승인'], ['pschedule', '📅', '일정'], ['phanja', '🈶', '한자'], ['pshop', '🏷️', '가격'], ['psettings', '⚙️', '설정']] :
+      [['pdash', '📊', '대시보드'], ['papprove', '✅', '승인'], ['pmission', '🎯', '미션'], ['pschedule', '📅', '일정'], ['plearn', '📚', '학습'], ['phanja', '🈶', '한자'], ['psettings', '⚙️', '설정']] :
       [['home', '🏠', '홈'], ['schedule', '📅', '일정'], ['missions', '📋', '미션'], ['learn', '📚', '학습'], ['hanja', '🈶', '한자'], ['shop', '🛒', '상점']];
 
     return '<div class="app">' +
@@ -638,6 +639,60 @@
       KP.render();
     },
     goHj: function (d) { KP.goHj(d && d.tab ? d.tab : 'home'); },
+    missionAdd: function () { openMissionForm(null); },
+    missionEdit: function (d) { openMissionForm(d.id); },
+    missionSave: function (d) {
+      var el = function (id) { return document.getElementById(id) || {}; };
+      var target = el('msTarget').value || (KP.ui.pchild || 'jihun');
+      var data = {
+        title: el('msTitle').value || '',
+        target: el('msGoal').value || '매일 1회',
+        icon: el('msIcon').value || '⭐',
+        p: el('msP').value,
+        xp: el('msXP').value
+      };
+      var res = d.id ? S.updateMission(KP.ui.pchild || 'jihun', d.id, data) : S.addMission(target, data);
+      if (res.error) { U.toast(res.error); return; }
+      U.closeModal();
+      U.toast(d.id ? '미션을 저장했어요' : '데일리 미션을 추가했어요');
+      KP.render();
+    },
+    missionToggle: function (d) {
+      var res = S.toggleMission(KP.ui.pchild || 'jihun', d.id);
+      if (res.error) { U.toast(res.error); return; }
+      U.toast(res.off ? '아이 화면에서 잠시 껐어요' : '다시 아이 화면에 보여요');
+      KP.render();
+    },
+    missionDelete: function (d) {
+      var m = (S.allMissions(KP.ui.pchild || 'jihun') || []).filter(function (x) { return x.id === d.id; })[0];
+      U.confirm({ title: '미션 삭제', body: '<b>' + esc(m ? m.title : '이 미션') + '</b>을(를) 지울까요?<br>오늘 기록된 완료 상태도 함께 사라져요.', ok: '삭제', danger: true }).then(function (ok) {
+        if (!ok) return;
+        var cid = KP.ui.pchild || 'jihun';
+        S.deleteMission(cid, d.id);
+        try { S.setMissionState(cid, d.id, null); S.save(); } catch (e) {}
+        U.toast('미션을 삭제했어요');
+        KP.render();
+      });
+    },
+    bookAdd: function () { openBookForm(); },
+    bookSave: function () {
+      var el = function (id) { return document.getElementById(id) || {}; };
+      var res = S.addBook(KP.ui.pchild || 'jihun', {
+        title: el('bkTitle').value || '', subject: el('bkSubject').value || '기타',
+        unit: el('bkUnit').value || '', cur: el('bkCur').value, total: el('bkTotal').value,
+        unitLabel: el('bkLabel').value || '쪽'
+      });
+      if (res.error) { U.toast(res.error); return; }
+      U.closeModal(); U.toast('교재를 추가했어요 · 아이 화면 내 교재에 바로 보여요'); KP.render();
+    },
+    bookDelete: function (d) {
+      U.confirm({ title: '교재 삭제', body: '<b>' + esc(d.title || '이 교재') + '</b>를 목록에서 지울까요?<br>포인트·학습 기록은 그대로 남아요.', ok: '삭제', danger: true }).then(function (ok) {
+        if (!ok) return;
+        var res = S.deleteBook(KP.ui.pchild || 'jihun', Number(d.i));
+        if (res.error) { U.toast(res.error); return; }
+        U.toast('교재를 삭제했어요'); KP.render();
+      });
+    },
     askMission: function (d) {
       var id = KP.activeChild();
       var req = S.requestMission(id, d.id);
@@ -911,6 +966,60 @@
     }
   };
 
+  var MISSION_ICONS = ['⭐', '📖', '🔤', '🈶', '✏️', '🧹', '🎹', '🏃', '🎨', '🧮', '🗣️', '🛏️', '🥕', '🎯', '🧺', '🐶', '🎵', '🧩'];
+
+  function openMissionForm(editId) {
+    var id = KP.ui.pchild || 'jihun';
+    var m = editId ? (S.allMissions(id).filter(function (x) { return x.id === editId; })[0] || null) : null;
+    var icons = MISSION_ICONS.map(function (ic) {
+      return '<option value="' + ic + '"' + (m && m.icon === ic ? ' selected' : '') + '>' + ic + '</option>';
+    }).join('');
+    var who = m ? '' : '<div class="field"><label>누구에게 추가할까요?</label><select class="select" id="msTarget">' +
+      '<option value="' + id + '">' + esc(S.meta(id).label + ' ' + S.meta(id).name) + '만</option>' +
+      '<option value="both">' + esc(S.meta('jihun').name + '·' + S.meta('daon').name) + ' 둘 다</option></select></div>';
+    U.modal({
+      title: m ? '🎯 데일리 미션 수정' : '🎯 데일리 미션 추가',
+      body: who +
+        '<div class="field"><label>미션 이름</label><input class="input" id="msTitle" maxlength="20" value="' + esc(m ? m.title : '') + '" placeholder="예: 수학 문제집 2장 풀기" autocomplete="off"></div>' +
+        '<div class="field"><label>목표 (아이 화면에 보이는 설명)</label><input class="input" id="msGoal" maxlength="24" value="' + esc(m ? m.target : '매일 1회') + '" placeholder="예: 매일 1장" autocomplete="off"></div>' +
+        '<div class="grid" style="grid-template-columns:1fr 1fr 1fr;gap:8px">' +
+          '<div class="field"><label>아이콘</label><select class="select" id="msIcon">' + icons + '</select></div>' +
+          '<div class="field"><label>보상 P</label><input class="input" id="msP" type="number" min="0" step="5" value="' + (m ? m.p : 30) + '"></div>' +
+          '<div class="field"><label>보상 XP</label><input class="input" id="msXP" type="number" min="0" step="5" value="' + (m ? m.xp : 10) + '"></div>' +
+        '</div>' +
+        '<div class="hint">아이가 [완료 요청]을 보내면 보상 승인 목록에 뜨고, 승인하면 P·XP가 지급돼요. 추가하면 아이 화면 데일리 미션에 바로 보여요.</div>',
+      footer: '<button class="btn ghost" data-act="closeModal">취소</button><button class="btn" data-act="missionSave" data-id="' + (m ? m.id : '') + '">' + (m ? '저장' : '추가') + '</button>',
+      onMount: function () {
+        var el = document.getElementById('msTitle');
+        if (el) { el.focus(); el.select(); }
+      }
+    });
+  }
+
+  function openBookForm() {
+    var id = KP.ui.pchild || 'jihun';
+    var subjects = ['수학', '국어', '영어', '과학', '사회', '한자', '기타'];
+    U.modal({
+      title: '📗 교재 추가 — ' + S.meta(id).label + ' ' + S.meta(id).name,
+      body: '<div class="field"><label>교재 이름</label><input class="input" id="bkTitle" maxlength="30" placeholder="예: 빨간펜 수학 6-1" autocomplete="off"></div>' +
+        '<div class="grid" style="grid-template-columns:1fr 1fr;gap:8px">' +
+          '<div class="field"><label>과목</label><select class="select" id="bkSubject">' + subjects.map(function (s) { return '<option>' + s + '</option>'; }).join('') + '</select></div>' +
+          '<div class="field"><label>단위</label><select class="select" id="bkLabel"><option>쪽</option><option>강</option><option>Unit</option><option>장</option></select></div>' +
+        '</div>' +
+        '<div class="grid" style="grid-template-columns:1fr 1fr;gap:8px">' +
+          '<div class="field"><label>지금까지 한 양</label><input class="input" id="bkCur" type="number" min="0" value="0"></div>' +
+          '<div class="field"><label>전체 양</label><input class="input" id="bkTotal" type="number" min="1" value="100"></div>' +
+        '</div>' +
+        '<div class="field"><label>지금 단원 (선택)</label><input class="input" id="bkUnit" maxlength="40" placeholder="예: 3단원 분수의 나눗셈" autocomplete="off"></div>' +
+        '<div class="hint">추가하면 아이 화면 [내 교재]에 바로 나오고, 진도는 언제든 고칠 수 있어요.</div>',
+      footer: '<button class="btn ghost" data-act="closeModal">취소</button><button class="btn" data-act="bookSave">추가</button>',
+      onMount: function () {
+        var el = document.getElementById('bkTitle');
+        if (el) el.focus();
+      }
+    });
+  }
+
   function openReject(reqId) {
     U.modal({
       title: '요청 거절',
@@ -998,8 +1107,17 @@
     }
     if (act === 'setNum') {
       var cid = KP.ui.pchild;
-      S.state.settings[d.key][cid] = Math.max(1, Number(el.value) || 1);
-      S.save(); KP.render();
+      var r = S.setDailyRate(cid, d.key, el.value);
+      if (r.error) U.toast(r.error);
+      KP.render();
+    }
+    if (act === 'missionField') {
+      var mcid = KP.ui.pchild || 'jihun';
+      var patch = {};
+      patch[d.field] = (d.field === 'p' || d.field === 'xp') ? Number(el.value) : el.value;
+      var mr = S.updateMission(mcid, d.id, patch);
+      if (mr.error) { U.toast(mr.error); return; }
+      KP.render();
     }
     if (act === 'studyReward') {
       var cid2 = KP.ui.pchild;

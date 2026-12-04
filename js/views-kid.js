@@ -283,7 +283,7 @@
           '<div class="uc-h"><span class="ic">' + esc(subject.icon) + '</span><b>' + esc(u.name) + '</b><span class="tag-soft">' + esc(u.level || '기본') + '</span></div>' +
           '<div class="uc-m"><span>문제 ' + u.questions.length + '개</span>' + (wrong ? '<span style="color:#b23c1a">오답 ' + wrong + '</span>' : '') +
             (last ? '<span>· 지난번 ' + last.correct + '/' + last.total + '</span>' : '<span>· 아직 안 풀었어요</span>') + '</div>' +
-          '<div class="uc-f"><button class="btn sm" data-act="startQuiz" data-mode="worksheet" data-subject="' + sid + '" data-unit="' + esc(u.id) + '">5문제 풀기</button></div>' +
+          '<div class="uc-f"><button class="btn sm" data-act="startQuiz" data-mode="worksheet" data-subject="' + sid + '" data-unit="' + esc(u.id) + '">' + Math.min(S.state.settings.worksheetPerDay[id] || 5, u.questions.length) + '문제 풀기</button></div>' +
           '</div>';
       }).join('') + '</div>' +
       '<div class="hint" style="margin-top:12px">세트를 끝내면 +' + S.state.settings.studyReward[id].p + 'P · +' + S.state.settings.studyReward[id].xp + 'XP 승인 요청이 부모님께 가요.</div>';
@@ -418,7 +418,7 @@
     if (mode === 'worksheet') {
       var unit = S.findUnit(id, opts.subject, opts.unit);
       if (!unit) return;
-      var pool = shuffle(unit.questions).slice(0, Math.min(5, unit.questions.length));
+      var pool = shuffle(unit.questions).slice(0, Math.min(S.state.settings.worksheetPerDay[id] || 5, unit.questions.length));
       var subj = (D.BANK[id][opts.subject] || {});
       quiz.subject = opts.subject; quiz.unit = opts.unit;
       quiz.title = unit.name; quiz.subtitle = subj.name + ' · ' + (unit.level || '기본');

@@ -200,9 +200,10 @@
         '<div class="card pad-lg"><div class="card-h" style="padding:0 0 6px"><h3>하루 학습량 · 보상</h3></div>' +
           '<div class="set-row"><label>영단어 하루 개수</label><span class="tinput" style="width:110px"><input type="number" min="1" max="20" value="' + S.state.settings.vocabPerDay[id] + '" data-change="setNum" data-key="vocabPerDay"><em>개</em></span></div>' +
           '<div class="set-row"><label>한자 하루 개수</label><span class="tinput" style="width:110px"><input type="number" min="1" max="10" value="' + S.state.settings.hanjaPerDay[id] + '" data-change="setNum" data-key="hanjaPerDay"><em>자</em></span></div>' +
+          '<div class="set-row"><label>학습지 한 세트 문제 수</label><span class="tinput" style="width:110px"><input type="number" min="1" max="20" value="' + S.state.settings.worksheetPerDay[id] + '" data-change="setNum" data-key="worksheetPerDay"><em>문제</em></span></div>' +
           '<div class="set-row"><label>학습지 1세트 포인트</label><span class="tinput" style="width:110px"><input type="number" min="0" step="10" value="' + reward.p + '" data-change="studyReward" data-key="p"><em>P</em></span></div>' +
           '<div class="set-row"><label>학습지 1세트 경험치</label><span class="tinput" style="width:110px"><input type="number" min="0" step="5" value="' + reward.xp + '" data-change="studyReward" data-key="xp"><em>XP</em></span></div>' +
-          '<div class="hint" style="margin-top:8px">변경하면 다음 학습지부터 적용돼요.</div>' +
+          '<div class="hint" style="margin-top:8px">바꾸면 아이 화면에 바로 적용돼요. 미션은 <button class="linkish" data-act="pgo" data-view="pmission">미션 관리</button>에서 추가·수정해요.</div>' +
         '</div>' +
         '<div class="card pad-lg"><div class="card-h" style="padding:0 0 6px"><h3>AI 새 문제 만들기</h3><span class="sp"></span>' +
           (gemOn ? '<span class="chip" style="background:#e8f8ee;border-color:#c6ecd6;color:#1a8f4c">연결됨</span>' : '<span class="chip" style="background:#f4f4f6;border-color:#e3e3e8;color:#8b8b96">미설정</span>') +
@@ -298,6 +299,63 @@
       .catch(function () { if (status) status.textContent = '인터넷 연결 또는 API 키를 확인해 주세요.'; });
   };
 
+  /* ---------------- 데일리 미션 관리 ---------------- */
+  KP.views.pmission = function () {
+    var id = KP.ui.pchild || 'jihun';
+    var m = S.meta(id);
+    var list = S.allMissions(id);
+    var live = S.missions(id);
+    var maxP = live.reduce(function (a, x) { return a + (Number(x.p) || 0); }, 0);
+    var maxXp = live.reduce(function (a, x) { return a + (Number(x.xp) || 0); }, 0);
+    var done = S.doneCount(id), total = live.length;
+
+    var rows = list.map(function (x) {
+      return '<div class="ms-row' + (x.off ? ' off' : '') + '">' +
+        '<div class="ms-ic">' + esc(x.icon || '⭐') + '</div>' +
+        '<div class="ms-main">' +
+          '<input class="input sm ms-title" value="' + esc(x.title) + '" maxlength="20" data-change="missionField" data-id="' + esc(x.id) + '" data-field="title" aria-label="미션 이름">' +
+          '<input class="input sm ms-goal" value="' + esc(x.target || '') + '" maxlength="24" data-change="missionField" data-id="' + esc(x.id) + '" data-field="target" aria-label="목표 설명">' +
+        '</div>' +
+        '<div class="ms-num"><input type="number" min="0" step="5" value="' + (Number(x.p) || 0) + '" data-change="missionField" data-id="' + esc(x.id) + '" data-field="p" aria-label="보상 P"><em>P</em></div>' +
+        '<div class="ms-num"><input type="number" min="0" step="5" value="' + (Number(x.xp) || 0) + '" data-change="missionField" data-id="' + esc(x.id) + '" data-field="xp" aria-label="보상 XP"><em>XP</em></div>' +
+        '<div class="ms-act">' +
+          '<button class="btn xs ghost" data-act="missionToggle" data-id="' + esc(x.id) + '">' + (x.off ? '보이기' : '숨기기') + '</button>' +
+          '<button class="btn xs ghost" data-act="missionEdit" data-id="' + esc(x.id) + '">수정</button>' +
+          '<button class="linkish ms-del" data-act="missionDelete" data-id="' + esc(x.id) + '">삭제</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    return '<div class="page-head"><div class="ph-t"><div class="eyebrow">데일리 미션</div><div class="h1">미션 · 하루 학습량 정하기</div>' +
+      '<div class="sub">아이별로 미션을 추가·수정·삭제하고, 하루 진행 양을 숫자로 정해요. 바꾸면 아이 화면에 바로 반영돼요.</div></div>' +
+      '<div class="ph-a"><button class="btn" data-act="missionAdd">＋ 미션 추가</button></div></div>' +
+      '<div class="seg" style="margin-bottom:12px">' + ['jihun', 'daon'].map(function (cid) {
+        return '<button class="' + (cid === id ? 'on' : '') + '" data-act="pchild" data-id="' + cid + '">' + S.meta(cid).label + ' ' + S.meta(cid).name + '</button>';
+      }).join('') + '</div>' +
+      '<div class="grid cols-4">' +
+        '<div class="stat"><b>' + done + ' / ' + total + '</b><span>오늘 완료한 미션</span></div>' +
+        '<div class="stat gold"><b>' + won(maxP) + ' P</b><span>하루 최대 포인트</span></div>' +
+        '<div class="stat mint"><b>' + maxXp + ' XP</b><span>하루 최대 경험치</span></div>' +
+        '<div class="stat pink"><b>' + list.filter(function (x) { return x.off; }).length + '개</b><span>잠시 꿔둔 미션</span></div>' +
+      '</div>' +
+      '<div class="split" style="margin-top:16px">' +
+        '<div class="card pad-lg">' +
+          '<div class="card-h" style="padding:0 0 8px"><h3>' + esc(m.label + ' ' + m.name) + ' 데일리 미션</h3><span class="sp"></span><span class="hint">이름·목표·보상을 고쳐요</span></div>' +
+          (rows || '<div class="empty"><div class="em">🎯</div>미션이 없어요. 미션 추가를 눌러 주세요.</div>') +
+          '<button class="btn ghost wide" style="margin-top:10px" data-act="missionAdd">＋ 미션 추가</button>' +
+          '<div class="hint" style="margin-top:8px">숨긴 미션은 아이 화면에서만 빠지고 기록은 남아요. 삭제하면 오늘 완료 상태도 지워져요.</div>' +
+        '</div>' +
+        '<div class="card pad-lg">' +
+          '<div class="card-h" style="padding:0 0 8px"><h3>하루 학습 진행량</h3><span class="sp"></span><span class="hint">숫자로 직접 수정</span></div>' +
+          '<div class="set-row"><label>영단어 하루 개수</label><span class="tinput" style="width:110px"><input type="number" min="1" max="30" value="' + S.state.settings.vocabPerDay[id] + '" data-change="setNum" data-key="vocabPerDay"><em>개</em></span></div>' +
+          '<div class="set-row"><label>한자 하루 개수</label><span class="tinput" style="width:110px"><input type="number" min="1" max="10" value="' + S.state.settings.hanjaPerDay[id] + '" data-change="setNum" data-key="hanjaPerDay"><em>자</em></span></div>' +
+          '<div class="set-row"><label>학습지 한 세트 문제 수</label><span class="tinput" style="width:110px"><input type="number" min="1" max="20" value="' + S.state.settings.worksheetPerDay[id] + '" data-change="setNum" data-key="worksheetPerDay"><em>문제</em></span></div>' +
+          '<div class="notice" style="margin-top:10px"><div>✅ 영단어 · 한자 · 학습지는 바꾸면 <b>오늘 화면에도 바로</b> 적용돼요</div><div>한자는 한자 탐험 오늘의 한자, 학습지는 학습 놀이터 문제 수에 쓰여요</div></div>' +
+          '<div class="hint" style="margin-top:8px">지금 오늘의 영단어 ' + S.vocabToday(id).words.length + '개 · 오늘의 한자 ' + S.hjDay(id).chars.length + '자 · 학습지 ' + (S.state.settings.worksheetPerDay[id] || 5) + '문제</div>' +
+        '</div>' +
+      '</div>';
+  };
+
   /* ---------------- 한자 관리 ---------------- */
   KP.views.phanja = function () {
     var id = KP.ui.pchild || 'jihun';
@@ -364,11 +422,12 @@
     var books = S.books(id);
     return '' +
       '<div class="page-head"><div class="ph-t"><div class="eyebrow">교재 관리</div><div class="h1">교재 진도 입력</div>' +
-      '<div class="sub">빨간펜·도요새 진도를 업데이트하면 아이 화면에 진행률로 보여요.</div></div></div>' +
+      '<div class="sub">교재를 직접 추가·삭제하고 진도를 업데이트하면 아이 화면 내 교재에 바로 보여요.</div></div>' +
+      '<div class="ph-a"><button class="btn" data-act="bookAdd">＋ 교재 추가</button></div></div>' +
       '<div class="seg" style="margin-bottom:12px">' + ['jihun', 'daon'].map(function (cid) {
         return '<button class="' + (cid === id ? 'on' : '') + '" data-act="pchild" data-id="' + cid + '">' + S.meta(cid).label + ' ' + S.meta(cid).name + '</button>';
       }).join('') + '</div>' +
-      '<div style="display:flex;flex-direction:column;gap:10px">' + books.map(function (b, i) {
+      (books.length ? '<div style="display:flex;flex-direction:column;gap:10px">' + books.map(function (b, i) {
         return '<div class="card pad"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">' +
           '<div style="flex:1;min-width:170px"><b style="font-size:13.5px">' + esc(b.title) + '</b><div class="hint" style="margin-top:2px">' + esc(b.subject) + '</div></div>' +
           '<label class="hint">단원</label><input class="input sm" style="flex:1.4;min-width:180px" value="' + esc(b.unit) + '" data-change="bookField" data-i="' + i + '" data-field="unit">' +
@@ -376,9 +435,11 @@
           '<span class="hint">/</span>' +
           '<span class="tinput" style="width:100px"><input type="number" min="1" value="' + b.total + '" data-change="bookField" data-i="' + i + '" data-field="total"><em>' + b.unitLabel + '</em></span>' +
           '<span class="pchip">' + pct(b.cur, b.total) + '%</span>' +
+          '<button class="linkish" data-act="bookDelete" data-i="' + i + '" data-title="' + esc(b.title) + '">삭제</button>' +
         '</div><div class="bar" style="margin-top:9px"><i style="width:' + pct(b.cur, b.total) + '%"></i></div></div>';
-      }).join('') + '</div>' +
-      '<div class="hint" style="margin-top:10px">숫자를 바꾸면 바로 저장돼요. 오늘 학습한 쪽수만큼 올려 주세요.</div>';
+      }).join('') + '</div>' : '<div class="card pad-lg"><div class="empty"><div class="em">📗</div>등록된 교재가 없어요.<br>교재 추가를 눌러 빨간펜·도요새 같은 교재를 넣어 주세요.</div>' +
+        '<div style="display:flex;justify-content:center"><button class="btn" data-act="bookAdd">＋ 교재 추가</button></div></div>') +
+      '<div class="hint" style="margin-top:10px">숫자를 바꾸면 바로 저장돼요. 오늘 학습한 쪽수만큼 올려 주세요. 교재를 삭제해도 포인트·학습 기록은 그대로예요.</div>';
   };
 
   /* ---------------- 상점·가격 ---------------- */

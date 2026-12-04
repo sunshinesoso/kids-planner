@@ -20,6 +20,14 @@
 
   /* ---------------- 작은 도우미 ---------------- */
   function hoon(c) { return HJ.hoon(c); }
+  /* 받침에 따라 조사 고르기 (을/를, 이/가) */
+  function josa(txt, pair) {
+    var w = String(txt).trim();
+    if (!w) return pair.split('/')[1];
+    var code = w.charCodeAt(w.length - 1);
+    var jong = code >= 0xAC00 && code <= 0xD7A3 ? (code - 0xAC00) % 28 : 0;
+    return pair.split('/')[jong ? 0 : 1];
+  }
   function childName(id) { return S.meta(id).name; }
   function shuffle(a) {
     a = a.slice();
@@ -133,6 +141,14 @@
               '<span class="hint">' + left + '자 남음</span></div>' +
           '</div>' +
           '<div class="card pad" style="margin-top:10px">' +
+            '<div class="between"><b style="font-size:13.5px">이번 주 계획</b><span class="hint">하루 ' + S.hjRate(id) + '자</span></div>' +
+            '<div class="hj-weekplan"><div><b>' + weekLearned(id) + '자</b><span>이번 주에 배움</span></div>' +
+              '<div><b>' + (S.hjRate(id) * 7) + '자</b><span>이번 주 목표</span></div>' +
+              '<div><b>' + left + '자</b><span>' + esc(h.level) + ' 남음</span></div></div>' +
+            pctBar(weekLearned(id), S.hjRate(id) * 7, 'green') +
+            '<div class="hint" style="margin-top:5px">매일 ' + S.hjRate(id) + '자 · 부모 설정에서 바꿀 수 있어요</div>' +
+          '</div>' +
+          '<div class="card pad" style="margin-top:10px">' +
             '<div class="between"><b style="font-size:13.5px">이어서 배울 한자</b><span class="hint">하루 ' + S.hjRate(id) + '자</span></div>' +
             '<div class="hj-mini-grid" style="margin-top:8px">' + next.map(function (x) { return tile(x, { new: true, flat: true }); }).join('') + '</div>' +
             '<button class="btn gold sm wide" style="margin-top:8px" data-act="hjStartLearn">오늘의 한자 익히기 →</button>' +
@@ -148,6 +164,16 @@
       weekStrip(id);
   }
   function hu(k) { return k; }
+
+  /* 이번 주(월~일)에 도감에 넣은 한자 수 */
+  function weekLearned(id) {
+    var h = S.hjState(id);
+    var d = new Date();
+    var dow = (d.getDay() + 6) % 7; /* 월=0 */
+    var mon = new Date(d.getTime() - dow * 86400000);
+    var from = mon.getFullYear() + '-' + ('0' + (mon.getMonth() + 1)).slice(-2) + '-' + ('0' + mon.getDate()).slice(-2);
+    return Object.keys(h.learned).filter(function (c) { return (h.learned[c].at || '') >= from; }).length;
+  }
 
   function weekStrip(id) {
     var names = ['일', '월', '화', '수', '목', '금', '토'];
@@ -617,7 +643,7 @@
   }
   function qWrite(c) {
     var d = HJ.chars[c];
-    return { type: 'write', c: c, q: '‘' + d.h + ' ' + d.e + '’를 손가락으로 써 보세요', answer: c, explain: c + ' = ' + d.h + ' ' + d.e + ' — ' + (d.w.slice(0, 2).join(', ') || '') };
+    return { type: 'write', c: c, q: '‘' + d.h + ' ' + d.e + '’' + josa(d.e, '을/를') + ' 손가락으로 써 보세요', answer: c, explain: c + ' = ' + d.h + ' ' + d.e + ' — ' + (d.w.slice(0, 2).join(', ') || '') };
   }
 
   function buildQuestions(mode, opts) {
@@ -774,7 +800,7 @@
         if (i === cur.answer) cls = 'ok';
         else if (i === q.picked) cls = 'bad';
       }
-      return '<button class="opt ' + cls + (cur.hz ? ' hz' : '') + '" data-act="hjPick" data-i="' + i + '"' + (q.answered ? ' disabled' : '') + '>' +
+      return '<button class="opt ' + cls + (cur.hz || cur.type === 'blank' ? ' hz' : '') + '" data-act="hjPick" data-i="' + i + '"' + (q.answered ? ' disabled' : '') + '>' +
         '<span class="num">' + (i + 1) + '</span><span>' + esc(o) + '</span>' +
         (q.answered && i === cur.answer ? '<span class="tick">✓</span>' : q.answered && i === q.picked ? '<span class="tick">✕</span>' : '') + '</button>';
     }).join('') : '';
@@ -782,8 +808,8 @@
     var writeBox = '';
     if (cur.type === 'write') {
       writeBox = '<div class="hj-writewrap sm">' +
-        '<div class="hj-guide"><span class="hz">' + esc(cur.answer) + '</span></div>' +
         '<canvas id="hjExamCanvas" class="hj-canvas"></canvas><div class="hj-gridlines"><i></i><i></i></div></div>' +
+        '<div class="hj-hintline">' + esc(cur.q) + ' · 연한 안내선 없이 직접 써 보세요</div>' +
         '<div class="hj-writebar">' +
           '<button class="btn ghost sm" data-act="hjExamClear">지우기</button>' +
           '<button class="btn sm" data-act="hjExamGrade">채점하기</button>' +
@@ -910,7 +936,7 @@
       else { KP.ui.hjChar = null; }
       KP.render();
     },
-    hjChar: function (d) { KP.ui.hjChar = d.c; KP.ui.hjStep = 0; KP.ui.hjSlow = false; KP.render(); },
+    hjChar: function (d) { KP.hjq = null; KP.ui.hjChar = d.c; KP.ui.hjStep = 0; KP.ui.hjSlow = false; KP.render(); },
     hjStep: function (d) { KP.ui.hjStep = Number(d.step) || 0; KP.render(); },
     hjSlow: function () { KP.ui.hjSlow = !KP.ui.hjSlow; KP.render(); },
     hjReplay: function () {
