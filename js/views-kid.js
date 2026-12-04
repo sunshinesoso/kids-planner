@@ -53,16 +53,6 @@
       '</div>';
   }
 
-  function missionSummary(id) {
-    var total = S.missions(id).length, done = S.doneCount(id);
-    var pending = S.pending(id).filter(function (r) { return r.type === 'mission'; }).length;
-    return '<div class="mrow sum">' +
-      '<div class="mi-ic">🎯</div>' +
-      '<div class="mi-t"><b>오늘 미션 ' + done + ' / ' + total + '</b><span>승인 대기 ' + pending + '건 · 모두 끝내면 보너스!</span></div>' +
-      '<div class="bar gold" style="width:110px"><i style="width:' + pct(done, total) + '%"></i></div>' +
-      '</div>';
-  }
-
   function bonusCard(id) {
     var total = S.missions(id).length, done = S.doneCount(id);
     var given = S.bonusGiven(id);
@@ -90,35 +80,27 @@
   }
 
   /* ---------------- 홈 ---------------- */
-  /* 홈 메뉴 카드 9개 — 아이가 쓰는 화면 전부. 카드를 누르면 그 화면으로 바로 가요 */
+  /* 홈 메뉴 카드 8개 — 아이가 쓰는 화면 전부. 카드를 누르면 그 화면으로 바로 가요 */
+  /* 오늘의 일정·데일리 미션은 아래 패널과 겹쳐서 카드에서 뺐어요 */
   function kidMenuCards(id) {
     var c = S.child(id), m = S.meta(id);
-    var missions = S.missions(id), done = S.doneCount(id), left = Math.max(0, missions.length - done);
     var attemptsToday = S.state.attempts.filter(function (a) { return a.childId === id && a.day === S.today(); }).length;
     var hjc = S.hjCounts(id), due = S.hjDueList(id).length;
+    var vpd = S.state.settings.vocabPerDay[id] || (id === 'jihun' ? 10 : 3);
+    var vpool = (D.VOCAB[id] || []).length;
     var gl = S.gameLeft(id), used = S.gameToday(id);
     var books = S.books(id);
     var avg = books.length ? Math.round(books.reduce(function (a, b) { return a + pct(b.cur, b.total); }, 0) / books.length) : 0;
     var wk = S.weekStats(id), streak = S.streak(id);
-    var dow = U.todayDow();
-    var blocks = (KP.schedDay(id, dow) || []).filter(function (b) { return b.time; });
-    var nowMin = new Date().getHours() * 60 + new Date().getMinutes();
-    var next = blocks.filter(function (b) {
-      var p = (b.time || '').split(':');
-      return p.length === 2 && (Number(p[0]) * 60 + Number(p[1])) >= nowMin - 30;
-    })[0] || blocks[0];
     var equipped = Object.keys(c.equipped).filter(function (k) { return c.equipped[k]; }).length;
 
     var cards = [
-      { view: 'schedule', ic: '📅', t: '오늘의 일정', cls: 'mint',
-        sub: blocks.length ? '오늘 ' + blocks.length + '개 일정' : '오늘은 일정이 없어요',
-        val: next ? U.blockTime(next) + ' ' + next.title : '푹 쉬는 날!' },
-      { view: 'missions', ic: '📋', t: '데일리 미션', cls: 'gold',
-        sub: done + ' / ' + missions.length + ' 완료',
-        val: !missions.length ? '미션이 아직 없어요' : left ? left + '개 남았어요' : '모두 끝냈어요 🎉' },
-      { view: 'learn', ic: '📚', t: '오늘의 학습', cls: 'sky',
-        sub: '학습지 · 영단어 · 오답노트',
+      { view: 'learn', act: 'goLearn', tab: 'sheet', ic: '📚', t: '오늘의 학습', cls: 'sky',
+        sub: '학습지 · 오답노트',
         val: attemptsToday ? attemptsToday + '세트 풀었어요' : '한 세트 시작해 볼까요?' },
+      { view: 'learn', act: 'goLearn', tab: 'vocab', ic: '🔤', t: '영어 탐험 월드', cls: 'mint',
+        sub: '오늘의 영단어 ' + vpd + '개',
+        val: '도감 ' + vpool + '단어에 도전' },
       { view: 'hanja', ic: '🈶', t: '한자 탐험 월드', cls: 'lilac', goHj: true,
         sub: '도감 ' + hjc.total + ' / ' + hjc.all + '자',
         val: due ? '오늘 복습 ' + due + '자' : '오늘의 한자 ' + S.hjDay(id).chars.length + '자' },
@@ -135,7 +117,9 @@
     ];
 
     return '<div class="kmenu">' + cards.map(function (x) {
-      var act = x.goHj ? ' data-act="goHj" data-tab="home" data-view="hanja"' : ' data-act="go" data-view="' + x.view + '"';
+      var act = x.goHj ? ' data-act="goHj" data-tab="home" data-view="hanja"'
+        : x.act ? ' data-act="' + x.act + '" data-tab="' + x.tab + '" data-view="' + x.view + '"'
+        : ' data-act="go" data-view="' + x.view + '"';
       return '<button class="kcard kc-' + x.cls + '"' + act + '>' +
         '<span class="kh"><span class="ki">' + x.ic + '</span><b>' + esc(x.t) + '</b></span>' +
         '<span class="kb">' +
@@ -144,6 +128,31 @@
         '</span>' +
         '</button>';
     }).join('') + '</div>';
+  }
+
+  /* 오늘 하루 일정 — 지난 시간은 연하게, 지금 하는 일정은 표시 */
+  function daySchedule(id, blocks, semToday, nowMin) {
+    return blocks.map(function (b) {
+      var stt = b.missionId ? S.missionState(id, b.missionId) : null;
+      var doneB = stt && stt.state === 'done';
+      var waitB = stt && stt.state === 'pending';
+      var p = (b.time || '').split(':'), e = (b.end || '').split(':');
+      var sMin = p.length === 2 ? Number(p[0]) * 60 + Number(p[1]) : null;
+      var eMin = e.length === 2 ? Number(e[0]) * 60 + Number(e[1]) : null;
+      var isNow = sMin !== null && (eMin !== null ? (nowMin >= sMin && nowMin < eMin) : (nowMin >= sMin && nowMin < sMin + 45));
+      var isPast = !isNow && (sMin !== null) && (eMin !== null ? nowMin >= eMin : nowMin >= sMin + 45);
+      var klabel = U.kindLabel(b.kind || 'school');
+      if (klabel && String(b.title).replace(/\s/g, '').indexOf(klabel) === 0) klabel = '';
+      return '<div class="sched-row' + (isPast ? ' past' : '') + (isNow ? ' now' : '') + (doneB ? ' done' : '') + '">' +
+        '<span class="sr-t mono">' + esc(U.blockTime(b) || b.time || '') + '</span>' +
+        '<span class="sr-d"></span>' +
+        '<span class="sr-n">' + esc(b.title) +
+          (klabel ? ' <span class="ktag ' + esc(b.kind || 'school') + '">' + esc(klabel) + '</span>' : '') + '</span>' +
+        '<span class="sr-a">' + (doneB ? '<span class="status-tag done">완료</span>' :
+          isNow ? '<span class="status-tag now">지금</span>' :
+          waitB ? '<span class="status-tag wait">승인 대기</span>' : '') + '</span>' +
+        '</div>';
+    }).join('');
   }
 
   KP.views.kidHome = function () {
@@ -156,11 +165,6 @@
     var semToday = KP.schedMode() === 'semester';
     var routine = KP.schedDay(id, dow).filter(function (b) { return b.time; });
     var nowMin = new Date().getHours() * 60 + new Date().getMinutes();
-    var nextBlocks = routine.filter(function (b) {
-      var p = (b.time || '').split(':');
-      return p.length === 2 && (Number(p[0]) * 60 + Number(p[1])) >= nowMin - 30;
-    }).slice(0, 4);
-    if (!nextBlocks.length) nextBlocks = routine.slice(0, 3);
 
     var rows = missions.slice(0, 5).map(function (mm) { return missionRow(id, mm); }).join('');
     var notif = notifBanner(id);
@@ -182,7 +186,6 @@
           '<h2>' + (left > 0 ? '오늘 미션 ' + left + '개가 남았어요' : '오늘 미션을 모두 끝냈어요! 🎉') + '</h2>' +
           '<p>' + (left > 0 ? '하나씩 클리어하고 포인트를 모아 봐요.' : '보너스까지 챙겼다면 최고예요. 내일도 화이팅!') + '</p>' +
           '<div class="hstat">' +
-            '<span>오늘 미션 <b>' + done + '/' + missions.length + '</b></span>' +
             '<span>게임시간 <b>' + gl + '분</b></span>' +
             '<span>연속 달성 <b>' + S.streak(id) + '일</b></span>' +
           '</div>' +
@@ -192,35 +195,23 @@
       '<div style="height:14px"></div>' +
       secSign('🧭', '메뉴', '하고 싶은 걸 골라요') +
       kidMenuCards(id) +
-      '<div class="split" style="margin-top:16px">' +
+      '<div class="split khome" style="margin-top:16px">' +
         '<div>' +
           '<div class="kr-panel">' +
             '<div class="kr-ph"><span class="kr-ic">🎯</span><b>오늘의 미션</b><span class="kr-pill">' + done + ' / ' + missions.length + ' 완료</span></div>' +
             '<div class="kr-in">' +
-              missionSummary(id) +
-              '<div class="mlist" style="margin-top:8px">' + rows + '</div>' +
-              '<div style="margin-top:8px">' + bonusCard(id) + '</div>' +
-              '<div style="margin-top:9px;text-align:right"><button class="linkish" data-act="go" data-view="missions">미션 전체 보기 →</button></div>' +
+              '<div class="mlist">' + rows + '</div>' +
+              '<div style="margin-top:10px">' + bonusCard(id) + '</div>' +
             '</div>' +
           '</div>' +
         '</div>' +
         '<div>' +
           '<div class="kr-panel">' +
-            '<div class="kr-ph"><span class="kr-ic">📅</span><b>오늘의 일정</b><span class="kr-pill">' + (semToday ? '학기 중' : '방학') + '</span></div>' +
-            '<div class="kr-in" style="display:flex;flex-direction:column;gap:10px">' +
-            (nextBlocks.length ? nextBlocks.map(function (b) {
-              var stt = b.missionId ? S.missionState(id, b.missionId) : null;
-              var doneB = stt && stt.state === 'done';
-              var klabel = U.kindLabel(b.kind || 'school');
-              return '<div style="display:flex;gap:9px;align-items:center">' +
-                '<span style="flex:0 0 ' + (semToday ? '86px' : '46px') + ';font-size:12px;font-weight:900;color:#8a6a42" class="mono">' + esc(U.blockTime(b) || b.time || '') + '</span>' +
-                '<span style="width:9px;height:9px;border-radius:3px;background:' + (doneB ? '#5cb83f' : '#d8c6a4') + ';flex:0 0 9px"></span>' +
-                '<span style="flex:1;font-size:13px;font-weight:800;color:#4a3216">' + esc(b.title) +
-                  (klabel ? ' <span class="ktag ' + esc(b.kind || 'school') + '">' + esc(klabel) + '</span>' : '') + '</span>' +
-                (doneB ? '<span class="status-tag done">완료</span>' : '') +
-                '</div>';
-            }).join('') : '<div class="empty"><div class="em">🌤</div>' + (semToday ? '오늘은 학교 수업이 없어요. 푹 쉬어요!' : '오늘은 일정이 없어요. 푹 쉬어요!') + '</div>') +
-            '<button class="btn ghost sm" data-act="go" data-view="schedule">일정 전체 보기 →</button>' +
+            '<div class="kr-ph"><span class="kr-ic">📅</span><b>오늘의 일정</b><span class="kr-pill">' + (semToday ? '학기 중' : '방학') + ' · ' + routine.length + '개</span></div>' +
+            '<div class="kr-in kday">' +
+            (routine.length ? '<div class="sched-day">' + daySchedule(id, routine, semToday, nowMin) + '</div>' :
+              '<div class="empty"><div class="em">🌤</div>' + (semToday ? '오늘은 학교 수업이 없어요. 푹 쉬어요!' : '오늘은 일정이 없어요. 푹 쉬어요!') + '</div>') +
+            '<button class="btn ghost sm wide" data-act="go" data-view="schedule">일정 전체 보기 →</button>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -251,7 +242,7 @@
       var mission = b.missionId ? S.mission(id, b.missionId) : null;
       var kind = b.kind || 'school';
       var klabel = U.kindLabel(kind);
-      if (klabel && String(b.title).replace(/\s/g, '') === klabel) klabel = ''; /* 이름과 같은 종류표시는 뺌 */
+      if (klabel && String(b.title).replace(/\s/g, '').indexOf(klabel) === 0) klabel = ''; /* 이름과 같은 종류표시는 뺌 */
       return '<div class="tl-row sem ' + (done ? 'done ' : '') + (isNow ? 'now ' : '') +
           (kind === 'after' ? 'afterschool ' : '') + (kind === 'academy' ? 'academy' : '') + '">' +
         '<span class="tt">' + esc(U.blockTime(b) || '--:--') + '</span>' +

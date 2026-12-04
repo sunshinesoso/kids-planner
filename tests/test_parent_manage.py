@@ -22,7 +22,7 @@ def flows(page, base):
     page.click('[data-view="pmission"]:visible'); page.wait_for_timeout(400)
     check('미션 관리 페이지', page.is_visible('.ms-row'))
     n0 = page.eval_on_selector_all('.ms-row', 'e=>e.length')
-    check('기본 미션 5개', n0 == 5, n0)
+    check('기본 미션 3개', n0 == 3, n0)
     shot(page, 'pm01-missions.png')
 
     # 추가 (둘 다)
@@ -52,16 +52,16 @@ def flows(page, base):
     # 수정 (지훈)
     page.click('[data-act="backToParent"]'); page.wait_for_timeout(300)
     page.evaluate("KP.ui.view='pmission'; KP.render()"); page.wait_for_timeout(300)
-    row = page.query_selector('.ms-row:nth-child(6)') or page.query_selector_all('.ms-row')[-1]
+    row = page.query_selector('.ms-row:nth-child(4)') or page.query_selector_all('.ms-row')[-1]
     page.evaluate("""(function(){
-      var el = document.querySelectorAll('.ms-row')[5].querySelector('[data-field="title"]');
+      var el = document.querySelectorAll('.ms-row')[3].querySelector('[data-field="title"]');
       el.value = '수학 문제집 3장'; el.dispatchEvent(new Event('change', {bubbles:true}));
     })()""")
     page.wait_for_timeout(350)
     check('미션 이름 수정', page.evaluate("Store.allMissions('jihun')[5].title") == '수학 문제집 3장',
           page.evaluate("Store.allMissions('jihun')[5].title"))
     page.evaluate("""(function(){
-      var el = document.querySelectorAll('.ms-row')[5].querySelector('[data-field="p"]');
+      var el = document.querySelectorAll('.ms-row')[3].querySelector('[data-field="p"]');
       el.value = 55; el.dispatchEvent(new Event('change', {bubbles:true}));
     })()""")
     page.wait_for_timeout(350)
@@ -70,21 +70,21 @@ def flows(page, base):
 
     # 숨기기 → 아이 화면에서 빠짐
     page.evaluate("""(function(){
-      var b = document.querySelectorAll('.ms-row')[5].querySelector('[data-act="missionToggle"]');
+      var b = document.querySelectorAll('.ms-row')[3].querySelector('[data-act="missionToggle"]');
       b.click();
     })()""")
     page.wait_for_timeout(350)
     check('숨김 상태', page.evaluate("!!Store.allMissions('jihun')[5].off"))
     checking = page.evaluate("Store.missions('jihun').length")
-    check('아이 목록에서 빠짐', checking == 5, checking)
+    check('아이 목록에서 빠짐', checking == 3, checking)
     shot(page, 'pm05-hidden.png')
     # 다시 보이기
     page.evaluate("""(function(){
-      var b = document.querySelectorAll('.ms-row')[5].querySelector('[data-act="missionToggle"]');
+      var b = document.querySelectorAll('.ms-row')[3].querySelector('[data-act="missionToggle"]');
       b.click();
     })()""")
     page.wait_for_timeout(300)
-    check('다시 보이기', page.evaluate("Store.missions('jihun').length") == 6)
+    check('다시 보이기', page.evaluate("Store.missions('jihun').length") == 4)
 
     # ---------- 2. 하루 학습량 ----------
     def setnum(key, val):

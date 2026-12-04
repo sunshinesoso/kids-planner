@@ -654,9 +654,7 @@
   background:linear-gradient(180deg,rgba(169,236,124,.22),rgba(169,236,124,.06)); color:#b8f294;
   border-color:rgba(169,236,124,.4);
 }
-.kidworld .side-hint{background:rgba(255,255,255,.07); border:2px dashed rgba(255,255,255,.2); border-radius:12px}
-.kidworld .side-hint b{color:#fff}
-.kidworld .side-hint span{color:#b3c1d1}
+.kidworld .side-foot{}
 .kidworld .sf-chip{background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.14); color:#e8eef6}
 .kidworld .sf-chip.gold{background:rgba(255,208,90,.16); border-color:rgba(255,208,90,.4); color:#ffdf8a}
 .kidworld .logout{color:#9fb0c4}
@@ -704,13 +702,42 @@
 .kidworld .page-head .sub{color:#fff5df; text-shadow:0 1px 0 rgba(70,40,8,.4)}
 .kidworld .page-head .chip{background:rgba(255,255,255,.8); border-color:#b99462}
 
+/* ---------- 오늘의 일정 — 하루 전체 ---------- */
+.kidworld .split.khome{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.kidworld .kday{gap:9px}
+.kidworld .sched-day{display:flex; flex-direction:column; justify-content:flex-start}
+.kidworld .sched-row{
+  display:flex; align-items:center; gap:8px; padding:8px 4px;
+  border-bottom:1px dashed rgba(170,135,85,.35); border-radius:8px;
+}
+.kidworld .sched-row:last-child{border-bottom:0}
+.kidworld .sched-row .sr-t{flex:0 0 92px; font-size:11.5px; font-weight:900; color:#8a6a42; white-space:nowrap}
+.kidworld .sched-row .sr-d{
+  flex:0 0 9px; width:9px; height:9px; border-radius:3px;
+  background:#d8c6a4; border:1.5px solid #b99a68; box-shadow:inset 0 1px 0 rgba(255,255,255,.75);
+}
+.kidworld .sched-row .sr-n{flex:1; min-width:0; display:flex; align-items:center; gap:5px; font-size:13px; font-weight:800; color:#4a3216}
+.kidworld .sched-row .sr-n > .ktag{flex:0 0 auto}
+.kidworld .sched-row .sr-a{flex:0 0 auto}
+.kidworld .sched-row.past{opacity:.45}
+.kidworld .sched-row.done .sr-d{background:var(--kr-green-2); border-color:#3a7a24}
+.kidworld .sched-row.now{background:linear-gradient(90deg, rgba(255,214,106,.4), rgba(255,214,106,0) 92%)}
+.kidworld .sched-row.now .sr-t{color:#8a5a00}
+.kidworld .sched-row.now .sr-d{background:var(--kr-gold-2); border-color:var(--kr-gold-3); box-shadow:0 0 0 3px rgba(245,187,53,.3)}
+.kidworld .status-tag.now{color:#8a5a00; background:#ffe9a8; border:1.5px solid #efc565}
+
 /* ---------- 반응형 ---------- */
 @media (max-width:980px){
   .kidworld .page{padding-top:14px}
   .kidworld .hero{padding:10px 13px 14px}
+  .kidworld .split.khome{grid-template-columns:1fr}
+  .kidworld .kcard .kh b{font-size:13.5px}
 }
 @media (max-width:620px){
   .kidworld .kmenu{gap:9px}
+  .kidworld .sched-row .sr-t{flex:0 0 78px; font-size:10.5px}
+  .kidworld .sched-row .sr-n{font-size:12px}
+  .kidworld .sched-row{padding:7px 2px}
   .kidworld .kcard{min-height:104px; border-width:2px; border-radius:12px}
   .kidworld .kcard .kh{padding:7px 8px 0; gap:6px}
   .kidworld .kcard .kh b{font-size:12.5px}

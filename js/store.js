@@ -153,7 +153,10 @@
           var list = s.missions[cid];
           if (!Array.isArray(list)) return;
           list.forEach(function (mm) {
-            if (mm && mm.id === 'hanja' && mm.title === '한자 공부하기') mm.title = '한자 탐험 월드';
+            if (!mm) return;
+            /* 영단어·한자는 탐험 월드에서 자체 포인트를 받으므로 미션 목록에서 빠짐(보상 계산에는 남김) */
+            if (mm.id === 'hanja' || mm.id === 'vocab') mm.auto = true;
+            if (mm.id === 'hanja' && mm.title === '한자 공부하기') mm.title = '한자 탐험 월드';
           });
         });
       }
@@ -279,9 +282,9 @@
     },
 
     /* ---- 미션 ---- */
-    /* missions() = 아이 화면에 보이는 미션(꺼진 미션 제외), allMissions() = 부모 관리용 전체 */
+    /* missions() = 아이 화면에 보이는 미션(꺼진 미션·탐험 월드 자동 미션 제외), allMissions() = 부모 관리용 전체 */
     missions: function (childId) {
-      return (this.state.missions[childId] || []).filter(function (m) { return !m.off; });
+      return (this.state.missions[childId] || []).filter(function (m) { return !m.off && !m.auto; });
     },
     allMissions: function (childId) { return this.state.missions[childId] || []; },
     addMission: function (target, data) {
@@ -337,7 +340,8 @@
       return { ok: true };
     },
     mission: function (childId, mid) {
-      return this.missions(childId).filter(function (m) { return m.id === mid; })[0] || null;
+      /* 탐험 월드 자동 미션(auto)은 목록에는 없지만 보상·승인 계산에 쓰임 */
+      return (this.state.missions[childId] || []).filter(function (m) { return m.id === mid && !m.off; })[0] || null;
     },
     missionState: function (childId, mid, day) {
       var d = this.state.missionStatus[day || this.today()];

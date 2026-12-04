@@ -58,7 +58,7 @@ def flows(page, base):
     check('미션 포인트 저장', page.evaluate("Store.missions('jihun')[0].p") == 45)
     page.evaluate("KP.ui.mode='kid'; KP.ui.childId='jihun'; KP.ui.view='missions'; KP.render()"); page.wait_for_timeout(250)
     page.click('[data-act="askMission"][data-id="read"]'); page.wait_for_timeout(250)
-    check('새 포인트로 요청 생성', page.evaluate("Store.pending('jihun')[0].p") == 30, page.evaluate("Store.pending('jihun')[0]"))
+    check('새 포인트로 요청 생성', page.evaluate("Store.pending('jihun')[0].p") == 45, page.evaluate("Store.pending('jihun')[0]"))
 
     # 새 아이템 추가
     page.evaluate("KP.ui.mode='parent'; KP.ui.view='pshop'; KP.render()"); page.wait_for_timeout(250)

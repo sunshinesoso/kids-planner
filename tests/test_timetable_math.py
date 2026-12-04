@@ -44,7 +44,8 @@ def flows(page, base):
     page.wait_for_timeout(400)
 
     body = page.inner_text('.page')
-    check('아이 홈에 일정 카드 표시', '오늘의 일정' in body and page.locator('.kcard[data-view="schedule"]').count() == 1, body[:300])
+    check('아이 홈에 오늘의 일정 패널', '오늘의 일정' in body and page.locator('.sched-row').count() > 0
+          and page.locator('[data-view="schedule"]:visible').count() >= 1, body[:300])
     shot(page, 'tt-01-jihun-home.png', full=True)
 
     # ---------- 지훈 학기 중 시간표 ----------

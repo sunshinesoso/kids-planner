@@ -337,8 +337,8 @@ img{max-width:100%}
 .qcard.mint{background:linear-gradient(180deg,#f0fffc,#dcf7f2); border-color:#c4ece4}
 .qcard.pink{background:linear-gradient(180deg,#fff4f8,#ffe4ee); border-color:#f8d3e0}
 
-/* 아이 홈 메뉴 카드 9개 */
-.kmenu{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px}
+/* 아이 홈 메뉴 카드 8개 (PC 4열×2줄 / 폰 2열×4줄) */
+.kmenu{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px}
 .kcard{
   position:relative; display:flex; flex-direction:column; align-items:flex-start; gap:3px;
   background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:13px 14px 12px;
@@ -363,11 +363,7 @@ img{max-width:100%}
 /* 하위 화면의 홈으로 */
 .homeback{display:flex; align-items:center; gap:8px; margin-bottom:10px}
 
-/* 사이드바 안내 (아이 홈) */
-.side-hint{display:flex; flex-direction:column; gap:3px; background:rgba(255,255,255,.07); border:1px dashed rgba(255,255,255,.2); border-radius:13px; padding:12px 12px 11px}
-.side-hint .sh-ic{font-size:20px; line-height:1.1}
-.side-hint b{font-size:12.5px; color:#fff; font-weight:900}
-.side-hint span{font-size:11px; color:#b3a5dd; font-weight:700; line-height:1.5}
+/* 사이드바 (아이 홈) */
 
 /* 미션 목록 */
 .mlist{display:flex; flex-direction:column; gap:8px}
@@ -791,7 +787,7 @@ img{max-width:100%}
   .char-wrap{grid-template-columns:1fr}
   .shop-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .quick{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .kmenu{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .kmenu{grid-template-columns:repeat(2,minmax(0,1fr))}
   .pick-grid{grid-template-columns:1fr; max-width:420px; margin:0 auto}
   .stage{min-height:340px}
   .char-holder{height:300px}

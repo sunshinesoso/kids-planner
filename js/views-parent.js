@@ -303,7 +303,7 @@
   KP.views.pmission = function () {
     var id = KP.ui.pchild || 'jihun';
     var m = S.meta(id);
-    var list = S.allMissions(id);
+    var list = S.allMissions(id).filter(function (x) { return !x.auto; });
     var live = S.missions(id);
     var maxP = live.reduce(function (a, x) { return a + (Number(x.p) || 0); }, 0);
     var maxXp = live.reduce(function (a, x) { return a + (Number(x.xp) || 0); }, 0);

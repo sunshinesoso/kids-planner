@@ -7,9 +7,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.path.join(ROOT, 'shots')
 os.makedirs(SHOTS, exist_ok=True)
 
-LABELS = ['오늘의 일정', '데일리 미션', '오늘의 학습', '한자 탐험 월드',
-          '포인트 상점', '내 캐릭터', '게임시간', '나의 성장', '내 교재']
-VIEWS = ['schedule', 'missions', 'learn', 'shop', 'character', 'game', 'growth', 'books']
+LABELS = ['오늘의 학습', '영어 탐험 월드', '한자 탐험 월드', '포인트 상점',
+          '내 캐릭터', '게임시간', '나의 성장', '내 교재']
+VIEWS = ['learn', 'shop', 'character', 'game', 'growth', 'books']
 
 
 def shot(page, name, full=True):
@@ -26,7 +26,7 @@ def home(page):
     if page.locator('.homeback button').count():
         page.click('.homeback button')
         page.wait_for_timeout(180)
-    assert page.locator('.kcard').count() == 9, '홈 메뉴 카드가 9개가 아님: %d' % page.locator('.kcard').count()
+    assert page.locator('.kcard').count() == 8, '홈 메뉴 카드가 8개가 아님: %d' % page.locator('.kcard').count()
 
 
 def flows(page, base, tag, mobile=False):
@@ -34,8 +34,8 @@ def flows(page, base, tag, mobile=False):
     login_as(page, 'jihun')
     page.wait_for_timeout(300)
 
-    # 1) 홈: 카드 9개 · 사이드 메뉴 숨김
-    assert page.locator('.kcard').count() == 9, '카드 9개 아님: %d' % page.locator('.kcard').count()
+    # 1) 홈: 카드 8개 · 사이드 메뉴 숨김
+    assert page.locator('.kcard').count() == 8, '카드 8개 아님: %d' % page.locator('.kcard').count()
     labels = [t.strip() for t in page.locator('.kcard b').all_inner_texts()]
     assert labels == LABELS, '카드 이름이 다름: %s' % labels
     assert page.locator('.snav').count() == 0, '홈에 사이드 메뉴(.snav)가 남아 있음'
@@ -46,9 +46,11 @@ def flows(page, base, tag, mobile=False):
         else:
             assert page.locator(sel).is_visible(), '%s 가 PC 홈 사이드에 없음' % sel
     if not mobile:
-        assert 'v1.4.8' in page.inner_text('.side-foot'), '사이드 버전 표기가 v1.4.8가 아님'
-        assert page.locator('.side-hint').is_visible(), '사이드 안내가 없음'
-    assert '학습지 · 영단어 · 오답노트' in page.inner_text('.kmenu'), '오늘의 학습 카드 설명이 다름'
+        assert 'v1.5.0' in page.inner_text('.side-foot'), '사이드 버전 표기가 v1.5.0가 아님'
+        assert page.locator('.side-hint').count() == 0, '사이드 안내가 남아 있음'
+        assert page.locator('.sched-row').count() > 0, '오늘의 일정 패널에 일정 줄이 없음'
+    assert '학습지 · 오답노트' in page.inner_text('.kmenu'), '오늘의 학습 카드 설명이 다름'
+    assert '영어 탐험 월드' in page.inner_text('.kmenu'), '영어 탐험 월드 카드가 없음'
     ov = overflow(page)
     assert ov <= 0, '홈 가로 넘침 %dpx' % ov
     shot(page, 'kidhome-%s.png' % tag)
@@ -68,10 +70,10 @@ def flows(page, base, tag, mobile=False):
             shot(page, 'kidhome-%s-%s.png' % (tag, view))
         page.click('.homeback button')
         page.wait_for_timeout(180)
-        assert page.locator('.kcard').count() == 9, '%s → 홈으로 돌아오지 못함' % view
+        assert page.locator('.kcard').count() == 8, '%s → 홈으로 돌아오지 못함' % view
 
     # 3) 한자 탐험 월드 카드
-    page.click('.kcard[data-tab="home"]')
+    page.click('.kcard[data-view="hanja"]')
     page.wait_for_timeout(250)
     assert page.locator('.hj-quest').count() > 0, '한자 탐험 월드 홈이 열리지 않음'
     assert '한자 탐험' in page.inner_text('.h1'), '한자 탐험 제목 없음'
