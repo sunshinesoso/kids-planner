@@ -108,7 +108,7 @@
         val: next ? U.blockTime(next) + ' ' + next.title : '푹 쉬는 날!' },
       { view: 'missions', ic: '📋', t: '데일리 미션', cls: 'gold',
         sub: done + ' / ' + missions.length + ' 완료',
-        val: left ? left + '개 남았어요' : '모두 끝냈어요 🎉' },
+        val: !missions.length ? '미션이 아직 없어요' : left ? left + '개 남았어요' : '모두 끝냈어요 🎉' },
       { view: 'learn', ic: '📚', t: '오늘의 학습', cls: 'sky',
         sub: '학습지 · 영단어 · 오답노트',
         val: attemptsToday ? attemptsToday + '세트 풀었어요' : '한 세트 시작해 볼까요?' },
