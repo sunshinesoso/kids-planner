@@ -71,6 +71,51 @@
     setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, ms || 2600);
   }
 
+  /* ---------------- 영어 발음 듣기 (브라우저 내장 음성) ---------------- */
+  function canSpeak() {
+    return !!(global.speechSynthesis && global.SpeechSynthesisUtterance);
+  }
+  function pickEnVoice(synth) {
+    try {
+      var vs = synth.getVoices ? synth.getVoices() || [] : [];
+      var en = vs.filter(function (v) { return /^en(-|_)?/i.test(v.lang || ''); });
+      if (!en.length) return null;
+      var us = en.filter(function (v) { return /^en(-|_)US/i.test(v.lang || ''); });
+      var pool = us.length ? us : en;
+      var local = pool.filter(function (v) { return v.localService; });
+      return (local[0] || pool[0]);
+    } catch (e) { return null; }
+  }
+  function speak(text) {
+    var word = String(text == null ? '' : text).trim();
+    if (!word) return false;
+    if (!canSpeak()) {
+      toast('이 기기에서는 발음 듣기를 쓸 수 없어요');
+      return false;
+    }
+    try {
+      var synth = global.speechSynthesis;
+      try { synth.cancel(); } catch (e1) { /* 무시 */ }
+      var u = new global.SpeechSynthesisUtterance(word);
+      u.lang = 'en-US';
+      u.rate = 0.85;
+      u.pitch = 1;
+      u.volume = 1;
+      var v = pickEnVoice(synth);
+      if (v) u.voice = v;
+      u.onerror = function (ev) {
+        var why = ev && ev.error;
+        if (why === 'canceled' || why === 'interrupted') return;
+        toast('소리를 재생하지 못했어요. 기기 볼륨을 확인해 주세요');
+      };
+      synth.speak(u);
+      return true;
+    } catch (e) {
+      toast('이 기기에서는 발음 듣기를 쓸 수 없어요');
+      return false;
+    }
+  }
+
   /* ---------------- 모달 ---------------- */
   var modalEl = null;
   function modal(opts) {
@@ -126,6 +171,6 @@
     esc: esc, pct: pct, won: won, dayLabel: dayLabel, shortDay: shortDay, hhmm: hhmm, timeAgo: timeAgo,
     todayDow: todayDow, greeting: greeting, iconHTML: iconHTML, childLabel: childLabel, avatar: avatar,
     toast: toast, modal: modal, closeModal: closeModal, confirm: confirmModal, download: download,
-    badgeCount: badgeCount
+    speak: speak, canSpeak: canSpeak, badgeCount: badgeCount
   };
 })(window);

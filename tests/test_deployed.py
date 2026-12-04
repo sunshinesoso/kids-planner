@@ -97,7 +97,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(1800)
     check('서비스워커 등록', page.evaluate("navigator.serviceWorker.getRegistrations().then(r=>r.length)") >= 1)
     cached = page.evaluate("caches.keys()")
-    check('새 캐시 버전(v1.2.0) 적용', any('v1.2.0' in k for k in cached), cached)
+    check('새 캐시 버전(v1.2.1) 적용', any('v1.2.1' in k for k in cached), cached)
     ctx.close()
 
     # ---------- 모바일 ----------

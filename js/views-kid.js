@@ -273,11 +273,12 @@
       '<div class="learn-hero"><div class="lh-ic">🔤</div><div class="lh-t"><b>오늘의 영단어 ' + v.words.length + '개</b>' +
       '<span>먼저 뜻을 보고, 퀴즈로 확인해요</span></div><div class="lh-p">' + (v.done ? '완료<b>' + v.score + '/' + v.total + '</b>' : '도전<b>READY</b>') + '</div></div>' +
       '<div class="vocab-list" style="margin:14px 0">' + v.words.map(function (w) {
-        return '<div class="vcard"><span class="vw">' + esc(w.en) + '</span>' + (w.lv ? '<span class="vlv">' + (lvName[w.lv] || '') + '</span>' : '') + '<span class="vk">' + esc(w.ko) + '</span></div>';
+        return '<div class="vcard"><span class="vw">' + esc(w.en) + '</span>' + (w.lv ? '<span class="vlv">' + (lvName[w.lv] || '') + '</span>' : '') + '<span class="vk">' + esc(w.ko) + '</span>' +
+          '<button class="spk" data-act="speak" data-text="' + esc(w.en) + '" aria-label="' + esc(w.en) + ' 발음 듣기" title="발음 듣기">🔊</button></div>';
       }).join('') + '</div>' +
       '<div style="display:flex;gap:8px;align-items:center">' +
         (v.done ? '<span class="status-tag done">오늘 학습 완료 · ' + v.score + ' / ' + v.total + '</span><button class="btn sm ghost" data-act="startQuiz" data-mode="vocab">한 번 더</button>' :
-          '<button class="btn green" data-act="startQuiz" data-mode="vocab">4지선다로 확인하기</button>') +
+          '<button class="btn green" data-act="startQuiz" data-mode="vocab">확인하기</button>') +
         '<span class="hint">맞히면 바로 다음 단어! 틀려도 괜찮아요.</span>' +
       '</div>' +
       (v.done ? '<div class="hint" style="margin-top:10px">완료하면 영단어 미션 승인 요청이 자동으로 만들어져요. 부모님 확인을 기다려요!</div>' : '');
@@ -293,7 +294,7 @@
       }).join('') + '</div>' +
       '<div style="display:flex;gap:8px;align-items:center">' +
         (h.done ? '<span class="status-tag done">오늘 학습 완료 · ' + h.score + ' / ' + h.total + '</span><button class="btn sm ghost" data-act="startQuiz" data-mode="hanja">한 번 더</button>' :
-          '<button class="btn gold" data-act="startQuiz" data-mode="hanja">4지선다로 확인하기</button>') +
+          '<button class="btn gold" data-act="startQuiz" data-mode="hanja">확인하기</button>') +
         '<span class="hint">8급부터 7급까지 차근차근</span>' +
       '</div>';
   }
@@ -354,10 +355,10 @@
     return v.words.map(function (w, i) {
       if (i % 2 === 0) {
         var o = makeOptions(w.ko, kos, 4);
-        return { qid: 'v|' + S.today() + '|' + id + '|' + w.en, q: '‘' + w.en + '’의 뜻은?', options: o.options, answer: o.answer, explain: w.en + ' = ' + w.ko };
+        return { qid: 'v|' + S.today() + '|' + id + '|' + w.en, q: '‘' + w.en + '’의 뜻은?', options: o.options, answer: o.answer, explain: w.en + ' = ' + w.ko, speak: w.en, speakInPrompt: true };
       }
       var o2 = makeOptions(w.en, ens, 4);
-      return { qid: 'v|' + S.today() + '|' + id + '|' + w.en, q: '‘' + w.ko + '’를 영어로 하면?', options: o2.options, answer: o2.answer, explain: w.ko + ' = ' + w.en };
+      return { qid: 'v|' + S.today() + '|' + id + '|' + w.en, q: '‘' + w.ko + '’를 영어로 하면?', options: o2.options, answer: o2.answer, explain: w.ko + ' = ' + w.en, speak: w.en, speakInPrompt: false };
     });
   }
   function buildHanjaQuestions(id) {
@@ -481,6 +482,7 @@
         '<div class="fb-h"><span class="ckc">' + (ok ? '✓' : '✕') + '</span>' + (ok ? '정답이에요!' : '아쉬워요, 다시 확인해 봐요') + '</div>' +
         (ok ? '' : '<div class="fb-x">내 답 <b>' + (q.picked + 1) + '번</b> · 정답은 <b>' + (cur.answer + 1) + '번</b>이에요.</div>') +
         '<div class="fb-ex"><b>쉬운 해설</b>' + esc(cur.explain || '') + '</div>' +
+        (cur.speak ? '<div class="fb-spk"><button class="btn sm ghost" data-act="speak" data-text="' + esc(cur.speak) + '">🔊 ' + esc(cur.speak) + ' 발음 듣기</button></div>' : '') +
         '</div>';
     }
 
@@ -496,7 +498,9 @@
         '<div class="q-meta"><span class="tag-soft">' + esc(q.mode === 'worksheet' ? q.subtitle : q.title) + '</span>' +
           (cur.subjectName ? '<span class="tag-soft">' + esc(cur.subjectName) + '</span>' : '') +
           (cur.unitName ? '<span class="chip">' + esc(cur.unitName) + '</span>' : '') + '</div>' +
-        '<div class="q-text">' + esc(cur.q) + '</div>' +
+        '<div class="q-text">' + esc(cur.q) +
+          (cur.speak && cur.speakInPrompt !== false ? ' <button class="spk q-spk" data-act="speak" data-text="' + esc(cur.speak) + '" aria-label="발음 듣기" title="발음 듣기">🔊</button>' : '') +
+        '</div>' +
         '<div class="opts">' + opts + '</div>' +
         feedback +
         '<div class="quiz-foot">' +

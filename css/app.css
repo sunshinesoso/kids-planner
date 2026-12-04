@@ -452,6 +452,12 @@ img{max-width:100%}
 .vcard .vw{font-size:15px; font-weight:900; color:var(--purple); letter-spacing:-.2px}
 .vcard .vk{font-size:12.5px; color:var(--ink-2); font-weight:800; margin-left:auto; text-align:right}
 .vcard .vlv{font-size:9.5px; font-weight:900; color:#fff; background:#8f7bd0; border-radius:5px; padding:1px 5px}
+.spk{flex:0 0 auto; width:30px; height:30px; border:0; border-radius:9px; background:#f1ebff; color:#6d5bb3; font-size:14px; line-height:1; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; transition:transform .12s, background .12s}
+.spk:hover{background:#e5daff}
+.spk:active{transform:scale(.92); background:#d8c8fb}
+.q-spk{vertical-align:middle; margin-left:6px; width:28px; height:28px; font-size:13px; border:1.5px solid #ddd0f7; background:#fff}
+.fb-spk{margin-top:8px}
+.fb-spk .btn{font-size:12px}
 .hanja-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:10px}
 .hcard{background:linear-gradient(180deg,#fffdf7,#fff5dd); border:1.5px solid #f2e2bc; border-radius:14px; padding:12px 10px; text-align:center; display:flex; flex-direction:column; gap:3px; align-items:center}
 .hcard .hc{font-size:34px; font-weight:900; color:#4a2d00; line-height:1.1; font-family:"Noto Serif KR","Batang",serif}

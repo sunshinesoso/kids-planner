@@ -56,6 +56,27 @@ def flows(page, base):
         check('부모 모바일 %s 넘침 없음' % v, overflow(page) <= 0, overflow(page))
         shot(page, n + '.png')
 
+    # 폰에서 둘째 화면 들어가기 (상단 아이 화면 버튼 → 곳 선택)
+    page.evaluate("KP.ui.view='pdash'; KP.ui.pchild='jihun'; KP.render()"); page.wait_for_timeout(300)
+    check('모바일 상단 아이 화면 버튼', page.is_visible('.topbar [data-act="pickKidScreen"]'))
+    page.click('.topbar [data-act="pickKidScreen"]'); page.wait_for_timeout(300)
+    check('아이 화면 고르기에 첫째·둘째', '다온 화면' in page.inner_text('.modal') and '지훈 화면' in page.inner_text('.modal'))
+    shot(page, 'm18-kid-picker.png')
+    page.click('.modal [data-act="parentToKid"][data-id="daon"]'); page.wait_for_timeout(400)
+    check('폰에서 둘째 화면 열림', page.evaluate("KP.ui.mode") == 'kid' and page.evaluate("KP.ui.childId") == 'daon')
+    check('둘째 홈 내용 보임', '오늘 미션' in page.inner_text('.page'))
+    check('둘째 화면 넘침 없음', overflow(page) <= 0, overflow(page))
+    shot(page, 'm19-daon.png')
+    page.click('.topbar [data-act="backToParent"]'); page.wait_for_timeout(300)
+    check('폰에서 부모 화면 복귀', page.evaluate("KP.ui.mode") == 'parent')
+
+    # 폰 영단어 발음 버튼
+    page.evaluate("KP.session={role:'parent',childId:'daon'}; KP.ui.mode='kid'; KP.ui.childId='daon'; KP.ui.view='learn'; KP.ui.learnTab='vocab'; KP.render()")
+    page.wait_for_timeout(300)
+    check('폰 영단어 발음 버튼', page.evaluate("document.querySelectorAll('.vcard .spk').length") > 0)
+    check('폰 영단어 화면 넘침 없음', overflow(page) <= 0, overflow(page))
+    shot(page, 'm20-vocab-speak.png')
+
 errs = run(flows, width=390, height=844, mobile=True,
            user_agent='Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Mobile Safari/537.36')
 print(f'{sum(1 for c,_,_ in R if c)}/{len(R)} 통과')

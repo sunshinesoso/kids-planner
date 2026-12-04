@@ -438,15 +438,17 @@
   /* ---------------- 설정 ---------------- */
   function acctRow(who) {
     var info = (KP.roleInfo ? KP.roleInfo(who) : null) || { icon: '👤', label: who };
-    var a = S.account(who) || { id: '' };
-    return '<div class="acct-row">' +
+    var a = S.account(who);
+    var missing = !a;
+    a = a || { id: '' };
+    return '<div class="acct-row"' + (missing ? ' style="background:#fff8ea;border-color:#f2e2bc"' : '') + '>' +
       '<div class="acct-who"><span class="acct-ic">' + info.icon + '</span><div><b>' + esc(who === 'parent' ? info.label : (info.roleLabel || info.label)) + '</b>' +
-        '<div class="hint">' + (who === 'parent' ? '모든 화면 · 승인·관리' : '자기 화면만 · 별명 변경 가능') + '</div></div></div>' +
+        '<div class="hint">' + (missing ? '⚠️ 이 기기에 계정이 없어요 — 아이디·비밀번호를 정해 만들면 바로 들어갈 수 있어요' : (who === 'parent' ? '모든 화면 · 승인·관리' : '자기 화면만 · 별명 변경 가능')) + '</div></div></div>' +
       '<div class="acct-f">' +
-        (who === 'parent' ? '' : '<input class="input sm" id="kidName_' + who + '" value="' + esc(S.meta(who).name) + '" maxlength="10" aria-label="' + esc(info.label) + ' 별명" placeholder="별명 (1~10자)" autocomplete="off"><button class="btn sm ghost" data-act="saveKidName" data-who="' + who + '">별명 저장</button>') +
-        '<input class="input sm" id="acctId_' + who + '" value="' + esc(a.id) + '" aria-label="' + esc(info.label) + ' 아이디" autocomplete="off">' +
-        '<input class="input sm" type="password" id="acctPw_' + who + '" placeholder="새 비밀번호 (바꿀 때만)" autocomplete="new-password">' +
-        '<button class="btn sm" data-act="saveAcct" data-who="' + who + '">저장</button>' +
+        (who === 'parent' || missing ? '' : '<input class="input sm" id="kidName_' + who + '" value="' + esc(S.meta(who).name) + '" maxlength="10" aria-label="' + esc(info.label) + ' 별명" placeholder="별명 (1~10자)" autocomplete="off"><button class="btn sm ghost" data-act="saveKidName" data-who="' + who + '">별명 저장</button>') +
+        '<input class="input sm" id="acctId_' + who + '" value="' + esc(a.id) + '" aria-label="' + esc(info.label) + ' 아이디" placeholder="아이디 (4자 이상)" autocomplete="off">' +
+        '<input class="input sm" type="password" id="acctPw_' + who + '" placeholder="' + (missing ? '비밀번호 (4자 이상)' : '새 비밀번호 (바꿀 때만)') + '" autocomplete="new-password">' +
+        '<button class="btn sm' + (missing ? '' : ' ghost') + '" data-act="saveAcct" data-who="' + who + '">' + (missing ? '계정 만들기' : '저장') + '</button>' +
       '</div></div>';
   }
 
