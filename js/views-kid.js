@@ -16,7 +16,7 @@
       '<div class="hud">' +
         '<div class="hava"><img src="' + m.avatar + '" alt=""></div>' +
         '<div class="hinfo">' +
-          '<div class="hn"><span class="lv">LV.' + c.level + '</span>' + m.label + ' ' + m.name + ' <span>' + m.grade + '</span>' +
+          '<div class="hn"><span class="lv">LV.' + c.level + '</span>' + esc(m.name) + ' <span>' + m.grade + '</span>' +
             (KP.canEditName(id) ? ' <button class="linkish" data-act="editName" data-id="' + id + '" title="별명 바꾸기" aria-label="별명 바꾸기" style="font-size:12px">✏️</button>' : '') + '</div>' +
           '<div class="hxp"><div class="bar gold"><i style="width:' + pct(c.xp, need) + '%"></i></div><em>' + c.xp + ' / ' + need + ' XP</em></div>' +
         '</div>' +
@@ -172,7 +172,7 @@
           '<div class="hwho">' +
             '<span class="hwho-av"><img src="' + m.avatar + '" alt=""></span>' +
             '<span class="hwho-lv">LV.' + c.level + '</span>' +
-            '<b class="hwho-n">' + m.label + ' ' + m.name + '</b>' +
+            '<b class="hwho-n">' + esc(m.name) + '</b>' +
             '<span class="hwho-g">' + m.grade + '</span>' +
             (KP.canEditName(id) ? '<button class="hwho-edit" data-act="editName" data-id="' + id + '" title="별명 바꾸기" aria-label="별명 바꾸기">✏️</button>' : '') +
             '<span class="hwho-p">' + won(c.p) + '<small>P</small></span>' +

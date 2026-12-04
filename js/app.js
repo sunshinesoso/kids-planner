@@ -362,7 +362,7 @@
     KP.ui.authView = '';
     saveSession();
     KP.render();
-    U.toast(roleInfo(who).label + ' 계정으로 들어왔어요' + (opts && opts.remote ? ' · 서버 기록을 불러왔어요' : ''));
+    U.toast(roleInfo(who).short + ' 계정으로 들어왔어요' + (opts && opts.remote ? ' · 서버 기록을 불러왔어요' : ''));
   }
 
   KP.doLogin = function () {
@@ -391,7 +391,7 @@
       var known = who;
       function explain() {
         if (known) {
-          fail(roleInfo(known).label + ' 계정의 비밀번호가 맞지 않아요. 부모 계정으로 들어가 설정 → 계정 관리에서 비밀번호를 다시 정해 줄 수 있어요.');
+          fail(roleInfo(known).short + ' 계정의 비밀번호가 맞지 않아요. 부모 계정으로 들어가 설정 → 계정 관리에서 비밀번호를 다시 정해 줄 수 있어요.');
         } else {
           fail('이 기기에 없는 아이디예요. 아이디 또는 비밀번호가 맞지 않아요. 부모 계정으로 들어가 설정 → 계정 관리에서 계정을 만들어 주세요.');
         }
@@ -519,14 +519,14 @@
     } else {
       var mine = S.meta(id), myAcc = S.account(KP.session.role) || { id: '' };
       switchBlock = '<div class="kidswitch"><div class="ks-l">내 계정</div>' +
-        '<div class="ks-acct"><img src="' + mine.avatar + '" alt=""><div><b>' + mine.label + ' ' + mine.name + '</b>' +
+        '<div class="ks-acct"><img src="' + mine.avatar + '" alt=""><div><b>' + esc(mine.name) + '</b>' +
         '<div class="hint">' + esc(myAcc.id) + ' 계정으로 로그인 중</div></div></div>' +
         '<div class="hint" style="margin-top:6px">다른 계정으로 들어가려면 로그아웃해요</div></div>';
     }
 
     var brand = '<div class="side-brand"><div class="logo"><img class="g" src="sprites/grass.svg" alt=""><img class="d" src="sprites/diamond.svg" alt=""></div>' +
       '<div><div class="sb-t">우리 아이 플래너</div><div class="sb-s">' +
-        (isParent ? '부모 관리 화면' : preview ? '부모 미리보기' : S.meta(id).label + ' ' + S.meta(id).name + ' 계정') + '</div></div></div>';
+        (isParent ? '부모 관리 화면' : preview ? '부모 미리보기' : esc(S.meta(id).name) + ' 계정') + '</div></div></div>';
 
     var footChips = isParent ?
       '<div class="sf-row"><span class="sf-chip">승인 대기 ' + pending + '건</span><span class="sf-chip gold">' + won(S.state.children.jihun.p + S.state.children.daon.p) + ' P</span></div>' :
@@ -551,11 +551,11 @@
           : '<div class="snav">' + sideNav + '</div>') +
         '<div class="side-foot">' + footChips +
           '<button class="logout" data-act="logout">↩ 로그아웃</button>' +
-          '<div class="logout" style="font-size:10px;opacity:.7">우리 아이 플래너 v1.4.7</div>' +
+          '<div class="logout" style="font-size:10px;opacity:.7">우리 아이 플래너 v1.4.8</div>' +
         '</div>' +
       '</aside>' +
       '<div class="main">' +
-        '<div class="topbar"><div class="tb-t">' + (isParent ? '부모 관리' : S.meta(id).label + ' ' + S.meta(id).name + (preview ? ' · 미리보기' : '')) + '</div>' +
+        '<div class="topbar"><div class="tb-t">' + (isParent ? '부모 관리' : esc(S.meta(id).name) + (preview ? ' · 미리보기' : '')) + '</div>' +
           '<div class="tb-r">' + (isParent ? '<span class="tb-chip">승인 ' + pending + '</span><button class="btn xs gold" data-act="pickKidScreen">아이 화면</button><button class="btn xs ghost" data-act="logout">로그아웃</button>' :
             '<span class="tb-chip">LV.' + S.child(id).level + '</span><span class="tb-chip">' + won(S.child(id).p) + 'P</span>' +
             (preview ? '<button class="btn xs" data-act="backToParent">부모 화면</button>' : '<button class="btn xs ghost" data-act="logout">로그아웃</button>')) +
@@ -597,8 +597,8 @@
     if (!KP.canEditName(id)) { U.toast('내 별명만 바꿀 수 있어요'); return; }
     var cur = (S.child(id) || {}).name || m.name;
     U.modal({
-      title: '✏️ ' + m.label + ' 별명 바꾸기',
-      body: '<div class="field"><label>' + esc(m.label) + ' 별명</label>' +
+      title: '✏️ 별명 바꾸기',
+      body: '<div class="field"><label>별명</label>' +
         '<input class="input" id="kidNameInput" maxlength="10" value="' + esc(cur) + '" placeholder="예: ' + esc(m.name) + '" autocomplete="off"></div>' +
         '<div class="hint" style="margin-top:2px">1~10자. 홈·상점·캐릭터·리포트 등 모든 화면에 이 별명으로 보여요.</div>',
       footer: '<button class="btn ghost" data-act="closeModal">취소</button><button class="btn" data-act="saveKidName" data-who="' + id + '">저장</button>',
