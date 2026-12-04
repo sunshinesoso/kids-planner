@@ -53,7 +53,7 @@ with sync_playwright() as p:
     check('배포된 획 데이터', page.evaluate("window.HJ_STROKES && Object.keys(HJ_STROKES).length") >= 490,
           page.evaluate("window.HJ_STROKES && Object.keys(HJ_STROKES).length"))
     sw = page.evaluate("fetch('sw.js?v=1').then(r=>r.text()).then(t=>t.slice(0,300))")
-    check('sw.js 캐시 v1.4.4', 'kids-planner-v1.4.4' in sw, sw[:120])
+    check('sw.js 캐시 v1.4.5', 'kids-planner-v1.4.5' in sw, sw[:120])
 
     setup_accounts(page)
     login(page, 'jihun')
@@ -66,11 +66,11 @@ with sync_playwright() as p:
     page.screenshot(path=os.path.join(SHOTS, 'deployed-hj-home.png'), full_page=True)
 
     for tab in ('level', 'today', 'write', 'review', 'dex', 'exam'):
-        page.click('.hj-tabs [data-act="hjTab"][data-tab="%s"]' % tab); page.wait_for_timeout(350)
+        page.click('[data-act="hjTab"][data-tab="%s"]' % tab); page.wait_for_timeout(350)
         check('배포 %s 탭' % tab, page.is_visible('.hj-tabs button.on'), tab)
         check('배포 %s 넘침 없음' % tab, overflow(page) <= 0, overflow(page))
 
-    page.click('.hj-tabs [data-act="hjTab"][data-tab="today"]'); page.wait_for_timeout(300)
+    page.click('[data-act="hjTab"][data-tab="today"]'); page.wait_for_timeout(300)
     page.click('.hj-tcard'); page.wait_for_timeout(500)
     check('배포 한자 카드', page.is_visible('.hj-charcard'))
     check('배포 획순 svg', page.eval_on_selector_all('.hj-svg', 'e=>e.length') >= 1)
@@ -104,7 +104,7 @@ with sync_playwright() as p:
     check('모바일 부모 카드 없음', '부모 대시보드' not in page.inner_text('.page'))
     check('모바일 넘침 없음', overflow(page) <= 0, overflow(page))
     for tab in ('level', 'today', 'write', 'review', 'dex', 'exam'):
-        page.click('.hj-tabs [data-act="hjTab"][data-tab="%s"]' % tab); page.wait_for_timeout(300)
+        page.click('[data-act="hjTab"][data-tab="%s"]' % tab); page.wait_for_timeout(300)
         check('모바일 %s 넘침 없음' % tab, overflow(page) <= 0, overflow(page))
     page.screenshot(path=os.path.join(SHOTS, 'deployed-hj-mobile.png'), full_page=True)
     m.close()

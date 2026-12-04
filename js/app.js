@@ -550,7 +550,7 @@
           : '<div class="snav">' + sideNav + '</div>') +
         '<div class="side-foot">' + footChips +
           '<button class="logout" data-act="logout">↩ 로그아웃</button>' +
-          '<div class="logout" style="font-size:10px;opacity:.7">우리 아이 플래너 v1.4.4</div>' +
+          '<div class="logout" style="font-size:10px;opacity:.7">우리 아이 플래너 v1.4.5</div>' +
         '</div>' +
       '</aside>' +
       '<div class="main">' +
@@ -559,8 +559,8 @@
             '<span class="tb-chip">LV.' + S.child(id).level + '</span><span class="tb-chip">' + won(S.child(id).p) + 'P</span>' +
             (preview ? '<button class="btn xs" data-act="backToParent">부모 화면</button>' : '<button class="btn xs ghost" data-act="logout">로그아웃</button>')) +
           '</div></div>' +
-        '<div class="page">' +
-          (!isParent && view !== 'home' ? '<div class="homeback"><button class="btn ghost sm" data-act="go" data-view="home">← 홈으로</button></div>' : '') +
+        '<div class="page' + (!isParent && view === 'hanja' ? ' hjpage' : '') + '">' +
+          (!isParent && view !== 'home' && view !== 'hanja' ? '<div class="homeback"><button class="btn ghost sm" data-act="go" data-view="home">← 홈으로</button></div>' : '') +
           content + '</div>' +
         '<nav class="tabbar">' + mobileNav.map(function (n) {
           var on = n[0] === view;

@@ -111,7 +111,7 @@ with sync_playwright() as p:
     page.screenshot(path=os.path.join(SHOTS, 'live-v13-daon.png'), full_page=True)
     page.wait_for_timeout(1500)
     cached = page.evaluate('caches.keys()')
-    check('배포: 새 캐시 버전(v1.4.4)', any('v1.4.4' in k for k in cached), cached)
+    check('배포: 새 캐시 버전(v1.4.5)', any('v1.4.5' in k for k in cached), cached)
     ctx.close()
 
     # ---------- 모바일 ----------

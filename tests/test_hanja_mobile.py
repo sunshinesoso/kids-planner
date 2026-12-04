@@ -32,11 +32,11 @@ def flows(page, base):
 
     for tab, name in [('level', 'hjm03-level'), ('today', 'hjm04-today'), ('write', 'hjm05-write'),
                       ('review', 'hjm06-review'), ('dex', 'hjm07-dex'), ('exam', 'hjm08-exam')]:
-        page.click('.hj-tabs [data-act="hjTab"][data-tab="%s"]' % tab); page.wait_for_timeout(350)
+        page.click('[data-act="hjTab"][data-tab="%s"]' % tab); page.wait_for_timeout(350)
         check('폰 %s 넘침 없음' % tab, overflow(page) <= 0, overflow(page))
         shot(page, name + '.png')
 
-    page.click('.hj-tabs [data-act="hjTab"][data-tab="today"]'); page.wait_for_timeout(300)
+    page.click('[data-act="hjTab"][data-tab="today"]'); page.wait_for_timeout(300)
     page.click('.hj-tcard'); page.wait_for_timeout(400)
     check('폰 한자 카드 넘침 없음', overflow(page) <= 0, overflow(page))
     shot(page, 'hjm09-char.png')
@@ -51,7 +51,7 @@ def flows(page, base):
     page.wait_for_timeout(150)
     shot(page, 'hjm10-write.png')
 
-    page.click('.hj-tabs [data-act="hjTab"][data-tab="exam"]'); page.wait_for_timeout(300)
+    page.click('[data-act="hjTab"][data-tab="exam"]'); page.wait_for_timeout(300)
     page.click('[data-act="hjStartExam"]'); page.wait_for_timeout(400)
     check('폰 시험 시작', page.is_visible('.quiz-card'))
     check('폰 시험 넘침 없음', overflow(page) <= 0, overflow(page))
