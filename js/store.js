@@ -36,12 +36,19 @@
   function won(n) { return Number(n || 0).toLocaleString('ko-KR'); }
 
   /* ---------------- 기본 상태 ---------------- */
+  function hjDefault() {
+    return {
+      level: '8급', goal: '7급Ⅱ', pos: 0, startedAt: '',
+      learned: {}, days: {}, reviews: {}, exams: [], diag: null, wrong: []
+    };
+  }
+
   function defaultChild(id) {
     return {
       id: id, p: 0, xp: 0, level: 1,
       inventory: [], equipped: { hat: '', weapon: '', armor: '', cape: '', pet: '' },
       game: { granted: 0, sessions: [], running: null },
-      vocab: { pos: 0 }, hanja: { pos: 0 },
+      vocab: { pos: 0 }, hanja: { pos: 0 }, hanja2: hjDefault(),
       createdAt: nowIso()
     };
   }
@@ -127,6 +134,9 @@
         Object.keys(d).forEach(function (k) { if (s.children[id][k] === undefined) s.children[id][k] = d[k]; });
         if (!s.children[id].equipped) s.children[id].equipped = d.equipped;
         if (!s.children[id].game) s.children[id].game = d.game;
+        if (!s.children[id].hanja2 || typeof s.children[id].hanja2 !== 'object') s.children[id].hanja2 = hjDefault();
+        var hj = s.children[id].hanja2, hd = hjDefault();
+        Object.keys(hd).forEach(function (k) { if (hj[k] === undefined || hj[k] === null) hj[k] = hd[k]; });
       });
       /* 기존 가족 공용 계정 → 부모 계정으로 이어받기(첫째·둘째 계정은 따로 설정) */
       if (!s.accounts || typeof s.accounts !== 'object') s.accounts = { parent: null, jihun: null, daon: null };
@@ -564,6 +574,174 @@
       var pool = global.DATA.HANJA;
       this.state.children[childId].hanja.pos = (this.state.children[childId].hanja.pos + h.chars.length) % pool.length;
       this.save();
+    },
+
+    /* ============================================================
+       한자 탐험 — 8급~5급 500자 · 오늘의 한자 · 1·3·7·14일 복습 · 도감 · 모의시험
+       ============================================================ */
+    hjState: function (childId) {
+      var c = this.state.children[childId] || this.state.children.jihun;
+      if (!c.hanja2) c.hanja2 = hjDefault();
+      return c.hanja2;
+    },
+    hjRate: function (childId) {
+      var n = (this.state.settings.hanjaPerDay && this.state.settings.hanjaPerDay[childId]) || 4;
+      return Math.max(1, Math.min(10, Number(n) || 4));
+    },
+    /* 오늘 배울 한자 — 지금 급수에서 아직 안 배운 글자부터, 모자라면 윗 급수에서 */
+    hjTodayChars: function (childId) {
+      var h = this.hjState(childId), n = this.hjRate(childId), HJ = global.HJ;
+      if (!HJ) return [];
+      var out = (HJ.byLevel[h.level] || []).filter(function (c) { return !h.learned[c]; }).slice(0, n);
+      if (out.length < n) {
+        for (var i = HJ.li(h.level) + 1; i < HJ.levels.length && out.length < n; i++) {
+          (HJ.byLevel[HJ.levels[i].k] || []).forEach(function (c) {
+            if (out.length < n && !h.learned[c] && out.indexOf(c) < 0) out.push(c);
+          });
+        }
+      }
+      return out;
+    },
+    hjDay: function (childId) {
+      var h = this.hjState(childId), day = this.today();
+      if (!h.days[day]) {
+        h.days[day] = { chars: this.hjTodayChars(childId), learn: 0, quiz: 0, write: 0, review: 0, add: 0, score: 0, total: 0 };
+      }
+      if (!h.days[day].chars) h.days[day].chars = this.hjTodayChars(childId);
+      return h.days[day];
+    },
+    /* spaced repetition: 배운 날 + 1·3·7·14·30일 */
+    HJ_GAP: [1, 3, 7, 14, 30],
+    hjDueList: function (childId) {
+      var h = this.hjState(childId), day = this.today();
+      var base = new Date(day + 'T00:00:00').getTime();
+      var list = [];
+      Object.keys(h.learned).forEach(function (c) {
+        var it = h.learned[c];
+        if (!it || !it.last) return;
+        var gap = S.HJ_GAP[Math.min(S.HJ_GAP.length - 1, it.box || 0)];
+        var due = new Date(it.last + 'T00:00:00').getTime() + gap * 86400000;
+        if (due <= base) list.push({ c: c, box: it.box || 0, wrong: (h.wrong || []).indexOf(c) >= 0 });
+      });
+      list.sort(function (a, b) { return (b.wrong ? 1 : 0) - (a.wrong ? 1 : 0) || (a.box - b.box); });
+      return list.slice(0, 20);
+    },
+    hjQuests: function (childId) {
+      var d = this.hjDay(childId);
+      var due = this.hjDueList(childId);
+      var q = [
+        { k: 'learn', ic: '📖', t: '오늘 한자 익히기', ok: !!d.learn, sub: d.chars.length + '자' },
+        { k: 'quiz', ic: '🎯', t: '뜻·음 퀴즈', ok: !!d.quiz, sub: d.quiz ? d.score + ' / ' + d.total : '10문제' },
+        { k: 'write', ic: '✍️', t: '쓰기 연습', ok: !!d.write, sub: d.write ? '완료' : '1자 이상' },
+        { k: 'review', ic: '🔁', t: '복습 퀴즈', ok: !!d.review || !due.length, sub: due.length ? due.length + '자 기다려요' : '오늘은 없어요' },
+        { k: 'add', ic: '📚', t: '도감 넣기', ok: !!d.add, sub: d.add ? '완료' : d.chars.length + '자' }
+      ];
+      var done = q.filter(function (x) { return x.ok; }).length;
+      return { list: q, done: done, total: q.length, all: done === q.length };
+    },
+    hjSave: function (childId) {
+      var q = this.hjQuests(childId);
+      if (q.all && !this.missionState(childId, 'hanja')) {
+        var req = this.requestMission(childId, 'hanja');
+        if (req) return req;
+      }
+      this.save();
+      return null;
+    },
+    hjLearnDone: function (childId) {
+      this.hjDay(childId).learn = 1;
+      return this.hjSave(childId);
+    },
+    /* 뜻·음 퀴즈 결과 — 맞힌 한자는 도감 후보, 틀린 한자는 오답에 쌓음 */
+    hjQuizSave: function (childId, results) {
+      var d = this.hjDay(childId), h = this.hjState(childId);
+      var ok = results.filter(function (r) { return r.ok; }).length;
+      d.quiz = 1; d.score = ok; d.total = results.length;
+      results.forEach(function (r) {
+        if (!r.ok) {
+          var i = h.wrong.indexOf(r.c);
+          if (i < 0) h.wrong.unshift(r.c);
+        }
+      });
+      h.wrong = h.wrong.slice(0, 30);
+      return this.hjSave(childId);
+    },
+    hjWriteDone: function (childId) {
+      this.hjDay(childId).write = 1;
+      return this.hjSave(childId);
+    },
+    hjAddDex: function (childId, chars) {
+      var h = this.hjState(childId), d = this.hjDay(childId), day = this.today();
+      (chars || d.chars).forEach(function (c) {
+        var it = h.learned[c];
+        if (!it) h.learned[c] = { at: day, box: 0, ok: 0, no: 0, last: day };
+        else it.last = it.last || day;
+      });
+      d.add = 1;
+      if (!h.startedAt) h.startedAt = nowIso();
+      return this.hjSave(childId);
+    },
+    hjReviewSave: function (childId, results) {
+      var h = this.hjState(childId), d = this.hjDay(childId), day = this.today();
+      var ok = results.filter(function (r) { return r.ok; }).length;
+      results.forEach(function (r) {
+        var it = h.learned[r.c];
+        if (!it) return;
+        if (r.ok) {
+          it.box = Math.min(S.HJ_GAP.length - 1, (it.box || 0) + 1);
+          it.ok = (it.ok || 0) + 1;
+          var i = h.wrong.indexOf(r.c);
+          if (i >= 0) h.wrong.splice(i, 1);
+        } else {
+          it.box = 0; it.no = (it.no || 0) + 1;
+          if (h.wrong.indexOf(r.c) < 0) h.wrong.unshift(r.c);
+        }
+        it.last = day;
+      });
+      h.wrong = h.wrong.slice(0, 30);
+      h.reviews[day] = { total: results.length, correct: ok, chars: results.map(function (r) { return r.c; }) };
+      d.review = 1;
+      return this.hjSave(childId);
+    },
+    hjExamSave: function (childId, res) {
+      var h = this.hjState(childId);
+      h.exams.unshift({ lv: res.lv, full: !!res.full, total: res.total, correct: res.correct, at: nowIso(), day: this.today() });
+      h.exams = h.exams.slice(0, 12);
+      this.save();
+    },
+    hjSetLevel: function (childId, level, goal) {
+      var h = this.hjState(childId), HJ = global.HJ;
+      if (HJ.li(level) < 0) return;
+      h.level = level;
+      h.goal = goal && HJ.li(goal) >= HJ.li(level) ? goal : level;
+      var d = this.hjDay(childId);
+      d.chars = this.hjTodayChars(childId);
+      this.save();
+    },
+    hjDiagSave: function (childId, res) {
+      var h = this.hjState(childId);
+      h.diag = { level: res.level, score: res.correct, total: res.total, at: nowIso() };
+      this.save();
+    },
+    hjCounts: function (childId) {
+      var h = this.hjState(childId), HJ = global.HJ;
+      var by = {}, total = 0;
+      HJ.levels.forEach(function (lv) { by[lv.k] = 0; });
+      Object.keys(h.learned).forEach(function (c) {
+        var d = HJ.chars[c];
+        if (d && by[HJ.levels[d.l].k] !== undefined) by[HJ.levels[d.l].k]++;
+        total++;
+      });
+      var lv = HJ.level(h.level);
+      var cum = 0;
+      HJ.levels.forEach(function (l) { if (HJ.li(l.k) <= HJ.li(h.level)) cum += by[l.k]; });
+      return {
+        by: by, total: total, all: HJ.order.length,
+        level: h.level, levelLearned: by[h.level] || 0, levelTotal: lv.neu,
+        cum: cum, cumTotal: lv.cum,
+        levelPct: Math.round((by[h.level] || 0) / lv.neu * 100),
+        allPct: Math.round(total / HJ.order.length * 100)
+      };
     },
 
     /* ---- 학습지 ---- */

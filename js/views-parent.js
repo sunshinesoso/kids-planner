@@ -298,6 +298,66 @@
       .catch(function () { if (status) status.textContent = '인터넷 연결 또는 API 키를 확인해 주세요.'; });
   };
 
+  /* ---------------- 한자 관리 ---------------- */
+  KP.views.phanja = function () {
+    var id = KP.ui.pchild || 'jihun';
+    var h = S.hjState(id), c = S.hjCounts(id);
+    var due = S.hjDueList(id);
+    var m = S.meta(id);
+    var lv = global.HJ.level(h.level);
+    var today = S.hjDay(id), quests = S.hjQuests(id);
+    var week = [];
+    for (var i = 6; i >= 0; i--) {
+      var dt = new Date(); dt.setDate(dt.getDate() - i);
+      var day = dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2) + '-' + ('0' + dt.getDate()).slice(-2);
+      week.push({ day: day, r: h.reviews[day] });
+    }
+    return '<div class="page-head"><div class="ph-t"><div class="eyebrow">한자 관리</div><div class="h1">한자 탐험 · 급수와 진도</div>' +
+      '<div class="sub">아이별 시작 급수·목표·하루 학습량을 정하고, 복습과 모의시험 결과를 확인해요.</div></div>' +
+      '<div class="ph-a"><button class="btn sm" data-act="parentToKid" data-id="' + id + '">' + m.label + ' 한자 화면 열기</button></div></div>' +
+      '<div class="seg" style="margin-bottom:12px">' + ['jihun', 'daon'].map(function (cid) {
+        return '<button class="' + (cid === id ? 'on' : '') + '" data-act="pchild" data-id="' + cid + '">' + S.meta(cid).label + ' ' + S.meta(cid).name + '</button>';
+      }).join('') + '</div>' +
+      '<div class="grid cols-4">' +
+        '<div class="stat"><b>' + c.total + ' / 500</b><span>도감에 모은 한자</span></div>' +
+        '<div class="stat gold"><b>' + c.levelLearned + ' / ' + lv.neu + '</b><span>' + esc(h.level) + ' 진도</span></div>' +
+        '<div class="stat mint"><b>' + due.length + '자</b><span>오늘 복습 대기</span></div>' +
+        '<div class="stat pink"><b>' + quests.done + ' / ' + quests.total + '</b><span>오늘 퀘스트</span></div>' +
+      '</div>' +
+      '<div class="split" style="margin-top:16px">' +
+        '<div class="card pad-lg">' +
+          '<div class="card-h" style="padding:0 0 8px"><h3>급수 설정</h3><span class="sp"></span><span class="hint">상위 급수는 아래 급수 포함</span></div>' +
+          '<div class="set-row"><label>시작(배우는) 급수</label><div style="display:flex;gap:5px;flex-wrap:wrap">' + global.HJ.levels.map(function (l) {
+            return '<button class="btn xs ' + (l.k === h.level ? 'gold' : 'ghost') + '" data-act="phjLevel" data-lv="' + esc(l.k) + '">' + esc(l.k) + '</button>';
+          }).join('') + '</div></div>' +
+          '<div class="set-row"><label>목표 급수</label><div style="display:flex;gap:5px;flex-wrap:wrap">' + global.HJ.levels.filter(function (l) { return global.HJ.li(l.k) >= global.HJ.li(h.level); }).map(function (l) {
+            return '<button class="btn xs ' + (l.k === h.goal ? 'gold' : 'ghost') + '" data-act="phjGoal" data-lv="' + esc(l.k) + '">' + esc(l.k) + '</button>';
+          }).join('') + '</div></div>' +
+          '<div class="set-row"><label>한자 하루 개수</label><span class="tinput" style="width:110px"><input type="number" min="1" max="10" value="' + S.state.settings.hanjaPerDay[id] + '" data-change="setNum" data-key="hanjaPerDay"><em>자</em></span></div>' +
+          '<div class="hint" style="margin-top:8px">하루 개수는 학습 관리에서도 바꿀 수 있어요. ' + esc(h.level) + ' 남은 ' + Math.max(0, lv.neu - c.levelLearned) + '자 · 약 ' + Math.max(1, Math.ceil(Math.max(0, lv.neu - c.levelLearned) / S.hjRate(id))) + '일</div>' +
+          (h.diag ? '<div class="notice" style="margin-top:10px"><div>🧭 마지막 진단: <b>' + esc(h.diag.level) + '</b>부터 (' + h.diag.score + ' / ' + h.diag.total + ')</div><div>' + U.shortDay(h.diag.at.slice(0, 10)) + ' · 아이 화면 급수 탭에서 다시 진단할 수 있어요</div></div>' : '') +
+        '</div>' +
+        '<div class="card pad-lg">' +
+          '<div class="card-h" style="padding:0 0 8px"><h3>이번 주 복습</h3><span class="sp"></span><span class="hint">막대 = 정답률</span></div>' +
+          '<div class="hj-week big">' + week.map(function (w) {
+            var p = w.r && w.r.total ? Math.round(w.r.correct / w.r.total * 100) : 0;
+            return '<div class="hj-wcol' + (w.r ? '' : ' off') + '"><i style="height:' + Math.max(4, p) + '%"></i><b>' + (w.r ? p + '%' : '·') + '</b><span>' + U.shortDay(w.day) + '</span></div>';
+          }).join('') + '</div>' +
+          '<div class="sec-title" style="margin:14px 0 8px">모의시험 기록</div>' +
+          (h.exams.length ? h.exams.slice(0, 5).map(function (x, i) {
+            var p = x.total ? Math.round(x.correct / x.total * 100) : 0;
+            return '<div class="rec-row"><span class="rr-t">' + esc(x.lv) + ' · ' + (x.full ? '실전' : '미니') + ' · ' + U.shortDay(x.day) + '</span><b>' + p + '%</b><em>' + (p >= 70 ? '합격선' : '조금 더') + '</em></div>';
+          }).join('') : '<div class="empty" style="padding:14px"><div class="em">📝</div>아직 본 모의시험이 없어요</div>') +
+          '<div class="hint" style="margin-top:8px">오늘 퀘스트 ' + quests.done + '/' + quests.total + ' · ' + (quests.all ? '부모님 승인만 남았어요' : '아이 화면에서 이어서 해요') + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="sec-title">급수별 모은 한자</div>' +
+      '<div class="card pad"><div class="hj-dexsum">' + global.HJ.levels.map(function (l) {
+        return '<div><b>' + esc(l.k) + '</b><span>' + (c.by[l.k] || 0) + ' / ' + l.neu + '</span></div>';
+      }).join('') + '</div>' +
+      '<div class="hint" style="margin-top:8px">한자 데이터는 한국어문회 8급~5급 배정한자 500자이고, 복습은 배운 날 +1·3·7·14일 간격으로 아이 화면에 나와요.</div></div>';
+  };
+
   /* ---------------- 교재 관리 ---------------- */
   KP.views.pbooks = function () {
     var id = KP.ui.pchild || 'jihun';

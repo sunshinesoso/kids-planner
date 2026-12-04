@@ -1,14 +1,19 @@
 /* 우리 아이 플래너 — 오프라인 캐시 (PWA) */
-const CACHE = 'kids-planner-v1.3.1';
+const CACHE = 'kids-planner-v1.4.0';
 const CORE = [
   './',
   './index.html',
   './manifest.json',
   './css/app.css',
+  './css/hanja.css',
   './js/data.js',
+  './js/hanja-data.js',
+  './js/hanja-strokes.js',
   './js/store.js',
   './js/ui.js',
+  './js/hanja-writer.js',
   './js/views-kid.js',
+  './js/views-hanja.js',
   './js/views-parent.js',
   './js/app.js',
   './img/boy.png',

@@ -30,8 +30,10 @@
     var action;
     if (state === 'done') action = '<span class="status-tag done">완료</span>';
     else if (state === 'pending') action = '<span class="status-tag wait">승인 대기</span>';
-    else if (m.id === 'vocab' || m.id === 'hanja') {
-      action = '<button class="btn sm" data-act="goLearn" data-tab="' + m.id + '">학습하기</button>';
+    else if (m.id === 'hanja') {
+      action = '<button class="btn sm gold" data-act="goHj" data-tab="today">한자 탐험</button>';
+    } else if (m.id === 'vocab') {
+      action = '<button class="btn sm" data-act="goLearn" data-tab="vocab">학습하기</button>';
     } else {
       action = '<button class="btn sm green" data-act="askMission" data-id="' + m.id + '">완료 요청</button>';
     }
@@ -151,7 +153,7 @@
           '<div class="sec-title">오늘의 학습 <span class="hint">매일 조금씩</span></div>' +
           '<div class="card pad" style="display:flex;flex-direction:column;gap:9px">' +
             '<div style="display:flex;align-items:center;gap:8px"><span style="font-size:17px">🔤</span><span style="flex:1;font-size:13px;font-weight:800">영단어 ' + v.words.length + '개</span>' + (v.done ? '<span class="status-tag done">' + v.score + ' / ' + v.total + '</span>' : '<button class="btn xs" data-act="goLearn" data-tab="vocab">외우기</button>') + '</div>' +
-            '<div style="display:flex;align-items:center;gap:8px"><span style="font-size:17px">🈶</span><span style="flex:1;font-size:13px;font-weight:800">한자 ' + h.chars.length + '자</span>' + (h.done ? '<span class="status-tag done">' + h.score + ' / ' + h.total + '</span>' : '<button class="btn xs" data-act="goLearn" data-tab="hanja">공부하기</button>') + '</div>' +
+            '<div style="display:flex;align-items:center;gap:8px"><span style="font-size:17px">🈶</span><span style="flex:1;font-size:13px;font-weight:800">한자 ' + S.hjDay(id).chars.length + '자</span>' + (S.hjDay(id).add ? '<span class="status-tag done">도감에 넣었어요</span>' : '<button class="btn xs gold" data-act="goHj" data-tab="today">한자 탐험</button>') + '</div>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -255,7 +257,7 @@
 
     if (tab === 'sheet') return head + sheetTab(id);
     if (tab === 'vocab') return head + vocabTab(id);
-    if (tab === 'hanja') return head + hanjaTab(id);
+    if (tab === 'hanja') return head + hanjaBridge(id) + hanjaTab(id);
     return head + wrongTab(id);
   };
 
@@ -303,6 +305,17 @@
         '<span class="hint">맞히면 바로 다음 단어! 틀려도 괜찮아요.</span>' +
       '</div>' +
       (v.done ? '<div class="hint" style="margin-top:10px">완료하면 영단어 미션 승인 요청이 자동으로 만들어져요. 부모님 확인을 기다려요!</div>' : '');
+  }
+
+  function hanjaBridge(id) {
+    var c = S.hjCounts(id), h = S.hjState(id);
+    return '<div class="card pad" style="margin-bottom:12px;background:linear-gradient(180deg,#f6f1ff,#fff);border-color:#ddd0f7">' +
+      '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
+        '<div style="width:44px;height:44px;border-radius:11px;background:#efe8ff;display:flex;align-items:center;justify-content:center;font-size:22px">🈶</div>' +
+        '<div style="flex:1;min-width:160px"><b style="font-size:14px">한자 탐험 월드 — 8급~5급 500자</b>' +
+          '<div class="hint" style="margin-top:2px">' + esc(h.level) + ' · 도감 ' + c.total + '/500 · 오늘 복습 ' + S.hjDueList(id).length + '자 · 획순·따라쓰기·모의시험</div></div>' +
+        '<button class="btn gold sm" data-act="goHj" data-tab="home">한자 탐험 열기 →</button>' +
+      '</div></div>';
   }
 
   function hanjaTab(id) {

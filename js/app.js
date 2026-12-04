@@ -31,6 +31,7 @@
     ['schedule', '📅', '오늘의 일정'],
     ['missions', '📋', '데일리 미션'],
     ['learn', '📚', '학습 놀이터'],
+    ['hanja', '🈶', '한자 탐험'],
     ['shop', '🛒', '포인트 상점'],
     ['character', '🧑‍🎨', '내 캐릭터'],
     ['game', '🎮', '게임시간'],
@@ -42,16 +43,17 @@
     ['papprove', '✅', '보상 승인'],
     ['pschedule', '📅', '일정 관리'],
     ['plearn', '📚', '학습 관리'],
+    ['phanja', '🈶', '한자 관리'],
     ['pbooks', '📗', '교재 관리'],
     ['pshop', '🏷️', '상점·가격'],
     ['preport', '📈', '리포트'],
     ['psettings', '⚙️', '설정']
   ];
   var TITLES = {
-    home: '홈', schedule: '오늘의 일정', missions: '데일리 미션', learn: '학습 놀이터', shop: '포인트 상점',
+    home: '홈', schedule: '오늘의 일정', missions: '데일리 미션', learn: '학습 놀이터', hanja: '한자 탐험', shop: '포인트 상점',
     character: '내 캐릭터', game: '게임시간', growth: '나의 성장', books: '내 교재',
     pdash: '대시보드', papprove: '보상 승인', pschedule: '일정 관리', plearn: '학습 관리',
-    pbooks: '교재 관리', pshop: '상점·가격', preport: '리포트', psettings: '설정'
+    pbooks: '교재 관리', pshop: '상점·가격', preport: '리포트', psettings: '설정', phanja: '한자 관리'
   };
 
   /* ---------------- 세션 ---------------- */
@@ -135,6 +137,7 @@
     }
     window.scrollTo(0, 0);
     startTimer();
+    try { if (KP.hjAfter) KP.hjAfter(); } catch (e) {}
   };
 
   /* ---------------- 클라우드 상태 표시 ---------------- */
@@ -529,21 +532,21 @@
       '<span class="sf-chip gold">' + won(S.child(id).p) + ' P</span></div>';
 
     var content = '';
-    var VIEW_ALIAS = { home: 'kidHome', schedule: 'kidSchedule', missions: 'kidMissions', learn: 'kidLearn', shop: 'kidShop', character: 'kidCharacter', game: 'kidGame', growth: 'kidGrowth', books: 'kidBooks' };
+    var VIEW_ALIAS = { home: 'kidHome', schedule: 'kidSchedule', missions: 'kidMissions', learn: 'kidLearn', hanja: 'hjMain', shop: 'kidShop', character: 'kidCharacter', game: 'kidGame', growth: 'kidGrowth', books: 'kidBooks' };
     var fn = KP.views[VIEW_ALIAS[view] || view];
     if (typeof fn === 'function') content = fn();
     else content = '<div class="empty"><div class="em">🧭</div>화면을 찾지 못했어요</div>';
 
     var mobileNav = isParent ?
-      [['pdash', '📊', '대시보드'], ['papprove', '✅', '승인'], ['pschedule', '📅', '일정'], ['pshop', '🏷️', '가격'], ['psettings', '⚙️', '설정']] :
-      [['home', '🏠', '홈'], ['schedule', '📅', '일정'], ['missions', '📋', '미션'], ['learn', '📚', '학습'], ['shop', '🛒', '상점']];
+      [['pdash', '📊', '대시보드'], ['papprove', '✅', '승인'], ['pschedule', '📅', '일정'], ['phanja', '🈶', '한자'], ['pshop', '🏷️', '가격'], ['psettings', '⚙️', '설정']] :
+      [['home', '🏠', '홈'], ['schedule', '📅', '일정'], ['missions', '📋', '미션'], ['learn', '📚', '학습'], ['hanja', '🈶', '한자'], ['shop', '🛒', '상점']];
 
     return '<div class="app">' +
       '<aside class="side">' + brand + switchBlock +
         '<div class="snav">' + sideNav + '</div>' +
         '<div class="side-foot">' + footChips +
           '<button class="logout" data-act="logout">↩ 로그아웃</button>' +
-          '<div class="logout" style="font-size:10px;opacity:.7">우리 아이 플래너 v1.3</div>' +
+          '<div class="logout" style="font-size:10px;opacity:.7">우리 아이 플래너 v1.4</div>' +
         '</div>' +
       '</aside>' +
       '<div class="main">' +
@@ -561,12 +564,13 @@
   }
 
   /* ---------------- 이동 ---------------- */
-  var KID_VIEWS = ['home', 'schedule', 'missions', 'learn', 'shop', 'character', 'game', 'growth', 'books'];
+  var KID_VIEWS = ['home', 'schedule', 'missions', 'learn', 'hanja', 'shop', 'character', 'game', 'growth', 'books'];
   KP.go = function (view) {
     /* 아이는 자기 화면 안에서만 이동 */
     if (KP.ui.mode === 'kid' && !roleIsParent() && KID_VIEWS.indexOf(view) < 0) return;
     KP.ui.view = view;
     if (view !== 'learn') KP.quiz = null;
+    if (view !== 'hanja') { KP.hjq = null; KP.ui.hjChar = null; }
     KP.render();
   };
   KP.logout = function () {
@@ -621,6 +625,19 @@
     schedDow: function (d) { KP.ui.schedDow = Number(d.dow); KP.render(); },
     pdow: function (d) { KP.ui.pdow = Number(d.dow); KP.render(); },
     pchild: function (d) { KP.ui.pchild = d.id; KP.render(); },
+    phjLevel: function (d) {
+      var id = KP.ui.pchild || 'jihun';
+      S.hjSetLevel(id, d.lv, S.hjState(id).goal);
+      U.toast(S.meta(id).name + ' · ' + d.lv + '부터 배워요');
+      KP.render();
+    },
+    phjGoal: function (d) {
+      var id = KP.ui.pchild || 'jihun';
+      S.hjSetLevel(id, S.hjState(id).level, d.lv);
+      U.toast('목표를 ' + d.lv + '(으)로 정했어요');
+      KP.render();
+    },
+    goHj: function (d) { KP.goHj(d && d.tab ? d.tab : 'home'); },
     askMission: function (d) {
       var id = KP.activeChild();
       var req = S.requestMission(id, d.id);
@@ -1150,4 +1167,6 @@
   else boot();
 
   KP.ACTIONS = ACTIONS;
+  /* 한자 탐험 화면의 액션은 views-hanja.js 에서 미리 등록해 둔다 */
+  if (KP.hjActions) Object.assign(ACTIONS, KP.hjActions);
 })(window);
