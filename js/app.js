@@ -229,10 +229,10 @@
       (function () {
         var miss = S.accountsMissing().filter(function (w) { return w !== 'parent'; });
         if (!miss.length) return '';
-        return '<div class="auth-note" style="text-align:left;background:#fff8ea;border:1px solid #f2e2bc;border-radius:10px;padding:9px 11px">⚠️ 이 기기에 아직 없는 계정: <b>' + miss.map(function (w) { return esc(S.meta(w).label + ' ' + S.meta(w).name); }).join(' · ') + '</b><br>그 계정은 로그인되지 않아요. 부모 계정으로 들어가 <b>설정 → 계정 관리</b>에서 아이디·비밀번호를 정해 만들면 바로 들어갈 수 있어요.</div>';
+        return '<div class="auth-note" style="text-align:left;background:#fff8ea;border:1px solid #f2e2bc;border-radius:10px;padding:9px 11px">⚠️ 이 기기에 아직 없는 계정: <b>' + miss.map(function (w) { return esc(S.meta(w).name); }).join(' · ') + '</b><br>그 계정은 로그인되지 않아요. 부모 계정으로 들어가 <b>설정 → 계정 관리</b>에서 아이디·비밀번호를 정해 만들면 바로 들어갈 수 있어요.</div>';
       })() +
-      '<div class="auth-note" style="text-align:left;background:#f4efff;border:1px solid #e2d8fa;border-radius:10px;padding:9px 11px">' + +
-        '부모·첫째·둘째 계정이 따로 있어요. 아이디와 비밀번호를 넣으면 그 화면으로 바로 들어가요.<br>' +
+      '<div class="auth-note" style="text-align:left;background:#f4efff;border:1px solid #e2d8fa;border-radius:10px;padding:9px 11px">' +
+        '부모·아이 계정이 따로 있어요. 아이디와 비밀번호를 넣으면 그 화면으로 바로 들어가요.<br>' +
         '<b>부모</b>는 승인·관리 · <b>' + esc(S.meta('jihun').name + '·' + S.meta('daon').name) + '</b>은 자기 화면만 볼 수 있어요.</div>' +
       '<div class="field"><label>아이디</label><input class="input" id="loginId" autocomplete="username" placeholder="아이디"></div>' +
       '<div class="field"><label>비밀번호</label><input class="input" id="loginPw" type="password" autocomplete="current-password" placeholder="비밀번호"></div>' +

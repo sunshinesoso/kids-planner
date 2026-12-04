@@ -6,7 +6,7 @@
 """
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from harness import run, create_accounts, login_as
+from harness import run, create_accounts, login_as, logout
 
 SHOTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'shots')
 os.makedirs(SHOTS, exist_ok=True)
@@ -105,6 +105,12 @@ def make_flows(suffix, kid_id, kid_name):
         login_as(page, kid_id)
         page.wait_for_timeout(500)
         walk_kid(page, kid_id, kid_name, suffix)
+        # 로그인 화면(아이가 매번 보는 화면)에도 첫째/둘째가 없어야 함
+        logout(page)
+        page.wait_for_timeout(400)
+        txt = no_banned(page, suffix + ' 로그인 화면')
+        check(suffix + ' 로그인 안내 문구', '계정이 따로 있어요' in txt, txt[:200])
+        page.screenshot(path=os.path.join(SHOTS, f'nfs-{kid_id}-{suffix}-login.png'))
     return flows
 
 
