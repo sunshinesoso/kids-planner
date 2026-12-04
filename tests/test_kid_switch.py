@@ -26,7 +26,7 @@ def state_ids(page):
         st: window.Store.state.ui.childId,
         sess: window.KP.session.childId,
         role: window.KP.session.role,
-        hud: (document.querySelector('.hud .hn') || {}).textContent || '',
+        hud: (document.querySelector('.hwho-n') || {}).textContent || '',
         top: (document.querySelector('.topbar .tb-t') || {}).textContent || ''
     })""")
 

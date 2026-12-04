@@ -102,7 +102,7 @@ with sync_playwright() as p:
     page.evaluate('window.KP.backToParent()'); page.wait_for_timeout(200)
     page.evaluate("KP.ui.view='pdash'; KP.render()"); page.wait_for_timeout(300)
     page.click('.ks-btn.parent-btn[data-id="daon"]'); page.wait_for_timeout(400)
-    ids = page.evaluate("({kp: KP.ui.childId, st: Store.state.ui.childId, hud:(document.querySelector('.hud .hn')||{}).textContent})")
+    ids = page.evaluate("({kp: KP.ui.childId, st: Store.state.ui.childId, hud:(document.querySelector('.hwho-n')||{}).textContent})")
     check('배포: 둘째 다온 화면 진입(사이드바)', ids['kp'] == 'daon' and ids['st'] == 'daon' and '다온' in ids['hud'], ids)
     page.click('[data-view="schedule"]:visible'); page.wait_for_timeout(300)
     page.click('[data-act="schedDow"][data-dow="1"]'); page.wait_for_timeout(250)
@@ -111,7 +111,7 @@ with sync_playwright() as p:
     page.screenshot(path=os.path.join(SHOTS, 'live-v13-daon.png'), full_page=True)
     page.wait_for_timeout(1500)
     cached = page.evaluate('caches.keys()')
-    check('배포: 새 캐시 버전(v1.4.5)', any('v1.4.5' in k for k in cached), cached)
+    check('배포: 새 캐시 버전(v1.4.6)', any('v1.4.6' in k for k in cached), cached)
     ctx.close()
 
     # ---------- 모바일 ----------

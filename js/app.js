@@ -543,14 +543,15 @@
       [['pdash', '📊', '대시보드'], ['papprove', '✅', '승인'], ['pmission', '🎯', '미션'], ['pschedule', '📅', '일정'], ['plearn', '📚', '학습'], ['phanja', '🈶', '한자'], ['psettings', '⚙️', '설정']] :
       [['home', '🏠', '홈'], ['schedule', '📅', '일정'], ['missions', '📋', '미션'], ['learn', '📚', '학습'], ['hanja', '🈶', '한자'], ['shop', '🛒', '상점']];
 
-    return '<div class="app">' +
+    /* 한자 탐험 월드는 화면을 꽉 채워 보여 줌 (부모 미리보기 때는 사이드 메뉴 유지) */
+    return '<div class="app' + (!isParent && view === 'hanja' && !preview ? ' hjfull' : '') + '">' +
       '<aside class="side">' + brand + switchBlock +
         (kidHome
           ? '<div class="side-hint"><span class="sh-ic">🏠</span><b>메뉴는 홈 화면에 있어요</b><span>하고 싶은 화면을 카드에서 골라요</span></div>'
           : '<div class="snav">' + sideNav + '</div>') +
         '<div class="side-foot">' + footChips +
           '<button class="logout" data-act="logout">↩ 로그아웃</button>' +
-          '<div class="logout" style="font-size:10px;opacity:.7">우리 아이 플래너 v1.4.5</div>' +
+          '<div class="logout" style="font-size:10px;opacity:.7">우리 아이 플래너 v1.4.6</div>' +
         '</div>' +
       '</aside>' +
       '<div class="main">' +

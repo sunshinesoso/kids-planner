@@ -85,7 +85,7 @@ def flows(page, base):
     login_as(page, 'daon')
     page.wait_for_timeout(300)
     check('[복원] 둘째 로그인', page.evaluate("KP.session.role") == 'daon')
-    check('[복원] 둘째 홈 표시', page.is_visible('.hud'))
+    check('[복원] 둘째 홈 표시', page.is_visible('.hwho-n') or page.is_visible('.hero'))
     shot(page, 'imp-05-kid-home.png')
 
 

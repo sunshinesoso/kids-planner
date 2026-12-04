@@ -147,6 +147,16 @@
         s.accounts.parent = { id: s.family.id, pw: s.family.pw, role: 'parent' };
       }
       s.v = 2;
+      /* 기본 한자 미션 이름 변경: 예전에 저장된 '한자 공부하기' → '한자 탐험 월드' */
+      if (s.missions && typeof s.missions === 'object') {
+        Object.keys(s.missions).forEach(function (cid) {
+          var list = s.missions[cid];
+          if (!Array.isArray(list)) return;
+          list.forEach(function (mm) {
+            if (mm && mm.id === 'hanja' && mm.title === '한자 공부하기') mm.title = '한자 탐험 월드';
+          });
+        });
+      }
       if (!s.settings.gemini) s.settings.gemini = base.settings.gemini;
       if (!s.settings.firebase) s.settings.firebase = base.settings.firebase;
       else {

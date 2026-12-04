@@ -43,7 +43,10 @@ def logout(page):
     for sel in ('.side [data-act="logout"]', '.topbar [data-act="logout"]'):
         if page.is_visible(sel):
             page.click(sel)
-            break
+            page.wait_for_timeout(250)
+            return
+    # 한자 탐험 월드처럼 사이드 메뉴를 숨긴 화면에서는 앱 API로 로그아웃
+    page.evaluate("KP.logout()")
     page.wait_for_timeout(250)
 
 def to_account(page, ident='jihun', pw='1234'):

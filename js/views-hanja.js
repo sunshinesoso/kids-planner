@@ -320,7 +320,7 @@
         if (act === 'hjSub') extra = ' data-sub="' + s[0] + '"';
         return '<button class="hj-sc tone-' + s[5] + '" data-act="' + act + '"' + extra + '>' +
           '<span class="sc-h"><span class="sc-ic">' + s[1] + '</span><b>' + s[2] + '</b></span>' +
-          '<em class="sc-d">' + s[3] + '</em><span class="sc-go">›</span></button>';
+          '<span class="sc-b"><em class="sc-d">' + s[3] + '</em><span class="sc-go">›</span></span></button>';
       }).join('') + '</div>';
   }
 

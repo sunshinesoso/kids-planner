@@ -297,6 +297,31 @@ img{max-width:100%}
 .hero .himg img{height:100%; width:auto; filter:drop-shadow(0 8px 12px rgba(0,0,0,.3))}
 @media (max-width:620px){ .hero .himg{height:120px} .hero .hv h2{font-size:19px} }
 
+/* 히어로 배너 안에 함께 보여 주는 아이 정보 (LV · 이름 · XP · P) */
+.hero .hv .hwho{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.hwho-av{width:42px; height:42px; flex:0 0 42px; border-radius:13px; background:linear-gradient(180deg,#fff6dc,#ffe3a3);
+  border:2px solid rgba(255,255,255,.72); display:flex; align-items:flex-end; justify-content:center; overflow:hidden;
+  box-shadow:0 3px 0 rgba(40,20,80,.2), inset 0 2px 0 rgba(255,255,255,.6)}
+.hwho-av img{height:100%; width:auto}
+.hwho-lv{background:linear-gradient(180deg,#ffe08a,#f0b32a); color:#4a2d00; border-radius:10px; padding:2px 9px; font-size:10.5px; font-weight:900;
+  box-shadow:0 2px 0 rgba(120,80,10,.35), inset 0 1px 0 rgba(255,255,255,.65)}
+.hwho-n{font-size:16.5px; font-weight:900; color:#fff; letter-spacing:-.3px}
+.hwho-g{font-size:11px; font-weight:800; color:#e2d8ff; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.22); border-radius:9px; padding:2px 8px}
+.hwho-edit{background:none; border:0; font-size:13px; padding:2px; cursor:pointer; line-height:1}
+.hwho-p{margin-left:auto; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.3); border-radius:999px;
+  padding:4px 12px; font-size:13.5px; font-weight:900; color:#ffd76a; white-space:nowrap}
+.hwho-p small{font-size:10px; margin-left:2px}
+.hero .hxp{display:flex; align-items:center; gap:8px}
+.hero .hxp .bar{flex:1; max-width:440px; height:9px; background:rgba(255,255,255,.18); border-radius:999px; overflow:hidden}
+.hero .hxp .bar i{display:block; height:100%; border-radius:999px; background:linear-gradient(180deg,#ffe9a6,#f0b32a)}
+.hero .hxp em{font-style:normal; font-size:10.5px; font-weight:900; color:#e6dcff; white-space:nowrap}
+@media (max-width:620px){
+  .hero .hv .hwho{gap:6px}
+  .hwho-n{font-size:14px}
+  .hwho-av{width:34px; height:34px; flex:0 0 34px; border-radius:10px}
+  .hwho-p{font-size:12px; padding:3px 9px}
+}
+
 .quick{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px}
 .qcard{
   background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:12px 12px;

@@ -139,20 +139,38 @@
   }
 
   KP.views.kidHome = function () {
-    var id = KP.activeChild(), m = S.meta(id);
+    var id = KP.activeChild(), c = S.child(id), m = S.meta(id);
     var missions = S.missions(id), done = S.doneCount(id);
     var left = missions.length - done;
     var gl = S.gameLeft(id);
+    var need = S.xpNeed(c);
+    var dow = U.todayDow();
+    var semToday = KP.schedMode() === 'semester';
+    var routine = KP.schedDay(id, dow).filter(function (b) { return b.time; });
+    var nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+    var nextBlocks = routine.filter(function (b) {
+      var p = (b.time || '').split(':');
+      return p.length === 2 && (Number(p[0]) * 60 + Number(p[1])) >= nowMin - 30;
+    }).slice(0, 4);
+    if (!nextBlocks.length) nextBlocks = routine.slice(0, 3);
 
     var rows = missions.slice(0, 5).map(function (mm) { return missionRow(id, mm); }).join('');
+    var notif = notifBanner(id);
 
     return '' +
-      hud(id) +
-      '<div style="height:14px"></div>' +
-      notifBanner(id) +
+      (notif ? notif + '<div style="height:12px"></div>' : '') +
       '<div class="hero">' +
         '<div class="hv">' +
-          '<div class="hi">' + U.greeting() + ', ' + m.name + '!</div>' +
+          '<div class="hwho">' +
+            '<span class="hwho-av"><img src="' + m.avatar + '" alt=""></span>' +
+            '<span class="hwho-lv">LV.' + c.level + '</span>' +
+            '<b class="hwho-n">' + m.label + ' ' + m.name + '</b>' +
+            '<span class="hwho-g">' + m.grade + '</span>' +
+            (KP.canEditName(id) ? '<button class="hwho-edit" data-act="editName" data-id="' + id + '" title="별명 바꾸기" aria-label="별명 바꾸기">✏️</button>' : '') +
+            '<span class="hwho-p">' + won(c.p) + '<small>P</small></span>' +
+          '</div>' +
+          '<div class="hxp"><div class="bar gold"><i style="width:' + pct(c.xp, need) + '%"></i></div><em>' + c.xp + ' / ' + need + ' XP</em></div>' +
+          '<div class="hi">' + U.greeting() + '!</div>' +
           '<h2>' + (left > 0 ? '오늘 미션 ' + left + '개가 남았어요' : '오늘 미션을 모두 끝냈어요! 🎉') + '</h2>' +
           '<p>' + (left > 0 ? '하나씩 클리어하고 포인트를 모아 봐요.' : '보너스까지 챙겼다면 최고예요. 내일도 화이팅!') + '</p>' +
           '<div class="hstat">' +
@@ -166,11 +184,33 @@
       '<div style="height:14px"></div>' +
       '<div class="sec-title">메뉴 <span class="hint">하고 싶은 걸 고르라 해요</span></div>' +
       kidMenuCards(id) +
-      '<div class="sec-title" style="margin-top:18px">오늘의 미션 <span class="hint">' + done + ' / ' + missions.length + ' 완료</span></div>' +
-      missionSummary(id) +
-      '<div class="mlist" style="margin-top:8px">' + rows + '</div>' +
-      '<div style="margin-top:8px">' + bonusCard(id) + '</div>' +
-      '<div style="margin-top:10px;text-align:right"><button class="linkish" data-act="go" data-view="missions">미션 전체 보기 →</button></div>';
+      '<div class="split" style="margin-top:18px">' +
+        '<div>' +
+          '<div class="sec-title">오늘의 미션 <span class="hint">' + done + ' / ' + missions.length + ' 완료</span></div>' +
+          missionSummary(id) +
+          '<div class="mlist" style="margin-top:8px">' + rows + '</div>' +
+          '<div style="margin-top:8px">' + bonusCard(id) + '</div>' +
+          '<div style="margin-top:10px;text-align:right"><button class="linkish" data-act="go" data-view="missions">미션 전체 보기 →</button></div>' +
+        '</div>' +
+        '<div>' +
+          '<div class="sec-title">오늘의 일정 <span class="hint">' + U.dayLabel(S.today()) + ' · ' + (semToday ? '학기 중' : '방학') + '</span></div>' +
+          '<div class="card pad" style="display:flex;flex-direction:column;gap:10px">' +
+            (nextBlocks.length ? nextBlocks.map(function (b) {
+              var stt = b.missionId ? S.missionState(id, b.missionId) : null;
+              var doneB = stt && stt.state === 'done';
+              var klabel = U.kindLabel(b.kind || 'school');
+              return '<div style="display:flex;gap:9px;align-items:center">' +
+                '<span style="flex:0 0 ' + (semToday ? '86px' : '46px') + ';font-size:12px;font-weight:900;color:#8a7fae" class="mono">' + esc(U.blockTime(b) || b.time || '') + '</span>' +
+                '<span style="width:9px;height:9px;border-radius:50%;background:' + (doneB ? '#4cc46a' : '#ded5f2') + ';flex:0 0 9px"></span>' +
+                '<span style="flex:1;font-size:13px;font-weight:800;color:#3b2a66">' + esc(b.title) +
+                  (klabel ? ' <span class="ktag ' + esc(b.kind || 'school') + '">' + esc(klabel) + '</span>' : '') + '</span>' +
+                (doneB ? '<span class="status-tag done">완료</span>' : '') +
+                '</div>';
+            }).join('') : '<div class="empty"><div class="em">🌤</div>' + (semToday ? '오늘은 학교 수업이 없어요. 푹 쉬어요!' : '오늘은 일정이 없어요. 푹 쉬어요!') + '</div>') +
+            '<button class="btn ghost sm" data-act="go" data-view="schedule">일정 전체 보기 →</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
   };
 
   /* ---------------- 일정 ---------------- */

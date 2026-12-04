@@ -557,14 +557,14 @@
   var MISSIONS = {
     jihun: [
       { id: 'vocab', icon: '🔤', title: '영단어 10개 외우기', target: '매일 10개', p: 30, xp: 10 },
-      { id: 'hanja', icon: '🈶', title: '한자 공부하기', target: '매일 5자', p: 20, xp: 10 },
+      { id: 'hanja', icon: '🈶', title: '한자 탐험 월드', target: '매일 5자', p: 20, xp: 10 },
       { id: 'read', icon: '📖', title: '책 20분 읽기', target: '매일 20분', p: 30, xp: 10 },
       { id: 'doyo', icon: '📗', title: '도요새 학습지', target: '매일 1장', p: 30, xp: 10 },
       { id: 'tidy', icon: '🧹', title: '방 정리하기', target: '매일 1회', p: 20, xp: 10 }
     ],
     daon: [
       { id: 'vocab', icon: '🔤', title: '영단어 3개 외우기', target: '매일 3개', p: 20, xp: 10 },
-      { id: 'hanja', icon: '🈶', title: '한자 공부하기', target: '매일 3자', p: 15, xp: 10 },
+      { id: 'hanja', icon: '🈶', title: '한자 탐험 월드', target: '매일 3자', p: 15, xp: 10 },
       { id: 'read', icon: '📖', title: '책 15분 읽기', target: '매일 15분', p: 20, xp: 10 },
       { id: 'doyo', icon: '📗', title: '도요새 학습지', target: '매일 1장', p: 20, xp: 10 },
       { id: 'tidy', icon: '🧸', title: '장난감 정리하기', target: '매일 1회', p: 15, xp: 10 }

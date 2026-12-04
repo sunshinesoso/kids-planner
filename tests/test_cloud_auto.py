@@ -130,7 +130,7 @@ def desktop(page, base):
     login_as(page, 'daon76', '3333')
     page.wait_for_timeout(400)
     check('[로그인] 둘째 계정으로 입장', page.evaluate("KP.session.role") == 'daon')
-    check('[로그인] 아이 홈 표시', page.is_visible('.hud') or page.is_visible('.page'))
+    check('[로그인] 아이 홈 표시', page.is_visible('.hero') or page.is_visible('.page'))
 
     # ---------- 2) 부모 설정: 자동 연결 표시 ----------
     page.evaluate("KP.logout()")

@@ -1,4 +1,4 @@
-"""아이 홈 전체 카드화 + 학습 놀이터 한자→한자 탐험 월드 (v1.4.5) 검증"""
+"""아이 홈 전체 카드화 + 학습 놀이터 한자→한자 탐험 월드 (v1.4.6) 검증"""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import run, create_accounts, login_as
@@ -46,7 +46,7 @@ def flows(page, base, tag, mobile=False):
         else:
             assert page.locator(sel).is_visible(), '%s 가 PC 홈 사이드에 없음' % sel
     if not mobile:
-        assert 'v1.4.5' in page.inner_text('.side-foot'), '사이드 버전 표기가 v1.4.5가 아님'
+        assert 'v1.4.6' in page.inner_text('.side-foot'), '사이드 버전 표기가 v1.4.6가 아님'
         assert page.locator('.side-hint').is_visible(), '사이드 안내가 없음'
     assert '학습지 · 영단어 · 오답노트' in page.inner_text('.kmenu'), '오늘의 학습 카드 설명이 다름'
     ov = overflow(page)
