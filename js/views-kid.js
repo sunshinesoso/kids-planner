@@ -82,13 +82,14 @@
 
   /* ---------------- 홈 ---------------- */
   KP.views.kidHome = function () {
-    var id = S.state.ui.childId, c = S.child(id), m = S.meta(id);
+    var id = KP.activeChild(), c = S.child(id), m = S.meta(id);
     var missions = S.missions(id), done = S.doneCount(id);
     var left = missions.length - done;
     var v = S.vocabToday(id), h = S.hanjaToday(id);
     var gl = S.gameLeft(id), used = S.gameToday(id);
     var dow = U.todayDow();
-    var routine = S.routine(id, dow).filter(function (b) { return b.time; });
+    var semToday = KP.schedMode() === 'semester';
+    var routine = KP.schedDay(id, dow).filter(function (b) { return b.time; });
     var nowMin = new Date().getHours() * 60 + new Date().getMinutes();
     var nextBlocks = routine.filter(function (b) {
       var p = (b.time || '').split(':');
@@ -131,18 +132,20 @@
           '<div style="margin-top:10px;text-align:right"><button class="linkish" data-act="go" data-view="missions">미션 전체 보기 →</button></div>' +
         '</div>' +
         '<div>' +
-          '<div class="sec-title">오늘의 일정 <span class="hint">' + U.dayLabel(S.today()) + '</span></div>' +
+          '<div class="sec-title">오늘의 일정 <span class="hint">' + U.dayLabel(S.today()) + ' · ' + (semToday ? '학기 중' : '방학') + '</span></div>' +
           '<div class="card pad" style="display:flex;flex-direction:column;gap:10px">' +
             (nextBlocks.length ? nextBlocks.map(function (b) {
               var stt = b.missionId ? S.missionState(id, b.missionId) : null;
               var doneB = stt && stt.state === 'done';
+              var klabel = U.kindLabel(b.kind || 'school');
               return '<div style="display:flex;gap:9px;align-items:center">' +
-                '<span style="flex:0 0 46px;font-size:12px;font-weight:900;color:#8a7fae">' + esc(b.time || '') + '</span>' +
+                '<span style="flex:0 0 ' + (semToday ? '86px' : '46px') + ';font-size:12px;font-weight:900;color:#8a7fae" class="mono">' + esc(U.blockTime(b) || b.time || '') + '</span>' +
                 '<span style="width:9px;height:9px;border-radius:50%;background:' + (doneB ? '#4cc46a' : '#ded5f2') + ';flex:0 0 9px"></span>' +
-                '<span style="flex:1;font-size:13px;font-weight:800;color:#3b2a66">' + esc(b.title) + '</span>' +
+                '<span style="flex:1;font-size:13px;font-weight:800;color:#3b2a66">' + esc(b.title) +
+                  (klabel ? ' <span class="ktag ' + esc(b.kind || 'school') + '">' + esc(klabel) + '</span>' : '') + '</span>' +
                 (doneB ? '<span class="status-tag done">완료</span>' : '') +
                 '</div>';
-            }).join('') : '<div class="empty"><div class="em">🌤</div>오늘은 일정이 없어요. 푹 쉬어요!</div>') +
+            }).join('') : '<div class="empty"><div class="em">🌤</div>' + (semToday ? '오늘은 학교 수업이 없어요. 푹 쉬어요!' : '오늘은 일정이 없어요. 푹 쉬어요!') + '</div>') +
             '<button class="btn ghost sm" data-act="go" data-view="schedule">일정 전체 보기</button>' +
           '</div>' +
           '<div class="sec-title">오늘의 학습 <span class="hint">매일 조금씩</span></div>' +
@@ -156,9 +159,11 @@
 
   /* ---------------- 일정 ---------------- */
   KP.views.kidSchedule = function () {
-    var id = S.state.ui.childId;
+    var id = KP.activeChild();
     var dow = (KP.ui.schedDow === undefined || KP.ui.schedDow === null) ? U.todayDow() : KP.ui.schedDow;
-    var blocks = S.routine(id, dow);
+    var mode = KP.schedMode();
+    var sem = mode === 'semester';
+    var blocks = KP.schedDay(id, dow);
     var names = ['일', '월', '화', '수', '목', '금', '토'];
     var nowMin = new Date().getHours() * 60 + new Date().getMinutes();
     var today = U.todayDow();
@@ -167,37 +172,53 @@
       var done = stt && stt.state === 'done';
       var wait = stt && stt.state === 'pending';
       var parts = (b.time || '').split(':');
-      var isNow = dow === today && parts.length === 2 && Math.abs((Number(parts[0]) * 60 + Number(parts[1])) - nowMin) < 45;
+      var eparts = (b.end || '').split(':');
+      var sMin = dow === today && parts.length === 2 ? Number(parts[0]) * 60 + Number(parts[1]) : null;
+      var eMin = eparts.length === 2 ? Number(eparts[0]) * 60 + Number(eparts[1]) : null;
+      var isNow = sMin !== null && eMin !== null
+        ? (nowMin >= sMin - 5 && nowMin <= eMin)
+        : (sMin !== null && nowMin >= sMin - 10 && nowMin < sMin + 45);
       var mission = b.missionId ? S.mission(id, b.missionId) : null;
-      return '<div class="tl-row ' + (done ? 'done' : '') + (isNow ? ' now' : '') + '">' +
-        '<span class="tt">' + esc(b.time || '--:--') + '</span>' +
+      var kind = b.kind || 'school';
+      var klabel = U.kindLabel(kind);
+      if (klabel && String(b.title).replace(/\s/g, '') === klabel) klabel = ''; /* 이름과 같은 종류표시는 뺌 */
+      return '<div class="tl-row sem ' + (done ? 'done ' : '') + (isNow ? 'now ' : '') +
+          (kind === 'after' ? 'afterschool ' : '') + (kind === 'academy' ? 'academy' : '') + '">' +
+        '<span class="tt">' + esc(U.blockTime(b) || '--:--') + '</span>' +
         '<span class="dot"></span>' +
         '<span class="tl-t">' + esc(b.title) +
+          (klabel ? ' <span class="ktag ' + esc(kind) + '">' + esc(klabel) + '</span>' : '') +
           (mission ? ' <small>' + mission.p + 'P</small>' : '') +
           (isNow ? ' <span class="status-tag wait">지금</span>' : '') +
+          (b.note ? '<span class="sem-note">' + esc(b.note) + '</span>' : '') +
         '</span>' +
         '<span class="tl-a">' + (done ? '<span class="status-tag done">완료</span>' : wait ? '<span class="status-tag wait">승인 대기</span>' : (mission ? '<button class="btn xs ghost" data-act="askMission" data-id="' + mission.id + '">완료 요청</button>' : '')) + '</span>' +
         '</div>';
-    }).join('') : '<div class="empty"><div class="em">🌈</div>' + names[dow] + '요일은 일정이 없어요.<br>푹 쉬는 날이에요!</div>';
+    }).join('') : '<div class="empty"><div class="em">🌈</div>' + names[dow] + '요일은 ' + (sem ? '학교 수업' : '일정') + '이 없어요.<br>푹 쉬는 날이에요!</div>';
 
+    var headTitle = dow === today ? U.dayLabel(S.today()) : names[dow] + '요일';
     return '' +
-      '<div class="page-head"><div class="ph-t"><div class="eyebrow">오늘의 일정</div><div class="h1">' + U.dayLabel(S.today()) + ' <small>' + names[dow] + '요일 루틴</small></div>' +
-      '<div class="sub">시간보다 순서대로 하나씩! 방과후·학원 시간이 나오면 부모님이 넣어 주세요.</div></div></div>' +
+      '<div class="page-head"><div class="ph-t"><div class="eyebrow">오늘의 일정</div><div class="h1">' + headTitle + ' <small>' + (sem ? '학기 중 시간표' : '방학 루틴') + '</small></div>' +
+      '<div class="sub">' + (sem ? '학교 시간표와 방과후·학원 시간이에요. 시간보다 순서대로 하나씩!' : '방학 동안의 하루 루틴이에요. 시간이 바뀌면 부모님이 고쳐 주세요.') + '</div></div></div>' +
+      '<div class="seg" style="margin-bottom:12px">' +
+        '<button class="' + (sem ? 'on' : '') + '" data-act="schedMode" data-mode="semester">🏫  학기 중 시간표</button>' +
+        '<button class="' + (!sem ? 'on' : '') + '" data-act="schedMode" data-mode="vacation">🌴 방학 루틴</button>' +
+      '</div>' +
       '<div class="daybar"><div class="daytab">' + names.map(function (n, i) {
         return '<button class="' + (i === dow ? 'on' : '') + (i === 0 ? ' sun' : '') + (i === 6 ? ' sat' : '') + '" data-act="schedDow" data-dow="' + i + '">' + n + '</button>';
       }).join('') + '</div>' +
       '<span class="hint" style="margin-left:auto">' + (dow === today ? '오늘' : names[dow] + '요일') + ' · ' + blocks.length + '개 일정</span></div>' +
       '<div class="timeline">' + body + '</div>' +
-      '<div class="tl-note" style="margin-top:12px"><span class="ic">🔔</span>일정을 끝내고 [완료 요청]을 누르면 부모님 확인 후 포인트가 지급돼요.</div>' +
-      '<div class="card pad" style="margin-top:16px;background:#fbf7ff">' +
+      '<div class="tl-note" style="margin-top:12px"><span class="ic">🔔</span>' + (sem ? '학기 중 일정은 학교 시간표대로 보여요. 방과후·학원 시간이 바뀌면 부모님이 일정 관리에서 고쳐 주세요.' : '일정을 끝내고 [완료 요청]을 누르면 부모님 확인 후 포인트가 지급돼요.') + '</div>' +
+      (sem ? '' : '<div class="card pad" style="margin-top:16px;background:#fbf7ff">' +
         '<b style="font-size:13px">📌 우리 집 방학 규칙</b>' +
         '<div class="hint" style="margin-top:5px;line-height:1.7">· 매일: 영단어 ' + (id === 'jihun' ? '10개' : '3개') + ' + 한자 + 책 읽기<br>· 월·수·금: 수학 데이 (EBS · 기초 개념 · 빨간펜' + (id === 'jihun' ? ' · 상위권 수학' : '') + ')<br>· 화·목: 영어·국어 데이 (EBS · 영어 읽기·문법 · 빨간펜 · 도요새)<br>· 토: 오답노트 + 밀린 공부 · 일: 휴식</div>' +
-      '</div>';
+      '</div>');
   };
 
   /* ---------------- 미션 ---------------- */
   KP.views.kidMissions = function () {
-    var id = S.state.ui.childId;
+    var id = KP.activeChild();
     var rows = S.missions(id).map(function (m) { return missionRow(id, m); }).join('');
     var total = S.missions(id).length, done = S.doneCount(id);
     var pending = S.pending(id);
@@ -221,7 +242,7 @@
   /* ---------------- 학습 (학습지·단어·한자·오답) ---------------- */
   KP.views.kidLearn = function () {
     if (KP.quiz) return quizScreen();
-    var id = S.state.ui.childId;
+    var id = KP.activeChild();
     var tab = KP.ui.learnTab || 'sheet';
     var tabs = [
       ['sheet', '📚 학습지'], ['vocab', '🔤 영단어'], ['hanja', '🈶 한자'], ['wrong', '📝 오답노트']
@@ -288,7 +309,7 @@
     var h = S.hanjaToday(id);
     return '' +
       '<div class="learn-hero"><div class="lh-ic">🈶</div><div class="lh-t"><b>오늘의 한자 ' + h.chars.length + '자</b>' +
-      '<span>음과 뜻을 익히고 4지선다로 확인해요</span></div><div class="lh-p">' + (h.done ? '완료<b>' + h.score + '/' + h.total + '</b>' : '도전<b>READY</b>') + '</div></div>' +
+      '<span>음과 뜻을 익히고 문제로 확인해요</span></div><div class="lh-p">' + (h.done ? '완료<b>' + h.score + '/' + h.total + '</b>' : '도전<b>READY</b>') + '</div></div>' +
       '<div class="hanja-grid" style="margin:14px 0">' + h.chars.map(function (c) {
         return '<div class="hcard"><div class="hc">' + esc(c[0]) + '</div><div class="hs">' + esc(c[1]) + ' · ' + esc(c[2]) + '</div><div class="hm">' + (c[3] ? esc(c[3]) : '') + '</div></div>';
       }).join('') + '</div>' +
@@ -324,7 +345,7 @@
         (list.length ? '<button class="btn sm" style="margin-left:auto" data-act="startQuiz" data-mode="wrong">틀린 문제만 다시 풀기</button>' : '') + '</div>' +
       (list.length ? list.slice(0, 30).map(function (w) {
         return '<div class="wrong-item" style="margin-bottom:8px"><div class="wi-n">' + w.count + '</div>' +
-          '<div class="wi-b"><b>' + esc(w.q) + '</b><div class="wi-m"><span class="tag-soft">' + esc(w.subjectName) + '</span><span>' + esc(w.unitName) + '</span><span>· ' + U.shortDay(w.lastAt.slice(0, 10)) + ' 틀림</span></div></div>' +
+          '<div class="wi-b"><b>' + U.math(w.q) + '</b><div class="wi-m"><span class="tag-soft">' + esc(w.subjectName) + '</span><span>' + esc(w.unitName) + '</span><span>· ' + U.shortDay(w.lastAt.slice(0, 10)) + ' 틀림</span></div></div>' +
           '<span class="wi-a">오답 ' + w.count + '번</span></div>';
       }).join('') : '<div class="empty"><div class="em">🌱</div>아직 오답이 없어요.<br>학습지를 풀면 틀린 문제가 여기에 모여요!</div>');
   }
@@ -379,7 +400,7 @@
 
   KP.startQuiz = function (mode, opts) {
     opts = opts || {};
-    var id = S.state.ui.childId;
+    var id = KP.activeChild();
     var quiz = { mode: mode, childId: id, idx: 0, answers: [], questions: [], title: '', subtitle: '', answered: false };
     if (mode === 'worksheet') {
       var unit = S.findUnit(id, opts.subject, opts.unit);
@@ -470,7 +491,7 @@
         else if (i === q.picked) cls = 'bad';
       }
       return '<button class="opt ' + cls + '" data-act="quizAnswer" data-i="' + i + '"' + (answered ? ' disabled' : '') + '>' +
-        '<span class="num">' + (i + 1) + '</span><span>' + esc(o) + '</span>' +
+        '<span class="num">' + (i + 1) + '</span><span>' + U.math(o) + '</span>' +
         (answered && i === cur.answer ? '<span class="tick">✓</span>' : answered && i === q.picked ? '<span class="tick">✕</span>' : '') +
         '</button>';
     }).join('');
@@ -481,7 +502,7 @@
       feedback = '<div class="feedback ' + (ok ? 'ok' : 'bad') + '">' +
         '<div class="fb-h"><span class="ckc">' + (ok ? '✓' : '✕') + '</span>' + (ok ? '정답이에요!' : '아쉬워요, 다시 확인해 봐요') + '</div>' +
         (ok ? '' : '<div class="fb-x">내 답 <b>' + (q.picked + 1) + '번</b> · 정답은 <b>' + (cur.answer + 1) + '번</b>이에요.</div>') +
-        '<div class="fb-ex"><b>쉬운 해설</b>' + esc(cur.explain || '') + '</div>' +
+        '<div class="fb-ex"><b>쉬운 해설</b>' + U.math(cur.explain || '') + '</div>' +
         (cur.speak ? '<div class="fb-spk"><button class="btn sm ghost" data-act="speak" data-text="' + esc(cur.speak) + '">🔊 ' + esc(cur.speak) + ' 발음 듣기</button></div>' : '') +
         '</div>';
     }
@@ -498,7 +519,7 @@
         '<div class="q-meta"><span class="tag-soft">' + esc(q.mode === 'worksheet' ? q.subtitle : q.title) + '</span>' +
           (cur.subjectName ? '<span class="tag-soft">' + esc(cur.subjectName) + '</span>' : '') +
           (cur.unitName ? '<span class="chip">' + esc(cur.unitName) + '</span>' : '') + '</div>' +
-        '<div class="q-text">' + esc(cur.q) +
+        '<div class="q-text">' + U.math(cur.q) +
           (cur.speak && cur.speakInPrompt !== false ? ' <button class="spk q-spk" data-act="speak" data-text="' + esc(cur.speak) + '" aria-label="발음 듣기" title="발음 듣기">🔊</button>' : '') +
         '</div>' +
         '<div class="opts">' + opts + '</div>' +
@@ -539,7 +560,7 @@
 
   /* ---------------- 상점 ---------------- */
   KP.views.kidShop = function () {
-    var id = S.state.ui.childId, c = S.child(id);
+    var id = KP.activeChild(), c = S.child(id);
     var cat = KP.ui.shopCat || 'all';
     var cats = [['all', '전체'], ['game', '게임시간'], ['weapon', '무기·도구'], ['armor', '갑옷·날개'], ['hat', '모자·펫']];
     var items = S.state.shop.filter(function (i) { return cat === 'all' || i.category === cat; });
@@ -576,7 +597,7 @@
   };
 
   KP.openItem = function (itemId) {
-    var id = S.state.ui.childId, c = S.child(id);
+    var id = KP.activeChild(), c = S.child(id);
     var it = S.state.shop.filter(function (x) { return x.id === itemId; })[0];
     if (!it) return;
     var qty = 1;
@@ -614,7 +635,7 @@
   };
 
   KP.doBuy = function (itemId) {
-    var id = S.state.ui.childId;
+    var id = KP.activeChild();
     var qty = KP._buyQty || 1;
     var res = S.requestShop(id, itemId, qty);
     U.closeModal();
@@ -651,7 +672,7 @@
   }
 
   KP.views.kidCharacter = function () {
-    var id = S.state.ui.childId, c = S.child(id), m = S.meta(id);
+    var id = KP.activeChild(), c = S.child(id), m = S.meta(id);
     var slots = [['hat', '모자'], ['weapon', '무기'], ['armor', '갑옷'], ['cape', '망토·날개'], ['pet', '펫']];
     var equippedCount = Object.keys(c.equipped).filter(function (k) { return c.equipped[k]; }).length;
     return '' +
@@ -693,7 +714,7 @@
 
   /* ---------------- 게임시간 ---------------- */
   KP.views.kidGame = function () {
-    var id = S.state.ui.childId, c = S.child(id);
+    var id = KP.activeChild(), c = S.child(id);
     var left = S.gameLeft(id), granted = c.game.granted, usedTotal = S.gameUsed(id);
     var today = S.gameToday(id);
     var sessions = c.game.sessions.slice(0, 8);
@@ -746,7 +767,7 @@
 
   /* ---------------- 성장 리포트 ---------------- */
   KP.views.kidGrowth = function () {
-    var id = S.state.ui.childId;
+    var id = KP.activeChild();
     var wk = S.weekStats(id), wp = S.weekPoints(id), ws = S.wrongStats(id), st = S.streak(id);
     var donutPct = wk.pct;
     return '' +
@@ -787,7 +808,7 @@
 
   /* ---------------- 교재 ---------------- */
   KP.views.kidBooks = function () {
-    var id = S.state.ui.childId;
+    var id = KP.activeChild();
     var books = S.books(id);
     return '' +
       '<div class="page-head"><div class="ph-t"><div class="eyebrow">내 교재</div><div class="h1">오늘 몇 쪽까지 했지?</div>' +
@@ -807,7 +828,7 @@
 
   /* ---------------- 초기 안내 ---------------- */
   KP.views.kidNotifications = function () {
-    var id = S.state.ui.childId;
+    var id = KP.activeChild();
     var list = S.state.notifications.filter(function (n) { return n.childId === id; });
     return '<div class="page-head"><div class="ph-t"><div class="eyebrow">알림</div><div class="h1">부모님 알림</div></div></div>' +
       (list.length ? list.map(function (n) {

@@ -131,43 +131,56 @@
   KP.views.pschedule = function () {
     var id = KP.ui.pchild || 'jihun';
     var dow = KP.ui.pdow === undefined || KP.ui.pdow === null ? U.todayDow() : KP.ui.pdow;
+    var mode = KP.schedMode();
+    var sem = mode === 'semester';
     var names = ['일', '월', '화', '수', '목', '금', '토'];
-    var blocks = S.routine(id, dow);
+    var blocks = KP.schedDay(id, dow);
     var missions = S.missions(id);
     return '' +
-      '<div class="page-head"><div class="ph-t"><div class="eyebrow">일정 관리</div><div class="h1">요일별 루틴 짜기</div>' +
-      '<div class="sub">방과후·학원 시간이 나오면 블록을 추가하고 시간을 바꿔 주세요. 위아래로 순서도 바꿀 수 있어요.</div></div></div>' +
+      '<div class="page-head"><div class="ph-t"><div class="eyebrow">일정 관리</div><div class="h1">' + (sem ? '학기 중 시간표' : '방학 요일별 루틴') + '</div>' +
+      '<div class="sub">' + (sem ? '학교 수업과 방과후·돌봄·학원 시간을 요일별로 고칠 수 있어요. 시간을 바꾸면 아이 화면에 바로 반영돼요.' : '방학 동안의 하루 루틴이에요. 블록을 추가하고 시간을 바꿔 주세요. 위아래로 순서도 바꿀 수 있어요.') + '</div></div></div>' +
+      '<div class="seg" style="margin-bottom:10px">' +
+        '<button class="' + (sem ? 'on' : '') + '" data-act="schedMode" data-mode="semester">🏫 학기 중 시간표</button>' +
+        '<button class="' + (!sem ? 'on' : '') + '" data-act="schedMode" data-mode="vacation">🌴 방학 루틴</button>' +
+      '</div>' +
       '<div class="seg" style="margin-bottom:10px">' + ['jihun', 'daon'].map(function (cid) {
         return '<button class="' + (cid === id ? 'on' : '') + '" data-act="pchild" data-id="' + cid + '">' + S.meta(cid).label + ' ' + S.meta(cid).name + '</button>';
       }).join('') + '</div>' +
       '<div class="daybar"><div class="daytab">' + names.map(function (n, i) {
         return '<button class="' + (i === dow ? 'on' : '') + (i === 0 ? ' sun' : '') + (i === 6 ? ' sat' : '') + '" data-act="pdow" data-dow="' + i + '">' + n + '</button>';
       }).join('') + '</div><span class="hint" style="margin-left:auto">' + names[dow] + '요일 · ' + blocks.length + '블록</span></div>' +
-      '<div class="card"><div style="padding:10px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px">' +
+      '<div class="card"><div style="padding:10px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
         '<b style="font-size:12.5px">' + S.meta(id).label + ' ' + S.meta(id).name + ' · ' + names[dow] + '요일</b><span class="sp"></span>' +
         '<button class="btn xs ghost" data-act="copyDay">다른 요일로 복사</button></div>' +
         (blocks.length ? blocks.map(function (b, i) {
-          return '<div class="tl-row" style="gap:8px;padding:9px 12px">' +
-            '<input class="input sm" type="time" value="' + esc(b.time || '') + '" data-change="blkTime" data-i="' + i + '" style="width:104px;flex:0 0 104px;padding:6px 7px">' +
-            '<input class="input sm" value="' + esc(b.title) + '" data-change="blkTitle" data-i="' + i + '" style="flex:1;min-width:0">' +
-            '<select class="select" data-change="blkMission" data-i="' + i + '" style="flex:0 0 118px;padding:6px 7px;font-size:12px">' +
+          return '<div class="tl-row" style="gap:6px;padding:9px 12px;flex-wrap:wrap">' +
+            '<input class="input sm" type="time" value="' + esc(b.time || '') + '" data-change="blkTime" data-i="' + i + '" title="시작" aria-label="시작 시각" style="width:134px;flex:0 0 134px;padding:6px 6px;font-size:12.5px">' +
+            '<span class="hint" style="flex:0 0 auto">~</span>' +
+            '<input class="input sm" type="time" value="' + esc(b.end || '') + '" data-change="blkEnd" data-i="' + i + '" title="끝" aria-label="끝나는 시각" style="width:134px;flex:0 0 134px;padding:6px 6px;font-size:12.5px">' +
+            '<input class="input sm" value="' + esc(b.title) + '" data-change="blkTitle" data-i="' + i + '" style="flex:1;min-width:110px" aria-label="일정 이름">' +
+            (sem ? '<span class="ktag ' + esc(b.kind || 'school') + '">' + esc(U.kindLabel(b.kind || 'school') === String(b.title).replace(/\s/g, '') ? '' : (U.kindLabel(b.kind || 'school') || '수업')) + '</span>' :
+            '<select class="select" data-change="blkMission" data-i="' + i + '" style="flex:0 0 112px;padding:6px 7px;font-size:12px">' +
               '<option value="">연결 없음</option>' + missions.map(function (m) { return '<option value="' + m.id + '"' + (b.missionId === m.id ? ' selected' : '') + '>' + esc(m.title) + '</option>'; }).join('') +
-            '</select>' +
-            '<div style="display:flex;gap:3px;flex:0 0 auto">' +
+            '</select>') +
+            '<div style="display:flex;gap:3px;flex:0 0 auto;margin-left:auto">' +
               '<button class="btn xs ghost" data-act="blkUp" data-i="' + i + '" title="위로">↑</button>' +
               '<button class="btn xs ghost" data-act="blkDown" data-i="' + i + '" title="아래로">↓</button>' +
               '<button class="btn xs ghost" data-act="blkDel" data-i="' + i + '" title="삭제">✕</button>' +
             '</div>' +
           '</div>';
-        }).join('') : '<div class="empty"><div class="em">📅</div>블록이 없어요. 아래 버튼으로 추가해 보세요.</div>') +
+        }).join('') : '<div class="empty"><div class="em">📅</div>' + (sem ? '이 요일에는 시간표가 없어요. 아래 버튼으로 추가하거나 기본 시간표를 불러와요.' : '블록이 없어요. 아래 버튼으로 추가해 보세요.') + '</div>') +
       '</div>' +
       '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">' +
         '<button class="addbtn" data-act="blkAdd">+ 블록 추가</button>' +
-        '<button class="addbtn" data-act="blkSample">기본 루틴 불러오기</button>' +
-        '<span class="hint" style="align-self:center">시간을 비워 두면 순서만 있는 블록이 돼요.</span>' +
+        '<button class="addbtn" data-act="blkSample">' + (sem ? '기본 시간표 불러오기' : '기본 루틴 불러오기') + '</button>' +
+        '<span class="hint" style="align-self:center">' + (sem ? '끝 시간을 비워 두면 시작 시간만 보여요.' : '시간을 비워 두면 순서만 있는 블록이 돼요.') + '</span>' +
       '</div>' +
-      '<div class="card pad" style="margin-top:16px;background:#f7f3ff"><b style="font-size:13px">📌 정해 둔 방학 구조</b>' +
-      '<div class="hint" style="margin-top:5px;line-height:1.7">매일 영단어·한자·책 읽기 · 월수금 수학 데이 · 화목 영어·국어 데이 · 토 오답노트 · 일 휴식<br>EBS 방학 시간표와 방과후·미술학원 시간이 나오면 이 화면에서 시간만 바꿔 주세요.</div></div>';
+      (sem ?
+        '<div class="card pad" style="margin-top:16px;background:#f7f3ff"><b style="font-size:13px">📌 학기 중 시간표</b>' +
+        '<div class="hint" style="margin-top:5px;line-height:1.7">' + esc(S.meta('jihun').name) + ': 월·화·목·금 6교시(하교 14:20) · 수 5교시(점심 뒤 하교 12:40) · 화·목 영어 방과후 15:50~16:30 · 수 요리 방과후 15:00~16:20<br>' +
+        esc(S.meta('daon').name) + ': 월·수 4교시 · 화·목·금 5교시 · 월 미술학원 14:00(귀가 15:10) · 목 미술학원 15:00(귀가 16:10) · 수 요리부 방과후 13:20~14:40 · 금 바둑 방과후 13:20~14:40 · 돌봄교실은 맞춤수업 뒤 마침</div></div>' :
+        '<div class="card pad" style="margin-top:16px;background:#f7f3ff"><b style="font-size:13px">📌 정해 둔 방학 구조</b>' +
+        '<div class="hint" style="margin-top:5px;line-height:1.7">매일 영단어·한자·책 읽기 · 월수금 수학 데이 · 화목 영어·국어 데이 · 토 오답노트 · 일 휴식<br>학기 중에는 위의 [학기 중 시간표]에서 학교·방과후 시간을 관리해요.</div></div>');
   };
 
   /* ---------------- 학습 관리 ---------------- */

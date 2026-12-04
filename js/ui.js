@@ -13,6 +13,62 @@
   }
   function pct(a, b) { return b ? Math.round(a / b * 100) : 0; }
   function won(n) { return Number(n || 0).toLocaleString('ko-KR'); }
+
+  /* ---------------- 분수 표기 ----------------
+     7/8 → 분자가 위, 분모가 아래인 세로 분수로 보여 줌.
+     아이들이 / 로 쓴 분수를 읽지 못해서 화면에서는 항상 이 모양으로 그린다.
+     1과 7/8 · 1 1/2 같은 대분수는 자연수 옆에 분수를 붙여 보여 줌.
+     날짜(2026/12/4, 12/4일, 12월/4)처럼 분수가 아닌 표기는 건드리지 않는다. */
+  var MATH_RE = /(\d+)\s*과\s*(\d+)\s*\/\s*(\d+)|(\d+)[ \u00a0](\d+)\s*\/\s*(\d+)|(\d+)\s*\/\s*(\d+)/g;
+  function fracSpan(num, den, label) {
+    return '<span class="frac" role="math" aria-label="' + esc(label) + '">' +
+      '<span class="fnum">' + esc(num) + '</span><span class="fden">' + esc(den) + '</span></span>';
+  }
+  function looksLikeDate(s, start) {
+    var rest = s.slice(start);
+    if (/^\d{1,4}\s*\/\s*\d{1,2}\s*\/\s*\d{1,2}/.test(rest)) return true;   /* 2026/12/4 */
+    if (/^\d{4}\s*\/\s*\d{1,2}/.test(rest)) return true;                     /* 2026/12 */
+    var tok = rest.match(/^\d+\s*\/\s*\d+/);
+    if (tok && /^\s*일/.test(rest.slice(tok[0].length))) return true;           /* 12/4일 */
+    if (/월\s*$/.test(s.slice(0, start))) return true;                          /* 12월/4 */
+    return false;
+  }
+  function mathHtml(text) {
+    var s = String(text == null ? '' : text);
+    if (s.indexOf('/') < 0) return esc(s);
+    var out = '', last = 0, guard = 0, m;
+    MATH_RE.lastIndex = 0;
+    while ((m = MATH_RE.exec(s)) && guard++ < 200) {
+      var start = m.index, end = m.index + m[0].length;
+      if (looksLikeDate(s, start)) continue; /* 날짜는 그대로 두고 다음 글자에서 다시 찾음 */
+      var whole = m[1] || m[4] || '';
+      var num = m[2] || m[5] || m[7];
+      var den = m[3] || m[6] || m[8];
+      if (!num || !den) continue;
+      out += esc(s.slice(last, start));
+      if (whole) {
+        out += '<span class="mixed">' + esc(whole) + fracSpan(num, den, whole + '과 ' + num + '/' + den) + '</span>';
+      } else {
+        out += fracSpan(num, den, num + '/' + den);
+      }
+      last = end;
+    }
+    out += esc(s.slice(last));
+    return out;
+  }
+
+  /* 일정 블록 시간 표기: 08:30~08:50 / 08:30 / ~13:40 */
+  function blockTime(b) {
+    if (!b) return '';
+    var t = b.time || '', e = b.end || '';
+    if (t && e) return t + ' ~ ' + e;
+    if (t) return t;
+    if (e) return '~ ' + e;
+    return '';
+  }
+  /* 학기 중 일정 종류 이름 */
+  var KIND_LABEL = { school: '', meal: '점심', home: '하교', after: '방과후', academy: '학원', care: '돌봄' };
+  function kindLabel(kind) { return KIND_LABEL[kind] || ''; }
   function dayLabel(day) {
     var d = new Date(day + 'T00:00:00');
     return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + ['일', '월', '화', '수', '목', '금', '토'][d.getDay()] + ')';
@@ -170,6 +226,7 @@
   KP.ui = {
     esc: esc, pct: pct, won: won, dayLabel: dayLabel, shortDay: shortDay, hhmm: hhmm, timeAgo: timeAgo,
     todayDow: todayDow, greeting: greeting, iconHTML: iconHTML, childLabel: childLabel, avatar: avatar,
+    math: mathHtml, mathHtml: mathHtml, blockTime: blockTime, kindLabel: kindLabel,
     toast: toast, modal: modal, closeModal: closeModal, confirm: confirmModal, download: download,
     speak: speak, canSpeak: canSpeak, badgeCount: badgeCount
   };

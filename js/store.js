@@ -60,6 +60,7 @@
       requests: [],
       ledger: [],
       routines: clone(global.DATA.ROUTINES),
+      semester: clone(global.DATA.SEMESTER),
       shop: clone(global.DATA.SHOP),
       textbooks: clone(global.DATA.TEXTBOOKS),
       daily: {},
@@ -150,6 +151,14 @@
       if (!s.settings.bonus) s.settings.bonus = base.settings.bonus;
       if (!s.settings.vocabPerDay) s.settings.vocabPerDay = base.settings.vocabPerDay;
       if (!s.settings.hanjaPerDay) s.settings.hanjaPerDay = base.settings.hanjaPerDay;
+      /* 학기 중 시간표: 저장된 값이 있으면 그대로 두고, 없는 아이·요일만 기본 시간표로 채움 */
+      if (!s.semester || typeof s.semester !== 'object') s.semester = {};
+      ['jihun', 'daon'].forEach(function (id) {
+        if (!s.semester[id] || typeof s.semester[id] !== 'object') s.semester[id] = {};
+        for (var d = 0; d < 7; d++) {
+          if (!Array.isArray(s.semester[id][d])) s.semester[id][d] = clone((base.semester[id] || {})[d] || []);
+        }
+      });
       if (!s.meta) s.meta = base.meta;
       /* 새로 추가된 기본 상점 아이템은 기존 기기에도 채워 넣음 */
       if (Array.isArray(s.shop)) {
@@ -698,6 +707,19 @@
     routine: function (childId, dow) {
       var r = this.state.routines[childId] || {};
       return r[dow] || [];
+    },
+
+    /* ---- 학기 중 시간표 ----
+       예전 저장본에는 semester가 없을 수 있어 읽을 때도 한 번 더 채워 줌 */
+    semester: function (childId, dow) {
+      if (!this.state.semester || typeof this.state.semester !== 'object') this.state.semester = {};
+      if (!this.state.semester[childId] || typeof this.state.semester[childId] !== 'object') this.state.semester[childId] = {};
+      var arr = this.state.semester[childId][dow];
+      if (!Array.isArray(arr)) {
+        arr = clone((global.DATA.SEMESTER[childId] || {})[dow] || []);
+        this.state.semester[childId][dow] = arr;
+      }
+      return arr;
     },
 
     /* ---- 교재 ---- */

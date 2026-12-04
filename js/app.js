@@ -10,7 +10,7 @@
   KP.ui = Object.assign({
     mode: 'auth', view: 'home', childId: 'jihun',
     learnTab: 'sheet', shopCat: 'all', studySubject: null,
-    schedDow: null, approveTab: 'pending', pchild: 'jihun', pdow: null,
+    schedDow: null, schedMode: 'semester', approveTab: 'pending', pchild: 'jihun', pdow: null,
     setupStep: 0, setup: {},
     authView: '', authProbe: '', remoteAccounts: 0, probeError: ''
   }, KP.ui || {});
@@ -76,6 +76,30 @@
     } catch (e) { return null; }
   }
   function roleIsParent() { return KP.session.role === 'parent'; }
+
+  /* 지금 화면에 보이는 아이 — 아이 로그인은 자기 계정, 부모는 고른 아이(미리보기).
+     두 값(S.state.ui.childId / KP.ui.childId)이 어긋나도 항상 한 아이로만 따라가게 함 */
+  KP.activeChild = function () {
+    if (KP.session && KP.session.role && KP.session.role !== 'parent') return KP.session.role;
+    return KP.ui.childId || (S.state.ui && S.state.ui.childId) || 'jihun';
+  };
+
+  /* ---------------- 일정 모드 (학기 중 / 방학) ----------------
+     부모·아이 화면이 같은 설정을 보도록 KP.ui.schedMode 하나로 움직인다. */
+  function schedMode() { return KP.ui.schedMode === 'vacation' ? 'vacation' : 'semester'; }
+  function schedDay(childId, dow) {
+    if (schedMode() === 'vacation') {
+      S.state.routines[childId] = S.state.routines[childId] || {};
+      S.state.routines[childId][dow] = S.state.routines[childId][dow] || [];
+      return S.state.routines[childId][dow];
+    }
+    return S.semester(childId, dow);
+  }
+  function schedDow() {
+    return KP.ui.pdow === null || KP.ui.pdow === undefined ? U.todayDow() : KP.ui.pdow;
+  }
+  KP.schedMode = schedMode;
+  KP.schedDay = schedDay;
 
   /* ---------------- 렌더 ---------------- */
   function renderErrorCard(e) {
@@ -322,7 +346,7 @@
 
   function enterAs(who, opts) {
     if (who === 'parent') {
-      KP.session = { role: 'parent', childId: S.state.ui.childId || 'jihun' };
+      KP.session = { role: 'parent', childId: KP.ui.childId || S.state.ui.childId || 'jihun' };
       KP.ui.mode = 'parent'; KP.ui.view = 'pdash';
     } else {
       KP.session = { role: who, childId: who };
@@ -425,6 +449,9 @@
     if (!roleIsParent()) { U.toast('부모 계정으로만 볼 수 있어요'); return; }
     U.closeModal();
     KP.ui.mode = 'kid'; KP.ui.childId = id; KP.ui.view = 'home'; KP.quiz = null;
+    S.state.ui.childId = id;   /* 아이 화면들이 읽는 값 — 미리보기 때 다른 아이 화면이 보이지 않게 */
+    KP.session.childId = id;
+    S.save({ cloud: false });
     saveSession(); KP.render();
   };
   KP.parentToKid = KP.viewAsKid;
@@ -436,6 +463,9 @@
   KP.switchKid = function (id) {
     if (!roleIsParent()) { U.toast('내 계정으로만 들어올 수 있어요. 로그아웃 후 다시 로그인해 주세요'); return; }
     KP.ui.childId = id; KP.ui.view = 'home'; KP.quiz = null;
+    S.state.ui.childId = id;
+    KP.session.childId = id;
+    S.save({ cloud: false });
     saveSession(); KP.render();
   };
   KP.pickParent = function () {
@@ -513,7 +543,7 @@
         '<div class="snav">' + sideNav + '</div>' +
         '<div class="side-foot">' + footChips +
           '<button class="logout" data-act="logout">↩ 로그아웃</button>' +
-          '<div class="logout" style="font-size:10px;opacity:.7">우리 아이 플래너 v1.2</div>' +
+          '<div class="logout" style="font-size:10px;opacity:.7">우리 아이 플래너 v1.3</div>' +
         '</div>' +
       '</aside>' +
       '<div class="main">' +
@@ -592,11 +622,11 @@
     pdow: function (d) { KP.ui.pdow = Number(d.dow); KP.render(); },
     pchild: function (d) { KP.ui.pchild = d.id; KP.render(); },
     askMission: function (d) {
-      var id = S.state.ui.childId;
+      var id = KP.activeChild();
       var req = S.requestMission(id, d.id);
       if (req) { U.toast('완료 요청을 보냈어요! 부모님 확인을 기다려요'); KP.render(); }
     },
-    readNotif: function () { S.markRead(S.state.ui.childId); KP.render(); },
+    readNotif: function () { S.markRead(KP.activeChild()); KP.render(); },
     startQuiz: function (d) {
       var mode = d.mode;
       if (mode === 'worksheet') KP.startQuiz(mode, { subject: d.subject, unit: d.unit });
@@ -612,18 +642,18 @@
     openItem: function (d) { KP.openItem(d.id); },
     doBuy: function (d) { KP.doBuy(d.id); },
     equip: function (d) {
-      var id = S.state.ui.childId, c = S.child(id);
+      var id = KP.activeChild(), c = S.child(id);
       if (c.equipped[d.slot] === d.id) S.unequip(id, d.slot);
       else S.equip(id, d.slot, d.id);
       KP.render();
     },
-    unequip: function (d) { S.unequip(S.state.ui.childId, d.slot); KP.render(); },
+    unequip: function (d) { S.unequip(KP.activeChild(), d.slot); KP.render(); },
     gameStart: function () {
-      var id = S.state.ui.childId;
+      var id = KP.activeChild();
       if (S.gameStart(id)) { U.toast('게임 시작! 부모님께 알림이 갔어요'); KP.render(); }
     },
     gameStop: function () {
-      var id = S.state.ui.childId;
+      var id = KP.activeChild();
       var s = S.gameStop(id);
       if (s) { U.toast(s.minutes + '분 사용으로 기록했어요'); KP.render(); }
     },
@@ -644,34 +674,44 @@
     },
     approveTab: function (d) { KP.ui.approveTab = d.tab; KP.render(); },
     blkAdd: function () {
-      var id = KP.ui.pchild, dow = KP.ui.pdow === null || KP.ui.pdow === undefined ? U.todayDow() : KP.ui.pdow;
-      S.state.routines[id][dow] = S.state.routines[id][dow] || [];
-      S.state.routines[id][dow].push({ id: S.uid('b'), time: '', title: '새 일정', missionId: '' });
+      var id = KP.ui.pchild, dow = schedDow();
+      var arr = schedDay(id, dow);
+      arr.push({ id: 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), time: '', end: '', title: schedMode() === 'vacation' ? '새 일정' : '새 시간표', missionId: '' });
       S.save(); KP.render();
     },
     blkDel: function (d) {
-      var id = KP.ui.pchild, dow = KP.ui.pdow === null || KP.ui.pdow === undefined ? U.todayDow() : KP.ui.pdow;
-      S.state.routines[id][dow].splice(Number(d.i), 1); S.save(); KP.render();
+      var id = KP.ui.pchild, dow = schedDow();
+      schedDay(id, dow).splice(Number(d.i), 1); S.save(); KP.render();
     },
     blkUp: function (d) {
-      var id = KP.ui.pchild, dow = KP.ui.pdow === null || KP.ui.pdow === undefined ? U.todayDow() : KP.ui.pdow;
-      var arr = S.state.routines[id][dow], i = Number(d.i);
+      var id = KP.ui.pchild, dow = schedDow();
+      var arr = schedDay(id, dow), i = Number(d.i);
       if (i <= 0) return;
       var t = arr[i - 1]; arr[i - 1] = arr[i]; arr[i] = t;
       S.save(); KP.render();
     },
     blkDown: function (d) {
-      var id = KP.ui.pchild, dow = KP.ui.pdow === null || KP.ui.pdow === undefined ? U.todayDow() : KP.ui.pdow;
-      var arr = S.state.routines[id][dow], i = Number(d.i);
+      var id = KP.ui.pchild, dow = schedDow();
+      var arr = schedDay(id, dow), i = Number(d.i);
       if (i >= arr.length - 1) return;
       var t = arr[i + 1]; arr[i + 1] = arr[i]; arr[i] = t;
       S.save(); KP.render();
     },
     copyDay: function () { openCopyDay(); },
+    schedMode: function (d) {
+      KP.ui.schedMode = d.mode === 'vacation' ? 'vacation' : 'semester';
+      KP.render();
+    },
     blkSample: function () {
-      var id = KP.ui.pchild, dow = KP.ui.pdow === null || KP.ui.pdow === undefined ? U.todayDow() : KP.ui.pdow;
-      S.state.routines[id][dow] = JSON.parse(JSON.stringify(D.ROUTINES[id][dow] || []));
-      S.save(); U.toast('기본 루틴을 불러왔어요'); KP.render();
+      var id = KP.ui.pchild, dow = schedDow();
+      if (schedMode() === 'vacation') {
+        S.state.routines[id][dow] = JSON.parse(JSON.stringify(D.ROUTINES[id][dow] || []));
+        S.save(); U.toast('방학 기본 루틴을 불러왔어요');
+      } else {
+        S.state.semester[id][dow] = JSON.parse(JSON.stringify(D.SEMESTER[id][dow] || []));
+        S.save(); U.toast('학기 중 기본 시간표를 불러왔어요');
+      }
+      KP.render();
     },
     saveGemini: function () { KP.saveGemini(); },
     aiGenerate: function () { KP.generateAI(); },
@@ -872,7 +912,7 @@
   }
 
   function openManualGame() {
-    var id = S.state.ui.childId;
+    var id = KP.activeChild();
     var left = S.gameLeft(id);
     U.modal({
       title: '게임시간 직접 기록',
@@ -896,11 +936,11 @@
   }
 
   function openCopyDay() {
-    var id = KP.ui.pchild, dow = KP.ui.pdow === null || KP.ui.pdow === undefined ? U.todayDow() : KP.ui.pdow;
+    var id = KP.ui.pchild, dow = schedDow();
     var names = ['일', '월', '화', '수', '목', '금', '토'];
     U.modal({
       title: '다른 요일로 복사',
-      body: '<div class="hint">' + names[dow] + '요일 루틴을 어느 요일에 똑같이 넣을까요?</div>' +
+      body: '<div class="hint">' + names[dow] + '요일 ' + (schedMode() === 'vacation' ? '방학 루틴' : '학기 중 시간표') + '을 어느 요일에 똑같이 넣을까요?</div>' +
         '<div class="daytab" style="flex-wrap:wrap;margin-top:8px">' + names.map(function (n, i) {
           return i === dow ? '' : '<button data-copy="' + i + '">' + n + '</button>';
         }).join('') + '</div>',
@@ -910,7 +950,13 @@
       document.querySelectorAll('[data-copy]').forEach(function (b) {
         b.onclick = function () {
           var t = Number(b.getAttribute('data-copy'));
-          S.state.routines[id][t] = JSON.parse(JSON.stringify(S.state.routines[id][dow] || []));
+          var src = JSON.parse(JSON.stringify(schedDay(id, dow) || []));
+          if (schedMode() === 'vacation') {
+            S.state.routines[id][t] = src;
+          } else {
+            S.state.semester[id] = S.state.semester[id] || {};
+            S.state.semester[id][t] = src;
+          }
           S.save(); U.closeModal(); U.toast(names[t] + '요일에 복사했어요'); KP.render();
         };
       });
@@ -923,11 +969,12 @@
     if (!el) return;
     var act = el.getAttribute('data-change');
     var d = el.dataset;
-    if (act === 'blkTime' || act === 'blkTitle' || act === 'blkMission') {
-      var id = KP.ui.pchild, dow = KP.ui.pdow === null || KP.ui.pdow === undefined ? U.todayDow() : KP.ui.pdow;
-      var b = (S.state.routines[id][dow] || [])[Number(d.i)];
+    if (act === 'blkTime' || act === 'blkEnd' || act === 'blkTitle' || act === 'blkMission') {
+      var id = KP.ui.pchild, dow = schedDow();
+      var b = (schedDay(id, dow) || [])[Number(d.i)];
       if (!b) return;
       if (act === 'blkTime') b.time = el.value;
+      if (act === 'blkEnd') b.end = el.value;
       if (act === 'blkTitle') b.title = el.value;
       if (act === 'blkMission') b.missionId = el.value;
       S.save(); KP.render();

@@ -9,6 +9,8 @@ def flows(page, base):
     create_accounts(page)
     login_as(page, 'nayeong_family'); page.wait_for_timeout(300)
     page.evaluate("KP.ui.view='pschedule'; KP.render()"); page.wait_for_timeout(300)
+    # 이 테스트는 방학 루틴(미션 연결)을 다룬다 — 학기 중 시간표가 기본이라 방학 탭으로 전환
+    page.click('[data-act="schedMode"][data-mode="vacation"]'); page.wait_for_timeout(300)
 
     # 블록 추가
     n0 = page.evaluate("Store.routine('jihun', new Date().getDay()).length")

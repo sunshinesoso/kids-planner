@@ -69,7 +69,7 @@ def flows(page, base):
 
     # ---- 확인하기 버튼 문구 ----
     body = page.inner_text('.page')
-    check('영단어 화면에 확인하기 버튼', '확인하기' in body and '4지선다로 확인하기' not in body, body[-120:])
+    check('영단어 화면에 확인하기 버튼', '확인하기' in body and '선다' not in body, body[-120:])
     page.click('[data-act="startQuiz"][data-mode="vocab"]')
     page.wait_for_timeout(400)
 
@@ -99,7 +99,7 @@ def flows(page, base):
     page.evaluate("KP.ui.learnTab='hanja'; KP.render();")
     page.wait_for_timeout(300)
     hbody = page.inner_text('.page')
-    check('한자 화면에 확인하기 버튼', '확인하기' in hbody and '4지선다로 확인하기' not in hbody, hbody[-120:])
+    check('한자 화면에 확인하기 버튼', '확인하기' in hbody and '선다' not in hbody, hbody[-120:])
     page.click('[data-act="startQuiz"][data-mode="hanja"]'); page.wait_for_timeout(300)
     check('한자 퀴즈 진입', page.evaluate("!!KP.quiz && KP.quiz.mode === 'hanja'"))
     page.evaluate("KP.quiz=null; KP.render();")
