@@ -109,8 +109,9 @@ img{max-width:100%}
   padding:10px 14px; background:linear-gradient(180deg,#6b49c4,#4a2d8c); color:#fff;
   box-shadow:0 2px 10px rgba(42,26,82,.25);
 }
-.topbar .tb-t{font-family:var(--pixel); font-size:15px; letter-spacing:.2px; text-shadow:1px 1px 0 #2a1a52}
-.topbar .tb-r{display:flex; align-items:center; gap:6px; margin-left:auto}
+.topbar .tb-t{font-family:var(--pixel); font-size:15px; letter-spacing:.2px; text-shadow:1px 1px 0 #2a1a52;
+  min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.topbar .tb-r{display:flex; align-items:center; gap:6px; margin-left:auto; flex:0 0 auto}
 .tb-chip{background:rgba(255,255,255,.16); border-radius:9px; padding:3px 8px; font-size:11px; font-weight:900}
 
 .page{width:100%; max-width:1180px; margin:0 auto; padding:26px 28px 48px}
