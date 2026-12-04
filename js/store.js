@@ -826,7 +826,9 @@
           var data = (snap && snap.exists()) ? snap.data() : null;
           if (!data || !data.state) {
             cloud.setStatus('on', '자동 연결됨 · 이 기기 기록을 올리는 중');
-            if (first) cloud.push({ delay: 300 });
+            /* 계정을 하나도 안 만든 빈 기기(새 폰·회사 PC 등)가 먼저 열었다고
+               빈 기록을 올려 다른 기기의 가족 기록을 덮어쓰지 않게 함 */
+            if (first && S.accountsMissing().length < 3) cloud.push({ delay: 300 });
             return;
           }
           if (data.deviceId === S.state.meta.deviceId) {
