@@ -1248,6 +1248,7 @@
       KP.hjGameTimer = setInterval(function () {
         var g = KP.hjGame;
         if (!g || g.over) { stopGameTimer(); return; }
+        if (!document.getElementById('hjGameTime')) { stopGameTimer(); return; }
         g.left = Math.max(0, Math.ceil((g.endsAt - Date.now()) / 1000));
         var el = document.getElementById('hjGameTime');
         if (el) el.textContent = g.left + '초';
