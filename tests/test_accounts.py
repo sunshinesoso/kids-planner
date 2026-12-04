@@ -127,7 +127,7 @@ def desktop(page, base):
     check('부모 화면 복귀', page.evaluate("KP.ui.mode") == 'parent' and page.evaluate("KP.ui.view") == 'pdash')
 
     # ---------- 5. 계정 관리: 둘째 비밀번호 변경 ----------
-    page.click('.snav-item[data-view="psettings"]'); page.wait_for_timeout(300)
+    page.click('[data-view="psettings"]:visible'); page.wait_for_timeout(300)
     check('설정에 계정 관리 3줄', page.evaluate("document.querySelectorAll('.acct-row').length") == 3)
     check('아이 계정 아이디 보임', page.evaluate("document.getElementById('acctId_jihun').value") == 'jihun')
     page.screenshot(path=os.path.join(SHOTS, 'acct-07-parent-settings.png'), full_page=True)

@@ -19,7 +19,7 @@ def flows(page, base):
     to_account(page, 'nayeong_family'); page.wait_for_timeout(400)
 
     # ---------- 1. 미션 관리 페이지 ----------
-    page.click('.snav [data-view="pmission"]'); page.wait_for_timeout(400)
+    page.click('[data-view="pmission"]:visible'); page.wait_for_timeout(400)
     check('미션 관리 페이지', page.is_visible('.ms-row'))
     n0 = page.eval_on_selector_all('.ms-row', 'e=>e.length')
     check('기본 미션 5개', n0 == 5, n0)

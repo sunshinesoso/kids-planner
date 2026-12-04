@@ -496,6 +496,7 @@
     var nav = isParent ? NAV_PARENT : NAV_KID;
     var view = KP.ui.view;
     var id = KP.ui.childId;
+    var kidHome = !isParent && view === 'home';   /* 아이 홈에서는 사이드 메뉴 대신 홈 카드 */
     var pending = S.pending().length;
     var sideNav = nav.map(function (n) {
       var on = n[0] === view;
@@ -544,10 +545,12 @@
 
     return '<div class="app">' +
       '<aside class="side">' + brand + switchBlock +
-        '<div class="snav">' + sideNav + '</div>' +
+        (kidHome
+          ? '<div class="side-hint"><span class="sh-ic">🏠</span><b>메뉴는 홈 화면에 있어요</b><span>하고 싶은 화면을 카드에서 골라요</span></div>'
+          : '<div class="snav">' + sideNav + '</div>') +
         '<div class="side-foot">' + footChips +
           '<button class="logout" data-act="logout">↩ 로그아웃</button>' +
-          '<div class="logout" style="font-size:10px;opacity:.7">우리 아이 플래너 v1.4</div>' +
+          '<div class="logout" style="font-size:10px;opacity:.7">우리 아이 플래너 v1.4.4</div>' +
         '</div>' +
       '</aside>' +
       '<div class="main">' +
@@ -556,7 +559,9 @@
             '<span class="tb-chip">LV.' + S.child(id).level + '</span><span class="tb-chip">' + won(S.child(id).p) + 'P</span>' +
             (preview ? '<button class="btn xs" data-act="backToParent">부모 화면</button>' : '<button class="btn xs ghost" data-act="logout">로그아웃</button>')) +
           '</div></div>' +
-        '<div class="page">' + content + '</div>' +
+        '<div class="page">' +
+          (!isParent && view !== 'home' ? '<div class="homeback"><button class="btn ghost sm" data-act="go" data-view="home">← 홈으로</button></div>' : '') +
+          content + '</div>' +
         '<nav class="tabbar">' + mobileNav.map(function (n) {
           var on = n[0] === view;
           return '<button class="' + (on ? 'on' : '') + '" data-act="go" data-view="' + n[0] + '"><span class="ic">' + n[1] + '</span>' + n[2] + '</button>';

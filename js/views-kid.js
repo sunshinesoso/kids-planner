@@ -83,21 +83,66 @@
   }
 
   /* ---------------- 홈 ---------------- */
-  KP.views.kidHome = function () {
-    var id = KP.activeChild(), c = S.child(id), m = S.meta(id);
-    var missions = S.missions(id), done = S.doneCount(id);
-    var left = missions.length - done;
-    var v = S.vocabToday(id), h = S.hanjaToday(id);
+  /* 홈 메뉴 카드 9개 — 아이가 쓰는 화면 전부. 카드를 누르면 그 화면으로 바로 가요 */
+  function kidMenuCards(id) {
+    var c = S.child(id), m = S.meta(id);
+    var missions = S.missions(id), done = S.doneCount(id), left = Math.max(0, missions.length - done);
+    var attemptsToday = S.state.attempts.filter(function (a) { return a.childId === id && a.day === S.today(); }).length;
+    var hjc = S.hjCounts(id), due = S.hjDueList(id).length;
     var gl = S.gameLeft(id), used = S.gameToday(id);
+    var books = S.books(id);
+    var avg = books.length ? Math.round(books.reduce(function (a, b) { return a + pct(b.cur, b.total); }, 0) / books.length) : 0;
+    var wk = S.weekStats(id), streak = S.streak(id);
     var dow = U.todayDow();
-    var semToday = KP.schedMode() === 'semester';
-    var routine = KP.schedDay(id, dow).filter(function (b) { return b.time; });
+    var blocks = (KP.schedDay(id, dow) || []).filter(function (b) { return b.time; });
     var nowMin = new Date().getHours() * 60 + new Date().getMinutes();
-    var nextBlocks = routine.filter(function (b) {
+    var next = blocks.filter(function (b) {
       var p = (b.time || '').split(':');
       return p.length === 2 && (Number(p[0]) * 60 + Number(p[1])) >= nowMin - 30;
-    }).slice(0, 4);
-    if (!nextBlocks.length) nextBlocks = routine.slice(0, 3);
+    })[0] || blocks[0];
+    var equipped = Object.keys(c.equipped).filter(function (k) { return c.equipped[k]; }).length;
+
+    var cards = [
+      { view: 'schedule', ic: '📅', t: '오늘의 일정', cls: 'mint',
+        sub: blocks.length ? '오늘 ' + blocks.length + '개 일정' : '오늘은 일정이 없어요',
+        val: next ? U.blockTime(next) + ' ' + next.title : '푹 쉬는 날!' },
+      { view: 'missions', ic: '📋', t: '데일리 미션', cls: 'gold',
+        sub: done + ' / ' + missions.length + ' 완료',
+        val: left ? left + '개 남았어요' : '모두 끝냈어요 🎉' },
+      { view: 'learn', ic: '📚', t: '오늘의 학습', cls: 'sky',
+        sub: '학습지 · 영단어 · 오답노트',
+        val: attemptsToday ? attemptsToday + '세트 풀었어요' : '한 세트 시작해 볼까요?' },
+      { view: 'hanja', ic: '🈶', t: '한자 탐험 월드', cls: 'lilac', goHj: true,
+        sub: '도감 ' + hjc.total + ' / ' + hjc.all + '자',
+        val: due ? '오늘 복습 ' + due + '자' : '오늘의 한자 ' + S.hjDay(id).chars.length + '자' },
+      { view: 'shop', ic: '🛒', t: '포인트 상점', cls: 'pink',
+        sub: '아이템 · 게임시간', val: won(c.p) + ' P 있어요' },
+      { view: 'character', ic: '🧑‍🎨', t: '내 캐릭터', cls: 'pink',
+        sub: 'LV.' + c.level + ' · ' + m.grade, val: '장착 ' + equipped + ' / 5' },
+      { view: 'game', ic: '🎮', t: '게임시간', cls: 'gold',
+        sub: '오늘 사용 ' + used + '분', val: gl + '분 남았어요' },
+      { view: 'growth', ic: '📈', t: '나의 성장', cls: 'sky',
+        sub: '이번 주 미션 ' + wk.pct + '%', val: '연속 ' + streak + '일 달성' },
+      { view: 'books', ic: '📗', t: '내 교재', cls: 'mint',
+        sub: books.length + '권 진행 중', val: books.length ? '평균 ' + avg + '% 했어요' : '교재를 기다려요' }
+    ];
+
+    return '<div class="kmenu">' + cards.map(function (x) {
+      var act = x.goHj ? ' data-act="goHj" data-tab="home" data-view="hanja"' : ' data-act="go" data-view="' + x.view + '"';
+      return '<button class="kcard ' + x.cls + '"' + act + '>' +
+        '<span class="ki">' + x.ic + '</span>' +
+        '<b>' + esc(x.t) + '</b>' +
+        '<span class="ksub">' + esc(x.sub) + '</span>' +
+        '<span class="kval">' + esc(x.val) + '</span>' +
+        '</button>';
+    }).join('') + '</div>';
+  }
+
+  KP.views.kidHome = function () {
+    var id = KP.activeChild(), m = S.meta(id);
+    var missions = S.missions(id), done = S.doneCount(id);
+    var left = missions.length - done;
+    var gl = S.gameLeft(id);
 
     var rows = missions.slice(0, 5).map(function (mm) { return missionRow(id, mm); }).join('');
 
@@ -119,44 +164,13 @@
         '<div class="himg"><img src="' + m.hero + '" alt=""></div>' +
       '</div>' +
       '<div style="height:14px"></div>' +
-      '<div class="quick">' +
-        '<button class="qcard mint" data-act="goLearn" data-tab="sheet"><div class="qi">📚</div><b>오늘의 학습</b><span>학습지 · 영단어 · 한자</span><div class="qv">' + (S.state.attempts.filter(function (a) { return a.childId === id && a.day === S.today(); }).length) + '세트 풀었어요</div></button>' +
-        '<button class="qcard gold" data-act="go" data-view="game"><div class="qi">🎮</div><b>게임시간</b><span>사용 ' + used + '분</span><div class="qv">' + gl + '분 남음</div></button>' +
-        '<button class="qcard" data-act="go" data-view="shop"><div class="qi">🛒</div><b>포인트 상점</b><span>아이템 · 게임시간</span><div class="qv">' + won(c.p) + 'P</div></button>' +
-        '<button class="qcard pink" data-act="go" data-view="character"><div class="qi">🧑‍🎨</div><b>내 캐릭터</b><span>장착 ' + Object.keys(c.equipped).filter(function (k) { return c.equipped[k]; }).length + '개</span><div class="qv">꾸미러 가기</div></button>' +
-      '</div>' +
-      '<div class="split" style="margin-top:16px">' +
-        '<div>' +
-          '<div class="sec-title">오늘의 미션 <span class="hint">' + done + ' / ' + missions.length + ' 완료</span></div>' +
-          missionSummary(id) +
-          '<div class="mlist" style="margin-top:8px">' + rows + '</div>' +
-          '<div style="margin-top:8px">' + bonusCard(id) + '</div>' +
-          '<div style="margin-top:10px;text-align:right"><button class="linkish" data-act="go" data-view="missions">미션 전체 보기 →</button></div>' +
-        '</div>' +
-        '<div>' +
-          '<div class="sec-title">오늘의 일정 <span class="hint">' + U.dayLabel(S.today()) + ' · ' + (semToday ? '학기 중' : '방학') + '</span></div>' +
-          '<div class="card pad" style="display:flex;flex-direction:column;gap:10px">' +
-            (nextBlocks.length ? nextBlocks.map(function (b) {
-              var stt = b.missionId ? S.missionState(id, b.missionId) : null;
-              var doneB = stt && stt.state === 'done';
-              var klabel = U.kindLabel(b.kind || 'school');
-              return '<div style="display:flex;gap:9px;align-items:center">' +
-                '<span style="flex:0 0 ' + (semToday ? '86px' : '46px') + ';font-size:12px;font-weight:900;color:#8a7fae" class="mono">' + esc(U.blockTime(b) || b.time || '') + '</span>' +
-                '<span style="width:9px;height:9px;border-radius:50%;background:' + (doneB ? '#4cc46a' : '#ded5f2') + ';flex:0 0 9px"></span>' +
-                '<span style="flex:1;font-size:13px;font-weight:800;color:#3b2a66">' + esc(b.title) +
-                  (klabel ? ' <span class="ktag ' + esc(b.kind || 'school') + '">' + esc(klabel) + '</span>' : '') + '</span>' +
-                (doneB ? '<span class="status-tag done">완료</span>' : '') +
-                '</div>';
-            }).join('') : '<div class="empty"><div class="em">🌤</div>' + (semToday ? '오늘은 학교 수업이 없어요. 푹 쉬어요!' : '오늘은 일정이 없어요. 푹 쉬어요!') + '</div>') +
-            '<button class="btn ghost sm" data-act="go" data-view="schedule">일정 전체 보기</button>' +
-          '</div>' +
-          '<div class="sec-title">오늘의 학습 <span class="hint">매일 조금씩</span></div>' +
-          '<div class="card pad" style="display:flex;flex-direction:column;gap:9px">' +
-            '<div style="display:flex;align-items:center;gap:8px"><span style="font-size:17px">🔤</span><span style="flex:1;font-size:13px;font-weight:800">영단어 ' + v.words.length + '개</span>' + (v.done ? '<span class="status-tag done">' + v.score + ' / ' + v.total + '</span>' : '<button class="btn xs" data-act="goLearn" data-tab="vocab">외우기</button>') + '</div>' +
-            '<div style="display:flex;align-items:center;gap:8px"><span style="font-size:17px">🈶</span><span style="flex:1;font-size:13px;font-weight:800">한자 ' + S.hjDay(id).chars.length + '자</span>' + (S.hjDay(id).add ? '<span class="status-tag done">도감에 넣었어요</span>' : '<button class="btn xs gold" data-act="goHj" data-tab="today">한자 탐험</button>') + '</div>' +
-          '</div>' +
-        '</div>' +
-      '</div>';
+      '<div class="sec-title">메뉴 <span class="hint">하고 싶은 걸 고르라 해요</span></div>' +
+      kidMenuCards(id) +
+      '<div class="sec-title" style="margin-top:18px">오늘의 미션 <span class="hint">' + done + ' / ' + missions.length + ' 완료</span></div>' +
+      missionSummary(id) +
+      '<div class="mlist" style="margin-top:8px">' + rows + '</div>' +
+      '<div style="margin-top:8px">' + bonusCard(id) + '</div>' +
+      '<div style="margin-top:10px;text-align:right"><button class="linkish" data-act="go" data-view="missions">미션 전체 보기 →</button></div>';
   };
 
   /* ---------------- 일정 ---------------- */
@@ -241,23 +255,24 @@
         '<div class="hint" style="margin-top:4px">' + pending.map(function (r) { return esc(r.title); }).join(' · ') + '</div></div>' : '');
   };
 
-  /* ---------------- 학습 (학습지·단어·한자·오답) ---------------- */
+  /* ---------------- 학습 (학습지·단어·오답) — 한자는 한자 탐험 월드로 이어짐 ---------------- */
   KP.views.kidLearn = function () {
     if (KP.quiz) return quizScreen();
     var id = KP.activeChild();
     var tab = KP.ui.learnTab || 'sheet';
+    if (tab === 'hanja') tab = 'sheet'; /* 예전에 열어 둔 한자 탭은 학습지로 */
     var tabs = [
-      ['sheet', '📚 학습지'], ['vocab', '🔤 영단어'], ['hanja', '🈶 한자'], ['wrong', '📝 오답노트']
+      ['sheet', '📚 학습지'], ['vocab', '🔤 영단어'], ['hanja', '🈶 한자 탐험'], ['wrong', '📝 오답노트']
     ];
     var head = '<div class="page-head"><div class="ph-t"><div class="eyebrow">오늘의 학습</div><div class="h1">학습 놀이터</div>' +
       '<div class="sub">5문제만 풀어도 좋아요. 틀린 문제는 오답노트에 차곡차곡 쌓여요.</div></div></div>' +
       '<div class="seg" style="margin-bottom:14px">' + tabs.map(function (t) {
+        if (t[0] === 'hanja') return '<button data-act="goHj" data-tab="home">' + t[1] + ' →</button>';
         return '<button class="' + (tab === t[0] ? 'on' : '') + '" data-act="learnTab" data-tab="' + t[0] + '">' + t[1] + '</button>';
       }).join('') + '</div>';
 
     if (tab === 'sheet') return head + sheetTab(id);
     if (tab === 'vocab') return head + vocabTab(id);
-    if (tab === 'hanja') return head + hanjaBridge(id) + hanjaTab(id);
     return head + wrongTab(id);
   };
 
@@ -305,32 +320,6 @@
         '<span class="hint">맞히면 바로 다음 단어! 틀려도 괜찮아요.</span>' +
       '</div>' +
       (v.done ? '<div class="hint" style="margin-top:10px">완료하면 영단어 미션 승인 요청이 자동으로 만들어져요. 부모님 확인을 기다려요!</div>' : '');
-  }
-
-  function hanjaBridge(id) {
-    var c = S.hjCounts(id), h = S.hjState(id);
-    return '<div class="card pad" style="margin-bottom:12px;background:linear-gradient(180deg,#f6f1ff,#fff);border-color:#ddd0f7">' +
-      '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
-        '<div style="width:44px;height:44px;border-radius:11px;background:#efe8ff;display:flex;align-items:center;justify-content:center;font-size:22px">🈶</div>' +
-        '<div style="flex:1;min-width:160px"><b style="font-size:14px">한자 탐험 월드 — 8급~5급 500자</b>' +
-          '<div class="hint" style="margin-top:2px">' + esc(h.level) + ' · 도감 ' + c.total + '/500 · 오늘 복습 ' + S.hjDueList(id).length + '자 · 획순·따라쓰기·모의시험</div></div>' +
-        '<button class="btn gold sm" data-act="goHj" data-tab="home">한자 탐험 열기 →</button>' +
-      '</div></div>';
-  }
-
-  function hanjaTab(id) {
-    var h = S.hanjaToday(id);
-    return '' +
-      '<div class="learn-hero"><div class="lh-ic">🈶</div><div class="lh-t"><b>오늘의 한자 ' + h.chars.length + '자</b>' +
-      '<span>음과 뜻을 익히고 문제로 확인해요</span></div><div class="lh-p">' + (h.done ? '완료<b>' + h.score + '/' + h.total + '</b>' : '도전<b>READY</b>') + '</div></div>' +
-      '<div class="hanja-grid" style="margin:14px 0">' + h.chars.map(function (c) {
-        return '<div class="hcard"><div class="hc">' + esc(c[0]) + '</div><div class="hs">' + esc(c[1]) + ' · ' + esc(c[2]) + '</div><div class="hm">' + (c[3] ? esc(c[3]) : '') + '</div></div>';
-      }).join('') + '</div>' +
-      '<div style="display:flex;gap:8px;align-items:center">' +
-        (h.done ? '<span class="status-tag done">오늘 학습 완료 · ' + h.score + ' / ' + h.total + '</span><button class="btn sm ghost" data-act="startQuiz" data-mode="hanja">한 번 더</button>' :
-          '<button class="btn gold" data-act="startQuiz" data-mode="hanja">확인하기</button>') +
-        '<span class="hint">8급부터 7급까지 차근차근</span>' +
-      '</div>';
   }
 
   function wrongTab(id) {

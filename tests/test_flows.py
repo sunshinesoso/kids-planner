@@ -13,7 +13,7 @@ def st(page):
 def shot(page, n, full=True):
     page.screenshot(path=os.path.join(SHOTS, n), full_page=full)
 def nav(page, view):
-    page.click('.snav-item[data-view="%s"]' % view)
+    page.click('[data-view="%s"]:visible' % view)
     page.wait_for_timeout(250)
 
 def answer_quiz(page, wrong_idx=None):
@@ -30,6 +30,17 @@ def answer_quiz(page, wrong_idx=None):
         page.click('[data-act="quizNext"]')
         page.wait_for_timeout(80)
 
+def answer_hj_quiz(page):
+    """한자 탐험 오늘의 퀴즈를 끝까지"""
+    for i in range(40):
+        q = page.evaluate("window.KP.hjq ? {idx: KP.hjq.idx, ans: KP.hjq.questions[KP.hjq.idx].answer, done: !!KP.hjq.done} : null")
+        if not q or q.get('done'):
+            return
+        page.click('[data-act="hjPick"][data-i="%d"]' % q['ans'])
+        page.wait_for_timeout(70)
+        page.click('[data-act="hjNext"]')
+        page.wait_for_timeout(70)
+
 def flows(page, base):
     # ---------- 계정 3개 만들고 첫째 로그인 ----------
     create_accounts(page)
@@ -45,7 +56,7 @@ def flows(page, base):
     check('아이 화면 승인 대기 표시', page.is_visible('.status-tag.wait'))
     to_account(page, 'nayeong_family'); page.wait_for_timeout(300)
     check('부모 대시보드 진입', 'pdash' == page.evaluate('KP.ui.view'))
-    page.click('.snav-item[data-view="papprove"]'); page.wait_for_timeout(250)
+    page.click('[data-view="papprove"]:visible'); page.wait_for_timeout(250)
     shot(page, 'p1-approve.png')
     page.click('[data-act="approve"]'); page.wait_for_timeout(300)
     s = st(page)
@@ -88,12 +99,27 @@ def flows(page, base):
     s = st(page)
     check('영단어 완료 → 미션 요청', any(r.get('missionId') == 'vocab' for r in s['requests']))
     page.click('[data-act="quizExit"]'); page.wait_for_timeout(150)
-    page.click('[data-act="learnTab"][data-tab="hanja"]'); page.wait_for_timeout(200)
-    page.click('[data-act="startQuiz"][data-mode="hanja"]'); page.wait_for_timeout(200)
-    answer_quiz(page); page.wait_for_timeout(250)
+    # 학습 놀이터의 한자 탭 → 한자 탐험 월드 (구형 한자 탭 대체)
+    page.click('[data-act="goHj"]'); page.wait_for_timeout(250)
+    check('한자 탭 → 한자 탐험 월드', page.locator('.hj-quest').count() > 0)
+    page.click('[data-act="hjStartTodayQuiz"]'); page.wait_for_timeout(250)
+    answer_hj_quiz(page); page.wait_for_timeout(250)
     s = st(page)
-    check('한자 완료 → 미션 요청', any(r.get('missionId') == 'hanja' for r in s['requests']))
-    page.click('[data-act="quizExit"]'); page.wait_for_timeout(150)
+    hj_day = s['children']['jihun']['hanja2']['days'][s['ui']['day']]
+    check('한자 퀴즈 기록 저장', hj_day['quiz'] == 1 and hj_day['total'] > 0, hj_day)
+    page.click('[data-act="hjExitQuiz"]'); page.wait_for_timeout(150)
+    # 한자 일일 퀘스트 5개를 끝내면 한자 미션 완료 요청이 생김
+    page.click('[data-act="hjStartLearn"]'); page.wait_for_timeout(200)
+    for _ in range(8):
+        if page.locator('[data-act="hjAddToday"]').count():
+            break
+        page.click('[data-act="hjBack"]'); page.wait_for_timeout(120)
+    page.click('[data-act="hjAddToday"]'); page.wait_for_timeout(200)
+    page.click('[data-act="hjGoWrite"]'); page.wait_for_timeout(250)
+    page.click('[data-act="hjReplayWrite"]'); page.wait_for_timeout(250)
+    s = st(page)
+    check('한자 퀘스트 완료 → 미션 요청', any(r.get('missionId') == 'hanja' for r in s['requests']),
+          s['children']['jihun']['hanja2']['days'][s['ui']['day']])
 
     # ---------- 4. 부모: 가격 조정 → 교환 → 승인 → 게임시간 ----------
     to_account(page, 'nayeong_family'); page.wait_for_timeout(250)

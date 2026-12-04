@@ -311,6 +311,38 @@ img{max-width:100%}
 .qcard.mint{background:linear-gradient(180deg,#f0fffc,#dcf7f2); border-color:#c4ece4}
 .qcard.pink{background:linear-gradient(180deg,#fff4f8,#ffe4ee); border-color:#f8d3e0}
 
+/* 아이 홈 메뉴 카드 9개 */
+.kmenu{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px}
+.kcard{
+  position:relative; display:flex; flex-direction:column; align-items:flex-start; gap:3px;
+  background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:13px 14px 12px;
+  box-shadow:var(--shadow); text-align:left; color:var(--ink); min-height:110px; transition:.13s;
+}
+.kcard:hover{border-color:#cdbbf2; transform:translateY(-1px)}
+.kcard:active{transform:none; box-shadow:0 1px 0 rgba(42,26,82,.12)}
+.kcard:focus-visible{outline:3px solid #cdbbf2; outline-offset:2px}
+.kcard .ki{font-size:24px; line-height:1.15}
+.kcard b{font-size:14px; font-weight:900; letter-spacing:-.3px; color:var(--ink)}
+.kcard .ksub{font-size:11.5px; color:var(--muted); font-weight:700; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.kcard .kval{font-size:12.5px; font-weight:900; color:var(--purple); margin-top:auto; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.kcard.mint{background:linear-gradient(180deg,#f0fffc,#dcf7f2); border-color:#c4ece4}
+.kcard.gold{background:linear-gradient(180deg,#fffaf0,#fff3d6); border-color:#f2e0b4}
+.kcard.gold .kval{color:var(--gold-ink)}
+.kcard.pink{background:linear-gradient(180deg,#fff4f8,#ffe4ee); border-color:#f8d3e0}
+.kcard.pink .kval{color:#b34d7a}
+.kcard.sky{background:linear-gradient(180deg,#f2f9ff,#e0f1ff); border-color:#c8e3fa}
+.kcard.sky .kval{color:#1f74a8}
+.kcard.lilac{background:linear-gradient(180deg,#f8f4ff,#ebe2ff); border-color:#d6c8f7}
+
+/* 하위 화면의 홈으로 */
+.homeback{display:flex; align-items:center; gap:8px; margin-bottom:10px}
+
+/* 사이드바 안내 (아이 홈) */
+.side-hint{display:flex; flex-direction:column; gap:3px; background:rgba(255,255,255,.07); border:1px dashed rgba(255,255,255,.2); border-radius:13px; padding:12px 12px 11px}
+.side-hint .sh-ic{font-size:20px; line-height:1.1}
+.side-hint b{font-size:12.5px; color:#fff; font-weight:900}
+.side-hint span{font-size:11px; color:#b3a5dd; font-weight:700; line-height:1.5}
+
 /* 미션 목록 */
 .mlist{display:flex; flex-direction:column; gap:8px}
 .mrow{
@@ -733,6 +765,7 @@ img{max-width:100%}
   .char-wrap{grid-template-columns:1fr}
   .shop-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .quick{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kmenu{grid-template-columns:repeat(3,minmax(0,1fr))}
   .pick-grid{grid-template-columns:1fr; max-width:420px; margin:0 auto}
   .stage{min-height:340px}
   .char-holder{height:300px}
@@ -747,6 +780,12 @@ img{max-width:100%}
   .hero .hstat span{font-size:11px; padding:4px 8px}
   .grid{gap:10px}
   .cols-2,.cols-3,.cols-4{grid-template-columns:1fr}
+  .kmenu{grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px}
+  .kcard{min-height:96px; padding:11px 12px 10px; border-radius:13px}
+  .kcard .ki{font-size:21px}
+  .kcard b{font-size:13px}
+  .kcard .ksub{font-size:10.5px}
+  .kcard .kval{font-size:11.5px}
   .span-2{grid-column:auto}
   .shop-grid{grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px}
   .item .thumb{height:54px}

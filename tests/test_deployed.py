@@ -69,7 +69,7 @@ with sync_playwright() as p:
     login(page, 'nayeong', '1234')
     check('부모 로그인 → 부모 대시보드', page.evaluate("KP.ui.mode") == 'parent' and page.evaluate("KP.ui.view") == 'pdash')
     page.screenshot(path=os.path.join(SHOTS, 'live-05-pdash.png'), full_page=True)
-    page.click('.snav-item[data-view="psettings"]'); page.wait_for_timeout(400)
+    page.click('[data-view="psettings"]:visible'); page.wait_for_timeout(400)
     check('설정 계정 관리 3줄', page.evaluate("document.querySelectorAll('.acct-row').length") == 3)
     check('설정에 Gemini API 키 입력칸', page.is_visible('#gemKey'))
     check('설정에 Gemini 연결 상태 배지', '미설정' in page.inner_text('.set-grid'))

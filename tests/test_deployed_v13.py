@@ -58,7 +58,7 @@ with sync_playwright() as p:
 
     setup_accounts(page)
     login(page, 'jihun')
-    page.click('.snav-item[data-view="schedule"]'); page.wait_for_timeout(300)
+    page.click('[data-view="schedule"]:visible'); page.wait_for_timeout(300)
     page.click('[data-act="schedDow"][data-dow="1"]'); page.wait_for_timeout(250)
     rows = page.eval_on_selector_all('.timeline .tl-row', "e => e.map(x => x.textContent)")
     check('배포: 지훈 월요일 9블록', len(rows) == 9, rows[:3])
@@ -77,11 +77,11 @@ with sync_playwright() as p:
     check('배포: 방학 루틴에 부모 관리화면 안내 없음', '부모님이 고쳐' not in vac_body, vac_body[:200])
     page.click('[data-act="schedMode"][data-mode="semester"]'); page.wait_for_timeout(200)
 
-    page.click('.snav-item[data-view="books"]'); page.wait_for_timeout(250)
+    page.click('[data-view="books"]:visible'); page.wait_for_timeout(250)
     books_body = page.inner_text('.page')
     check('배포: 내 교재 새 안내 문구', '한눈에 확인해요' in books_body and '부모님이 입력' not in books_body, books_body[:200])
 
-    page.click('.snav-item[data-view="learn"]'); page.wait_for_timeout(250)
+    page.click('[data-view="learn"]:visible'); page.wait_for_timeout(250)
     page.click('[data-act="startQuiz"][data-mode="worksheet"][data-subject="math"][data-unit="m1"]')
     page.wait_for_timeout(350)
     frac = page.eval_on_selector('.q-text', "el => el.querySelectorAll('.frac').length")
@@ -96,7 +96,7 @@ with sync_playwright() as p:
     logout(page)
 
     login(page, 'nayeong')
-    page.click('.snav-item[data-view="pschedule"]'); page.wait_for_timeout(350)
+    page.click('[data-view="pschedule"]:visible'); page.wait_for_timeout(350)
     check('배포: 부모 일정 관리 학기 중', '학기 중' in page.inner_text('.page'))
     page.screenshot(path=os.path.join(SHOTS, 'live-v13-parent-schedule.png'), full_page=True)
     page.evaluate('window.KP.backToParent()'); page.wait_for_timeout(200)
@@ -104,7 +104,7 @@ with sync_playwright() as p:
     page.click('.ks-btn.parent-btn[data-id="daon"]'); page.wait_for_timeout(400)
     ids = page.evaluate("({kp: KP.ui.childId, st: Store.state.ui.childId, hud:(document.querySelector('.hud .hn')||{}).textContent})")
     check('배포: 둘째 다온 화면 진입(사이드바)', ids['kp'] == 'daon' and ids['st'] == 'daon' and '다온' in ids['hud'], ids)
-    page.click('.snav-item[data-view="schedule"]'); page.wait_for_timeout(300)
+    page.click('[data-view="schedule"]:visible'); page.wait_for_timeout(300)
     page.click('[data-act="schedDow"][data-dow="1"]'); page.wait_for_timeout(250)
     d = page.eval_on_selector_all('.timeline .tl-row', "e => e.map(x => x.textContent)")
     check('배포: 다온 월요일 미술학원', any('미술학원' in x for x in d), d[:3])

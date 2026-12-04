@@ -57,7 +57,7 @@ with sync_playwright() as p:
 
     setup_accounts(page)
     login(page, 'jihun')
-    page.click('.snav [data-view="hanja"]'); page.wait_for_timeout(600)
+    page.click('[data-view="hanja"]:visible'); page.wait_for_timeout(600)
     check('배포 한자 홈', page.is_visible('.hjx'))
     check('배포 3단 패널', page.eval_on_selector_all('.hj-panel', 'e=>e.length') == 3)
     check('배포 바로가기 8개', page.eval_on_selector_all('.hj-sc', 'e=>e.length') == 8)

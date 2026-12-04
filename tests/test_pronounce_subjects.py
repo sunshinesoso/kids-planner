@@ -95,14 +95,17 @@ def flows(page, base):
     page.evaluate("KP.quiz=null; KP.render();")
     page.wait_for_timeout(200)
 
-    # ---- 한자 탭 버튼 문구 ----
-    page.evaluate("KP.ui.learnTab='hanja'; KP.render();")
-    page.wait_for_timeout(300)
+    # ---- 학습 놀이터 한자 탭 → 한자 탐험 월드 ----
+    page.click('[data-act="goHj"]'); page.wait_for_timeout(400)
     hbody = page.inner_text('.page')
-    check('한자 화면에 확인하기 버튼', '확인하기' in hbody and '선다' not in hbody, hbody[-120:])
-    page.click('[data-act="startQuiz"][data-mode="hanja"]'); page.wait_for_timeout(300)
-    check('한자 퀴즈 진입', page.evaluate("!!KP.quiz && KP.quiz.mode === 'hanja'"))
-    page.evaluate("KP.quiz=null; KP.render();")
+    check('한자 탭이 한자 탐험 월드로 이동', page.locator('.hj-quest').count() > 0 and '선다' not in hbody, hbody[:120])
+    spk = page.locator('[data-act="hjSpeak"]')
+    check('한자 탐험에 발음 듣기 버튼', spk.count() > 0)
+    if spk.count():
+        spk.first.click(); page.wait_for_timeout(300)
+        check('한자 발음 버튼 동작', len(page.evaluate("window.__spoken")) > 0)
+    page.evaluate("KP.goHj('home');")
+    page.wait_for_timeout(200)
 
     # ---- 음성 미지원 환경 방어 ----
     page.evaluate("delete window.speechSynthesis; delete window.SpeechSynthesisUtterance;")

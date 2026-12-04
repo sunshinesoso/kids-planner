@@ -29,7 +29,11 @@ def shot(page, name, full=True):
 
 
 def go(page, view):
-    page.click(f'.snav-item[data-view="{view}"]')
+    sel = f'[data-view="{view}"]:visible'
+    if page.locator(sel).count():
+        page.click(sel)
+    elif view == 'home' and page.locator('.homeback button').count():
+        page.click('.homeback button')   # 홈에서는 사이드 메뉴 대신 ← 홈으로
     page.wait_for_timeout(220)
     return page.inner_text('.page')
 

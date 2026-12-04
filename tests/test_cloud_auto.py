@@ -246,7 +246,7 @@ def desktop(page, base):
     check('[기존 기기] 로컬에 계정 있음', page.evaluate("!!Store.account('parent')"))
     Store.docs.clear()
     page.reload(wait_until='load')
-    page.wait_for_selector('.snav', timeout=12000)
+    page.wait_for_selector('.kcard, .snav', timeout=12000)
     page.wait_for_timeout(2800)
     up = Store.docs.get('families/soso-kids') or {}
     check('[기존 기기] 새로고침만으로 서버에 자동 업로드', bool(up.get('state', {}).get('accounts', {}).get('parent')))

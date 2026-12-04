@@ -16,11 +16,11 @@ def flows(page, base):
     page.wait_for_timeout(300)
 
     # 일정
-    page.click('.snav-item[data-view="schedule"]'); page.wait_for_timeout(200)
+    page.click('[data-view="schedule"]:visible'); page.wait_for_timeout(200)
     shot(page, '04-schedule.png', full=True)
 
     # 학습 탭
-    page.click('.snav-item[data-view="learn"]'); page.wait_for_timeout(200)
+    page.click('[data-view="learn"]:visible'); page.wait_for_timeout(200)
     shot(page, '05-learn.png', full=True)
     page.click('[data-act="learnTab"][data-tab="vocab"]'); page.wait_for_timeout(200)
     shot(page, '06-vocab.png', full=True)
@@ -28,19 +28,19 @@ def flows(page, base):
     shot(page, '07-hanja.png', full=True)
 
     # 상점
-    page.click('.snav-item[data-view="shop"]'); page.wait_for_timeout(200)
+    page.click('[data-view="shop"]:visible'); page.wait_for_timeout(200)
     shot(page, '08-shop.png', full=True)
 
     # 캐릭터
-    page.click('.snav-item[data-view="character"]'); page.wait_for_timeout(200)
+    page.click('[data-view="character"]:visible'); page.wait_for_timeout(200)
     shot(page, '09-character.png', full=True)
 
     # 게임
-    page.click('.snav-item[data-view="game"]'); page.wait_for_timeout(200)
+    page.click('[data-view="game"]:visible'); page.wait_for_timeout(200)
     shot(page, '10-game.png', full=True)
 
     # 성장
-    page.click('.snav-item[data-view="growth"]'); page.wait_for_timeout(200)
+    page.click('[data-view="growth"]:visible'); page.wait_for_timeout(200)
     shot(page, '11-growth.png', full=True)
 
     # 부모

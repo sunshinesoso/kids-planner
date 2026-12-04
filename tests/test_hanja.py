@@ -34,7 +34,7 @@ def flows(page, base):
           page.evaluate("Object.keys(HJ_STROKES).length"))
 
     # 홈
-    page.click('.snav [data-view="hanja"]'); page.wait_for_timeout(500)
+    page.click('[data-view="hanja"]:visible'); page.wait_for_timeout(500)
     check('한자 홈 대시보드', page.is_visible('.hjx'))
     check('3단 패널', page.eval_on_selector_all('.hj-panel', 'els=>els.length') == 3)
     check('퀘스트 5개', page.eval_on_selector_all('.hj-quest', 'els=>els.length') == 5)
@@ -158,7 +158,7 @@ def flows(page, base):
 
     # 부모 화면
     to_account(page, 'nayeong_family'); page.wait_for_timeout(400)
-    page.click('.snav [data-view="phanja"]'); page.wait_for_timeout(400)
+    page.click('[data-view="phanja"]:visible'); page.wait_for_timeout(400)
     check('부모 한자 관리', page.is_visible('.hj-dexsum'))
     shot(page, 'hj14-parent.png')
     check('부모 한자 넘침 없음', overflow(page) <= 0, overflow(page))

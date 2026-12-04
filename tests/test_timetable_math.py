@@ -44,11 +44,11 @@ def flows(page, base):
     page.wait_for_timeout(400)
 
     body = page.inner_text('.page')
-    check('아이 홈 오늘의 일정에 학기 중 표시', '학기 중' in body, body[:300])
+    check('아이 홈에 일정 카드 표시', '오늘의 일정' in body and page.locator('.kcard[data-view="schedule"]').count() == 1, body[:300])
     shot(page, 'tt-01-jihun-home.png', full=True)
 
     # ---------- 지훈 학기 중 시간표 ----------
-    page.click('.snav-item[data-view="schedule"]'); page.wait_for_timeout(250)
+    page.click('[data-view="schedule"]:visible'); page.wait_for_timeout(250)
     r1 = rows(page)
     check('지훈 월요일 9블록', len(r1) == 9, r1)
     check('지훈 월 아침활동 08:30~08:50', r1 and r1[0]['t'].replace(' ', '') == '08:30~08:50' and '아침활동' in r1[0]['title'], r1[0] if r1 else None)
@@ -85,7 +85,7 @@ def flows(page, base):
     pick_day(page, 1)
 
     # ---------- 학습: 분수 문제 ----------
-    page.click('.snav-item[data-view="learn"]'); page.wait_for_timeout(200)
+    page.click('[data-view="learn"]:visible'); page.wait_for_timeout(200)
     page.click('[data-act="startQuiz"][data-mode="worksheet"][data-subject="math"][data-unit="m1"]')
     page.wait_for_timeout(300)
     frac = page.eval_on_selector('.q-text', """el => {
@@ -133,15 +133,18 @@ def flows(page, base):
     shot(page, 'tt-10-wrongnote.png', full=True)
 
     # 다른 페이지에 '선다' 표현이 남아 있지 않은지
-    page.click('.snav-item[data-view="learn"]'); page.wait_for_timeout(150)
-    for tab in ('sheet', 'vocab', 'hanja', 'wrong'):
+    page.click('[data-view="learn"]:visible'); page.wait_for_timeout(150)
+    for tab in ('sheet', 'vocab', 'wrong'):
         page.click(f'[data-act="learnTab"][data-tab="{tab}"]'); page.wait_for_timeout(120)
         t = page.inner_text('.page')
         check('학습 탭(' + tab + ')에 선다 표현 없음', '선다' not in t, t[:200])
+    page.click('[data-act="goHj"]'); page.wait_for_timeout(300)
+    hb = page.inner_text('.page')
+    check('한자 탭 → 한자 탐험 월드, 선다 표현 없음', page.locator('.hj-quest').count() > 0 and '선다' not in hb, hb[:200])
 
     # ---------- 다온 시간표 ----------
     to_account(page, 'daon')
-    page.click('.snav-item[data-view="schedule"]'); page.wait_for_timeout(250)
+    page.click('[data-view="schedule"]:visible'); page.wait_for_timeout(250)
     d1 = rows(page)
     check('다온 월 4교시 후 점심', any(x['t'].replace(' ', '') == '11:20~12:00' and '4교시' in x['title'] for x in d1) and any('점심' in x['title'] for x in d1), d1)
     check('다온 월 맞춤수업·돌봄', any('맞춤수업' in x['title'] and '13:40' in (x['t'] + x['title']) for x in d1), d1)
@@ -175,7 +178,7 @@ def flows(page, base):
 
     # ---------- 부모: 일정 관리 ----------
     to_account(page, 'nayeong_family')
-    page.click('.snav-item[data-view="pschedule"]'); page.wait_for_timeout(300)
+    page.click('[data-view="pschedule"]:visible'); page.wait_for_timeout(300)
     shot(page, 'tt-16-parent-semester.png', full=True)
     check('부모 일정 관리 학기 중 탭', '학기 중' in page.inner_text('.page'), '')
     ends = page.eval_on_selector_all('[data-change="blkEnd"]', 'els => els.length')
@@ -191,12 +194,12 @@ def flows(page, base):
 
     # 아이 화면에 그대로 반영되는지
     page.click('.ks-btn.parent-btn[data-id="jihun"]'); page.wait_for_timeout(250)
-    page.click('.snav-item[data-view="schedule"]'); page.wait_for_timeout(250)
+    page.click('[data-view="schedule"]:visible'); page.wait_for_timeout(250)
     pick_day(page, 1)
     k1 = rows(page)
     check('아이 화면에 고친 시간 반영', k1 and k1[0]['t'].replace(' ', '') == '08:30~08:55', k1[0] if k1 else None)
     page.click('[data-act="backToParent"]'); page.wait_for_timeout(250)
-    page.click('.snav-item[data-view="pschedule"]'); page.wait_for_timeout(250)
+    page.click('[data-view="pschedule"]:visible'); page.wait_for_timeout(250)
     page.click('[data-act="pdow"][data-dow="1"]'); page.wait_for_timeout(180)
 
     # 블록 추가·삭제

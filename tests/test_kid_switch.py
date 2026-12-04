@@ -46,14 +46,14 @@ def desktop(page, base):
     shot(page, 'sw-01-sidebar-daon.png', full=True)
 
     # 다온 화면 머리글·일정 확인 (오늘은 금요일 → 바둑 방과후)
-    page.click('.snav-item[data-view="schedule"]'); page.wait_for_timeout(300)
+    page.click('[data-view="schedule"]:visible'); page.wait_for_timeout(300)
     page.click('[data-act="schedDow"][data-dow="5"]'); page.wait_for_timeout(250)
     rows = page.eval_on_selector_all('.timeline .tl-row', "els => els.map(e => e.textContent)")
     check('다온 금요일 시간표(바둑·돌봄)', any('바둑' in r for r in rows) and any('돌봄' in r for r in rows), rows[:3])
     shot(page, 'sw-02-daon-schedule.png', full=True)
 
     # 다온 미션 완료 요청 → 요청이 daon으로 들어가는지
-    page.click('.snav-item[data-view="missions"]'); page.wait_for_timeout(250)
+    page.click('[data-view="missions"]:visible'); page.wait_for_timeout(250)
     btn = page.query_selector('[data-act="askMission"]')
     if btn:
         btn.click(); page.wait_for_timeout(300)
@@ -62,7 +62,7 @@ def desktop(page, base):
 
     # ② 대시보드 '둘째 화면 보기'
     page.click('[data-act="backToParent"]:visible'); page.wait_for_timeout(300)
-    check('부모 화면 복귀', '부모' in page.inner_text('.topbar') or page.query_selector('.snav-item[data-view="pdash"]') is not None, '')
+    check('부모 화면 복귀', '부모' in page.inner_text('.topbar') or page.query_selector('[data-view="pdash"]:visible') is not None, '')
     page.click('[data-act="parentToKid"][data-id="daon"]'); page.wait_for_timeout(350)
     assert_daon(page, '대시보드 다온 버튼')
     page.click('[data-act="backToParent"]:visible'); page.wait_for_timeout(250)
