@@ -2,7 +2,7 @@
 
 - 아이 화면 어디에도 '부모님이 고쳐 주세요 / 부모님이 일정 관리에서 / 부모님이 입력해요 / 관리화면' 문구가 없어야 함
 - 오늘의 일정(학기 중/방학)·내 교재의 새 안내 문구가 보여야 함
-- 승인 안내(부모님 승인·완료 요청)는 남아 있어야 함
+- 승인 안내(부모님 승인·완료 버튼)는 남아 있어야 함
 """
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -76,7 +76,7 @@ def flows(page, base):
     check('방학 루틴: 관리화면 문구 없음', not banned_in(body), banned_in(body))
     check('방학 루틴: 새 설명 문구', '방학 동안의 하루 루틴이에요. 오늘도 하나씩 해 봐요!' in body, body[:300])
     note = page.inner_text('.tl-note') if page.query_selector('.tl-note') else ''
-    check('방학 루틴: 완료 요청 안내는 유지', '완료 요청' in note and '포인트' in note, note)
+    check('방학 루틴: 완료 버튼 안내는 유지', '완료' in note and '포인트' in note and '완료 요청' not in note, note)
     shot(page, 'kc-02-kid-schedule-vacation.png')
     page.click('[data-act="schedMode"][data-mode="semester"]')
     page.wait_for_timeout(200)
@@ -89,7 +89,7 @@ def flows(page, base):
 
     # 승인 안내는 남아 있는지 (데일리 미션)
     body = go(page, 'missions')
-    check('데일리 미션: 승인 안내 유지', '부모님 승인' in body and '완료 요청' in body, body[:400])
+    check('데일리 미션: 승인 안내 유지', '부모님' in body and '완료' in body, body[:400])
 
     # 전체 아이 화면 스캔
     scan_all(page, '지훈')

@@ -1,0 +1,747 @@
+/* ================================================================
+   우리 아이 플래너 — 아이 화면 마인크래프트 석조·목재 RPG 테마
+   (아이 화면에만 .kidworld 클래스로 얹는다. 부모 화면은 기존 관리 화면 그대로)
+   ================================================================ */
+.kidworld{
+  --kr-stone-1:#aab6c5; --kr-stone-2:#8d99a8; --kr-stone-3:#727e8d; --kr-stone-4:#57616f; --kr-stone-5:#3c4552;
+  --kr-wood-1:#f0c489; --kr-wood-2:#d59a52; --kr-wood-3:#b0733a; --kr-wood-4:#7a4a1c; --kr-wood-5:#4d2c0e;
+  --kr-parch:#fffdf2; --kr-parch-2:#fbf2d9; --kr-parch-3:#f4e5c2; --kr-parch-4:#e9d5a9;
+  --kr-ink:#4a3216; --kr-ink-2:#7b5c35; --kr-ink-3:#a2845a;
+  --kr-green-1:#a9ec7c; --kr-green-2:#5cb83f; --kr-green-3:#2f7a22;
+  --kr-gold-1:#ffe98f; --kr-gold-2:#f5bb35; --kr-gold-3:#b87c10; --kr-gold-4:#8a5a00;
+  --kr-purple-1:#a98ef0; --kr-purple-2:#7450cf; --kr-purple-3:#4b2a92; --kr-purple-4:#2f1a63;
+  --kr-blue-1:#9ed9fa; --kr-blue-2:#4a9de0; --kr-blue-3:#2a6ba8;
+  --kr-sky:#eaf8ff; --kr-pink-1:#ffc2dc; --kr-pink-2:#e97fb2; --kr-pink-3:#b34d7a;
+  --kr-shadow:0 5px 0 rgba(60,70,86,.3), 0 12px 20px rgba(56,66,84,.14);
+  --kr-inset:inset 0 3px 0 rgba(255,255,255,.55), inset 0 -4px 0 rgba(0,0,0,.16);
+  position:relative;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,0) 34%),
+    url("../img/kid-world.svg") center bottom / cover no-repeat fixed,
+    linear-gradient(180deg,#cdeaff 0%,#e6f7e0 60%,#9fb1bd 100%);
+}
+.kidworld .main{min-width:0}
+
+/* ---------- 공용 재질 ---------- */
+.kr-panel{
+  position:relative; border:3px solid var(--kr-stone-4); border-radius:16px; padding:7px;
+  background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.07) 0 2px, transparent 2px 34px),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.18) 0 2px, rgba(0,0,0,.05) 2px 5px, transparent 5px 22px),
+    linear-gradient(180deg,var(--kr-stone-1),var(--kr-stone-2) 45%,var(--kr-stone-3));
+  box-shadow:var(--kr-inset), 0 6px 0 rgba(60,70,86,.32), 0 14px 24px rgba(56,66,84,.16);
+}
+.kr-panel > .kr-in{
+  position:relative; border-radius:11px; padding:10px 11px 11px;
+  background:linear-gradient(180deg,var(--kr-parch),var(--kr-parch-2));
+  box-shadow:inset 0 0 0 2px #fffdf4, inset 0 -14px 26px rgba(196,160,100,.16);
+}
+.kr-ph{
+  display:flex; align-items:center; gap:8px; margin:-1px -1px 7px; padding:5px 10px 5px 8px;
+  border-radius:11px 11px 8px 8px; border:2px solid var(--kr-wood-4);
+  background:
+    repeating-linear-gradient(90deg, rgba(120,70,20,.16) 0 2px, transparent 2px 30px),
+    linear-gradient(180deg,var(--kr-wood-1),var(--kr-wood-2) 55%,var(--kr-wood-3));
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.55), inset 0 -3px 0 rgba(90,50,10,.32), 0 2px 0 rgba(60,30,10,.25);
+  color:#4a2b08;
+}
+.kr-ph b{font-size:14px; font-weight:900; letter-spacing:-.3px; text-shadow:0 1px 0 rgba(255,255,255,.4)}
+.kr-ph .kr-ic{font-size:16px; line-height:1}
+.kr-ph .kr-pill{
+  margin-left:auto; padding:1px 10px 2px; border-radius:999px; font-size:11px; font-weight:900;
+  background:rgba(66,36,10,.55); color:#ffe7ae; border:1px solid rgba(255,255,255,.28); text-shadow:none;
+}
+
+/* 섹션 표지판 */
+.kidworld .sec-title,
+.kr-sec{
+  display:flex; align-items:center; gap:9px; width:100%; box-sizing:border-box;
+  margin:20px 0 11px; padding:4px 8px 4px 5px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.16) 0 2px, transparent 2px 44px),
+    linear-gradient(180deg,var(--kr-stone-1),var(--kr-stone-2) 60%,var(--kr-stone-3));
+  border:3px solid var(--kr-stone-4); border-radius:10px;
+  box-shadow:var(--kr-inset), 0 4px 0 rgba(60,70,86,.3);
+}
+.kr-sec .kr-sign{
+  display:inline-flex; align-items:center; gap:6px; padding:2px 15px 3px; border-radius:7px;
+  border:2px solid var(--kr-wood-4); color:#4a2b08; font-size:14px; font-weight:900; letter-spacing:-.3px;
+  background:
+    repeating-linear-gradient(90deg, rgba(120,70,20,.14) 0 2px, transparent 2px 26px),
+    linear-gradient(180deg,var(--kr-wood-1),var(--kr-wood-2) 55%,var(--kr-wood-3));
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.6), inset 0 -3px 0 rgba(90,50,10,.35), 0 2px 0 rgba(50,26,8,.35);
+  text-shadow:0 1px 0 rgba(255,255,255,.45); white-space:nowrap;
+}
+.kr-sec .kr-sign .kr-ic{font-size:15px}
+.kr-sec .kr-note{
+  margin-left:auto; padding:2px 10px 3px; border-radius:999px; font-size:11px; font-weight:900;
+  color:#eaf1f9; background:rgba(52,62,76,.55); border:1px solid rgba(255,255,255,.26); white-space:nowrap;
+}
+.kr-sec .hint{margin-left:auto; color:#eaf1f9; font-weight:900}
+.kr-sec .kr-sign + .hint{margin-left:auto}
+.kr-sec.sm{margin:14px 0 8px}
+.kr-sec.plain{background:none; border:0; box-shadow:none; padding:0; margin:16px 0 8px}
+.kr-sec.plain .kr-note{background:rgba(74,50,22,.14); color:var(--kr-ink-2); border-color:rgba(120,90,50,.28)}
+/* 카드 안 작은 제목 */
+.kidworld .card .sec-title{
+  background:none; border:0; box-shadow:none; padding:0; margin:14px 0 8px; gap:8px;
+  color:var(--kr-ink); font-size:13.5px; font-weight:900;
+}
+.kidworld .card .sec-title::after{
+  content:""; flex:1; height:2px; border-radius:2px;
+  background:repeating-linear-gradient(90deg,#dcc79b 0 9px,transparent 9px 15px);
+}
+
+/* 알림·안내 상자 */
+.kr-notice{
+  display:flex; gap:9px; align-items:flex-start; padding:10px 13px; border-radius:13px;
+  background:linear-gradient(180deg,#fffdf5,#fbf2d9); border:3px solid var(--kr-stone-3);
+  box-shadow:inset 0 0 0 2px #fffdf4, 0 3px 0 rgba(60,70,86,.24); color:var(--kr-ink);
+}
+.kr-notice b{color:var(--kr-ink)}
+.kidworld .kr-pending{background:linear-gradient(180deg,#fff9e6,#fbecc4); border-color:#e3c274}
+.kidworld .kr-pending .hint{color:#8a6a2a}
+.kidworld .kr-note-card{background:linear-gradient(180deg,#fff9e8,#fbeec9)}
+
+/* ---------- 타이포 ---------- */
+.kidworld .page{padding-top:20px}
+.kidworld .hint{color:var(--kr-ink-2); font-weight:800}
+.kidworld .page > .hint{
+  display:inline-block; padding:6px 11px; border-radius:10px;
+  background:rgba(255,255,255,.85); border:2px solid var(--kr-parch-4);
+  box-shadow:0 2px 0 rgba(120,90,50,.14);
+}
+.kidworld .muted{color:var(--kr-ink-3)}
+.kidworld .h1{color:#3d2a10; text-shadow:0 1px 0 rgba(255,255,255,.6)}
+.kidworld .h1 small{color:var(--kr-ink-2)}
+.kidworld .sub{color:#6d5027; font-weight:800}
+.kidworld .eyebrow{color:#7a4a12}
+
+/* ---------- 버튼 ---------- */
+.kidworld .btn{
+  border:2px solid rgba(46,28,8,.34); border-radius:11px;
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.45), inset 0 -4px 0 rgba(0,0,0,.2), 0 4px 0 rgba(58,38,14,.35);
+  text-shadow:0 1px 0 rgba(0,0,0,.28); font-weight:900; letter-spacing:-.2px;
+}
+.kidworld .btn:hover{filter:brightness(1.06)}
+.kidworld .btn:active{transform:translateY(3px); box-shadow:inset 0 3px 0 rgba(255,255,255,.35), 0 1px 0 rgba(58,38,14,.3)}
+.kidworld .btn{background:linear-gradient(180deg,var(--kr-purple-1),var(--kr-purple-2) 55%,var(--kr-purple-3)); border-color:var(--kr-purple-4)}
+.kidworld .btn.green{background:linear-gradient(180deg,var(--kr-green-1),var(--kr-green-2) 58%,var(--kr-green-3)); border-color:#24651a; color:#fff}
+.kidworld .btn.gold{background:linear-gradient(180deg,var(--kr-gold-1),var(--kr-gold-2) 58%,#d99a17); border-color:#9c6209; color:#4a2d00; text-shadow:0 1px 0 rgba(255,255,255,.4)}
+.kidworld .btn.ghost{
+  background:linear-gradient(180deg,#fffdf6,#f3e5c6); border-color:#b99462; color:#6b4a22;
+  box-shadow:inset 0 2px 0 #fff, inset 0 -3px 0 rgba(160,120,70,.24), 0 3px 0 rgba(120,90,50,.3); text-shadow:none;
+}
+.kidworld .btn.dark{background:linear-gradient(180deg,#5a6675,#39424f); border-color:#2a323c}
+.kidworld .btn.danger{background:linear-gradient(180deg,#f4867b,#d24b3e); border-color:#9c2b22}
+.kidworld .btn[disabled],.kidworld .btn.off{
+  background:linear-gradient(180deg,#ece6da,#ddd4c2); color:#a99c86; border-color:#c2b7a3;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.6), 0 3px 0 rgba(150,135,110,.25); text-shadow:none;
+}
+.kidworld .linkish{color:#6d4513; text-shadow:0 1px 0 rgba(255,255,255,.5); font-weight:900}
+
+/* ---------- 칩 ---------- */
+.kidworld .chip{
+  background:linear-gradient(180deg,#fffdf3,var(--kr-parch-3)); border:2px solid var(--kr-parch-4);
+  color:#6b4519; border-radius:999px; box-shadow:inset 0 1px 0 #fff;
+}
+.kidworld .pchip{
+  background:linear-gradient(180deg,var(--kr-gold-1),var(--kr-gold-2)); border:2px solid #c78f14;
+  color:#5a3a00; border-radius:8px; box-shadow:inset 0 1px 0 rgba(255,255,255,.7);
+}
+.kidworld .xchip{
+  background:linear-gradient(180deg,#dcf4ff,#a9ddf7); border:2px solid #6fb2d8; color:#155a80;
+  border-radius:8px; box-shadow:inset 0 1px 0 rgba(255,255,255,.8);
+}
+.kidworld .lv{
+  background:linear-gradient(180deg,var(--kr-gold-1),var(--kr-gold-2)); border:2px solid #c78f14; color:#4a2d00;
+  border-radius:7px; box-shadow:inset 0 1px 0 rgba(255,255,255,.7);
+}
+.kidworld .tag-soft{background:#f2e6c8; border:1px solid #dcc79b; color:#7a5520; border-radius:7px}
+.kidworld .status-tag{border-width:2px; border-radius:8px; box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+.kidworld .status-tag.done{background:linear-gradient(180deg,#eafadf,#cdf0bb); color:#2f6f1e; border-color:#8fc976}
+.kidworld .status-tag.wait{background:linear-gradient(180deg,#fff6d9,#ffe6a6); color:#8a5c00; border-color:#e0bb5e}
+.kidworld .status-tag.no{background:#efe9dc; color:#8a7a60; border-color:#d6cbb5}
+
+/* ---------- 카드 ---------- */
+.kidworld .card{
+  background:linear-gradient(180deg,var(--kr-parch),var(--kr-parch-2));
+  border:3px solid var(--kr-stone-3); border-radius:15px;
+  box-shadow:inset 0 0 0 2px #fffdf4, inset 0 -16px 26px rgba(196,160,100,.13), var(--kr-shadow);
+  color:var(--kr-ink);
+}
+.kidworld .card b{color:var(--kr-ink)}
+.kidworld .card-h h3{color:var(--kr-ink); font-size:15px}
+.kidworld .card.pad, .kidworld .card.pad-lg{color:var(--kr-ink)}
+.kidworld .empty{color:var(--kr-ink-2)}
+.kidworld .page > .empty, .kidworld .mlist + .empty{
+  background:rgba(255,255,255,.86); border:2px dashed var(--kr-parch-4); border-radius:12px;
+  color:var(--kr-ink-2); padding:20px 12px; box-shadow:0 2px 0 rgba(120,90,50,.14);
+}
+.kidworld .page .empty{
+  background:rgba(255,255,255,.8); border:2px dashed var(--kr-parch-4); border-radius:12px;
+  box-shadow:0 2px 0 rgba(120,90,50,.12);
+}
+.kr-float-hint{
+  display:inline-block; padding:5px 10px; border-radius:9px; background:rgba(255,255,255,.86);
+  border:2px solid var(--kr-parch-4); color:var(--kr-ink-2); font-size:12px; font-weight:800;
+  box-shadow:0 2px 0 rgba(120,90,50,.14);
+}
+
+/* ---------- 아이 홈 히어로 ---------- */
+.kidworld .hero{
+  border:4px solid var(--kr-wood-4); border-radius:18px;
+  background:
+    radial-gradient(130% 90% at 12% -10%, rgba(169,142,240,.55), transparent 62%),
+    radial-gradient(90% 70% at 92% 110%, rgba(255,200,110,.22), transparent 60%),
+    linear-gradient(155deg,#5c3aa8 0%,#482a86 52%,#33205f 100%);
+  box-shadow:
+    inset 0 0 0 3px rgba(255,214,130,.5), inset 0 6px 0 rgba(255,255,255,.12),
+    0 7px 0 rgba(58,36,12,.4), 0 20px 34px rgba(40,26,80,.28);
+  padding:12px 18px 16px;
+}
+.kidworld .hero::after{
+  content:""; position:absolute; right:-30px; bottom:-60px; width:300px; height:300px; border-radius:50%;
+  background:radial-gradient(circle,rgba(255,208,90,.3),transparent 62%); pointer-events:none;
+}
+/* 금색 모서리 장식 */
+.kidworld .hero::before{
+  content:""; position:absolute; inset:2px; border-radius:14px; pointer-events:none; z-index:3;
+  background:
+    linear-gradient(90deg,#ffe9ab,#e2a92b) left 0 top 0/24px 7px no-repeat,
+    linear-gradient(180deg,#ffe9ab,#e2a92b) left 0 top 0/7px 24px no-repeat,
+    linear-gradient(270deg,#ffe9ab,#e2a92b) right 0 top 0/24px 7px no-repeat,
+    linear-gradient(180deg,#ffe9ab,#e2a92b) right 0 top 0/7px 24px no-repeat,
+    linear-gradient(90deg,#ffe9ab,#e2a92b) left 0 bottom 0/24px 7px no-repeat,
+    linear-gradient(0deg,#ffe9ab,#e2a92b) left 0 bottom 0/7px 24px no-repeat,
+    linear-gradient(270deg,#ffe9ab,#e2a92b) right 0 bottom 0/24px 7px no-repeat,
+    linear-gradient(0deg,#ffe9ab,#e2a92b) right 0 bottom 0/7px 24px no-repeat;
+  opacity:.85;
+}
+.kidworld .hero .hwho{
+  background:linear-gradient(180deg,#f4fbff,#d8efff);
+  border:3px solid var(--kr-stone-3); border-radius:12px; padding:4px 9px 5px; margin-bottom:2px;
+  box-shadow:inset 0 0 0 2px #fff, 0 3px 0 rgba(50,70,90,.28);
+}
+.kidworld .hwho-n{color:#17324c; font-size:16px; text-shadow:0 1px 0 #fff}
+.kidworld .hwho-g{background:#cfe9fb; border:1px solid #8fc2e2; color:#1c5b80; border-radius:8px}
+.kidworld .hwho-p{
+  background:linear-gradient(180deg,var(--kr-gold-1),var(--kr-gold-2)); border:2px solid #c78f14; color:#5a3a00;
+  border-radius:999px; box-shadow:inset 0 2px 0 rgba(255,255,255,.6); font-weight:900;
+}
+.kidworld .hwho-av{border:2px solid var(--kr-stone-3); box-shadow:inset 0 0 0 2px #fff, 0 2px 0 rgba(40,60,80,.25)}
+.kidworld .hero .hxp .bar{
+  height:12px; border:2px solid #2a3c52; border-radius:999px; background:#1d2c3f;
+  box-shadow:inset 0 2px 0 rgba(0,0,0,.5); max-width:520px;
+}
+.kidworld .hero .hxp .bar i{background:linear-gradient(180deg,#b7f58f,#57b93c); box-shadow:inset 0 2px 0 rgba(255,255,255,.5)}
+.kidworld .hero .hxp em{color:#ffe9a6; font-weight:900}
+.kidworld .hero .hv .hi{color:#ffd76a; font-size:12.5px}
+.kidworld .hero .hv h2{color:#fff; text-shadow:0 2px 0 rgba(30,16,60,.45), 0 6px 14px rgba(20,10,50,.35); font-size:24px}
+.kidworld .hero .hv p{color:#e5daff}
+.kidworld .hero .hstat span{
+  background:rgba(28,16,54,.5); border:2px solid rgba(255,255,255,.24); border-radius:9px; color:#efe8ff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16);
+}
+.kidworld .hero .hstat span b{color:#ffd76a}
+.kidworld .hero .himg{align-self:flex-end; height:176px; margin-bottom:-16px}
+.kidworld .hero .himg img{filter:drop-shadow(0 10px 12px rgba(10,4,26,.45))}
+.kidworld .hero .himg::after{
+  content:""; position:absolute; left:50%; bottom:-4px; transform:translateX(-50%);
+  width:120%; height:22px; border-radius:50%;
+  background:radial-gradient(ellipse at center, rgba(90,200,70,.55), transparent 70%);
+}
+
+/* ---------- 메뉴 카드 9개 ---------- */
+.kidworld .kmenu{gap:12px}
+.kidworld .kcard{
+  padding:0; border:3px solid var(--kr-stone-3); border-radius:14px; overflow:hidden;
+  background:linear-gradient(180deg,var(--kr-parch),var(--kr-parch-2));
+  box-shadow:inset 0 0 0 2px #fffdf4, 0 5px 0 rgba(60,70,86,.3), 0 11px 16px rgba(56,66,84,.13);
+  display:flex; flex-direction:column; align-items:stretch; min-height:104px; text-align:left;
+  transition:transform .12s, box-shadow .12s;
+}
+.kidworld .kcard:hover{transform:translateY(-2px); border-color:var(--kr-stone-4);
+  box-shadow:inset 0 0 0 2px #fffdf4, 0 7px 0 rgba(60,70,86,.28), 0 16px 22px rgba(56,66,84,.18)}
+.kidworld .kcard:active{transform:translateY(2px); box-shadow:inset 0 0 0 2px #fffdf4, 0 2px 0 rgba(60,70,86,.3)}
+.kidworld .kcard .kh{
+  display:flex; align-items:center; gap:7px; padding:5px 9px 5px 7px;
+  border-bottom:2px solid rgba(120,84,40,.24); color:#4a3216;
+  background:linear-gradient(180deg,#f8ecd0,#eddcb8);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.7);
+}
+.kidworld .kcard .kh b{font-size:13.5px; font-weight:900; letter-spacing:-.3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.kidworld .kcard .ki{
+  width:26px; height:26px; flex:0 0 26px; display:flex; align-items:center; justify-content:center; font-size:15px;
+  border-radius:8px; background:rgba(255,255,255,.75); border:1px solid rgba(140,106,60,.3);
+  box-shadow:inset 0 1px 0 #fff;
+}
+.kidworld .kcard .kb{
+  position:relative; flex:1; display:flex; flex-direction:column; justify-content:center; gap:3px;
+  padding:7px 10px 8px; overflow:hidden;
+  background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));
+}
+.kidworld .kcard .kb::after{
+  content:""; position:absolute; right:-6px; bottom:-4px; width:92px; height:38px; opacity:.5; pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 44'%3E%3Cg fill='%233d7a2a' opacity='.28'%3E%3Crect x='0' y='30' width='120' height='14'/%3E%3Crect x='8' y='22' width='26' height='8'/%3E%3Crect x='52' y='16' width='10' height='14'/%3E%3Crect x='42' y='8' width='30' height='10'/%3E%3Crect x='88' y='20' width='22' height='10'/%3E%3C/g%3E%3C/svg%3E") right bottom/contain no-repeat;
+}
+.kidworld .kcard .ksub{font-size:11.5px; color:#7b5c35; font-weight:800; position:relative; z-index:1}
+.kidworld .kcard .kval{font-size:12.5px; font-weight:900; color:#5a3708; margin-top:0; position:relative; z-index:1;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+/* 카드 톤 */
+.kidworld .kcard.kc-mint .kh{background:linear-gradient(180deg,#e8fbf2,#cdf0e0)}
+.kidworld .kcard.kc-mint .kb{background:linear-gradient(180deg,#eafbf3,#d2f2e2)}
+.kidworld .kcard.kc-gold .kh{background:linear-gradient(180deg,#fff6dc,#f7e3b0)}
+.kidworld .kcard.kc-gold .kb{background:linear-gradient(180deg,#fffaea,#ffefc9)}
+.kidworld .kcard.kc-sky .kh{background:linear-gradient(180deg,#e9f7ff,#cfe9fb)}
+.kidworld .kcard.kc-sky .kb{background:linear-gradient(180deg,#eef9ff,#d9effd)}
+.kidworld .kcard.kc-pink .kh{background:linear-gradient(180deg,#ffeff5,#fbd8e6)}
+.kidworld .kcard.kc-pink .kb{background:linear-gradient(180deg,#fff3f8,#ffe1ec)}
+.kidworld .kcard.kc-lilac .kh{background:linear-gradient(180deg,#f6f0ff,#e6dcfb)}
+.kidworld .kcard.kc-lilac .kb{background:linear-gradient(180deg,#f8f4ff,#ebe3fd)}
+
+/* ---------- 미션 목록 ---------- */
+.kidworld .mlist{gap:8px}
+.kidworld .mrow{
+  background:linear-gradient(180deg,#fffdf5,var(--kr-parch-2));
+  border:2px solid #d9c39a; border-radius:11px;
+  box-shadow:inset 0 2px 0 #fff, 0 2px 0 rgba(140,105,55,.16);
+}
+.kidworld .mrow.done{background:linear-gradient(180deg,#f7fdf1,#e6f7d7); border-color:#a9d98e}
+.kidworld .mrow.wait{background:linear-gradient(180deg,#fff9e6,#fdecbf); border-color:#e3c274}
+.kidworld .mrow.sum{background:linear-gradient(180deg,#fdf4dd,#f7e6bf); border-color:#dcc186}
+.kidworld .mrow .mi-ic{
+  background:linear-gradient(180deg,#f6ecd4,#e8d7b0); border:2px solid #d3bc92; border-radius:9px;
+  box-shadow:inset 0 2px 0 #fff;
+}
+.kidworld .mrow.done .mi-ic{background:linear-gradient(180deg,#eafadd,#cdf0bb); border-color:#93cc79}
+.kidworld .mrow.wait .mi-ic{background:linear-gradient(180deg,#fff4d3,#fbe4a6); border-color:#e0bb5e}
+.kidworld .mrow .mi-t b{color:var(--kr-ink); font-size:13.5px}
+.kidworld .mrow .mi-t span{color:var(--kr-ink-2)}
+.kidworld .mrow .ck{background:#fffdf5; border:2px solid #cbb185; border-radius:8px}
+.kidworld .mrow .ck.on{background:linear-gradient(180deg,var(--kr-green-1),var(--kr-green-2)); border-color:#2f7a22}
+.kidworld .bonus-card{
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.22) 0 2px, transparent 2px 26px),
+    linear-gradient(180deg,#ffeeb8,#ffdf95);
+  border:3px solid #d9a53c; border-radius:13px;
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.6), inset 0 -3px 0 rgba(150,100,20,.2), 0 3px 0 rgba(140,95,20,.28);
+}
+.kidworld .bonus-card b{color:#6b4300}
+.kidworld .bonus-card span{color:#946a1a}
+.kidworld .bonus-card .bp{
+  padding:1px 10px; border-radius:999px; background:rgba(255,255,255,.65); border:1px solid #d9a53c; color:#7a4d00;
+}
+
+/* ---------- HUD (퀴즈·하위 화면) ---------- */
+.kidworld .hud{
+  background:linear-gradient(180deg,#f4fbff,#dbeeff); border:3px solid var(--kr-stone-3); border-radius:14px;
+  box-shadow:inset 0 0 0 2px #fff, var(--kr-shadow);
+}
+.kidworld .hud .hinfo .hn{color:#17324c}
+.kidworld .hud .hpv{
+  background:linear-gradient(180deg,var(--kr-gold-1),var(--kr-gold-2)); border:2px solid #c78f14; color:#5a3a00;
+  border-radius:11px; box-shadow:inset 0 2px 0 rgba(255,255,255,.6);
+}
+
+/* ---------- 통계 타일 ---------- */
+.kidworld .stat{
+  background:linear-gradient(180deg,var(--kr-parch),var(--kr-parch-2));
+  border:3px solid var(--kr-stone-3); border-radius:13px;
+  box-shadow:inset 0 0 0 2px #fffdf4, 0 3px 0 rgba(60,70,86,.26);
+}
+.kidworld .stat b{color:#4b2a86}
+.kidworld .stat span{color:var(--kr-ink-2)}
+.kidworld .stat.gold b{color:var(--kr-gold-4)}
+.kidworld .stat.mint b{color:#1f7a63}
+.kidworld .stat.pink b{color:#a83a68}
+
+/* ---------- 진행 바 ---------- */
+.kidworld .bar{
+  background:#e6d7b8; border:2px solid #c9b184; border-radius:999px; height:11px;
+  box-shadow:inset 0 2px 0 rgba(120,90,50,.18);
+}
+.kidworld .bar > i{
+  background:linear-gradient(180deg,#b7f58f,#57b93c); border-radius:999px;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.5);
+}
+.kidworld .bar.gold > i{background:linear-gradient(180deg,#ffe28f,#f5b52a)}
+.kidworld .bar.green > i{background:linear-gradient(180deg,#b7f58f,#4fb43a)}
+.kidworld .bar.pink > i{background:linear-gradient(180deg,#ffc2dc,#e97fb2)}
+.kidworld .bar.warn > i{background:linear-gradient(180deg,#ffca7a,#f08a2a)}
+
+/* ---------- 일정 ---------- */
+.kidworld .seg{
+  background:linear-gradient(180deg,#e9d8b4,#dcc79b); border:3px solid var(--kr-wood-4); border-radius:13px; padding:4px;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.55), inset 0 -3px 0 rgba(120,80,30,.25), 0 3px 0 rgba(90,60,25,.25);
+  width:fit-content; max-width:100%;
+}
+.kidworld .seg button{
+  border-radius:9px; color:#6b4a22; font-weight:900; border:2px solid transparent;
+}
+.kidworld .seg button.on{
+  background:linear-gradient(180deg,var(--kr-green-1),var(--kr-green-2) 60%,var(--kr-green-3)); color:#fff; border-color:#2b6c1e;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.5), 0 2px 0 rgba(40,90,25,.35); text-shadow:0 1px 0 rgba(0,0,0,.22);
+}
+.kidworld .seg.line{background:none; border:0; box-shadow:none; border-bottom:3px solid var(--kr-parch-4); border-radius:0}
+.kidworld .seg.line button{border-radius:9px 9px 0 0}
+.kidworld .seg.line button.on{border:2px solid var(--kr-wood-4); border-bottom-color:transparent; background:linear-gradient(180deg,#fffdf3,#f6e9c9); color:#6b4519}
+
+.kidworld .daybar .hint{background:rgba(255,255,255,.7); border:2px solid var(--kr-parch-4); border-radius:999px; padding:2px 10px; color:#6b5027}
+.kidworld .daytab button{
+  background:linear-gradient(180deg,#fffdf6,#f3e5c6); border:2px solid #c8ab7c; color:#6b4a22;
+  border-radius:9px; box-shadow:inset 0 2px 0 #fff, 0 3px 0 rgba(120,90,50,.24);
+}
+.kidworld .daytab button.on{background:linear-gradient(180deg,var(--kr-purple-1),var(--kr-purple-2)); border-color:var(--kr-purple-4); color:#fff; box-shadow:inset 0 2px 0 rgba(255,255,255,.4), 0 3px 0 rgba(50,25,90,.3)}
+.kidworld .daytab button.sun.on{background:linear-gradient(180deg,#ff9f92,#e2574c); border-color:#a8352c; box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 3px 0 #8f2a22}
+.kidworld .daytab button.sat.on{background:linear-gradient(180deg,#8ed4f7,#3aa8e2); border-color:#2277a3; box-shadow:inset 0 2px 0 rgba(255,255,255,.45),0 3px 0 #1b6390}
+
+.kidworld .timeline{
+  background:linear-gradient(180deg,var(--kr-parch),var(--kr-parch-2));
+  border:3px solid var(--kr-stone-3); border-radius:14px;
+  box-shadow:inset 0 0 0 2px #fffdf4, var(--kr-shadow);
+}
+.kidworld .tl-row{border-bottom:2px dashed #e0cda6}
+.kidworld .tl-row .tt{color:#8a6a42; background:rgba(255,255,255,.6); border-radius:7px; padding:1px 5px; text-align:center}
+.kidworld .tl-row .dot{background:#d8c6a4; border-radius:3px; }
+.kidworld .tl-row.done .dot{background:linear-gradient(180deg,var(--kr-green-1),var(--kr-green-2))}
+.kidworld .tl-row.now{background:linear-gradient(90deg,#fff6da,#fffdf2); box-shadow:inset 4px 0 0 var(--kr-gold-2)}
+.kidworld .tl-row.now .dot{background:var(--kr-gold-2); box-shadow:0 0 0 4px rgba(245,187,53,.25)}
+.kidworld .tl-row.afterschool{background:linear-gradient(90deg,#f2fbff,#fffdf4)}
+.kidworld .tl-row.academy{background:linear-gradient(90deg,#fff4f8,#fffdf4)}
+.kidworld .tl-row .tl-t{color:var(--kr-ink)}
+.kidworld .tl-row .tl-t small{background:linear-gradient(180deg,var(--kr-gold-1),var(--kr-gold-2)); color:#5a3a00; border:1px solid #c78f14}
+.kidworld .tl-note{
+  background:rgba(255,255,255,.82); border:2px solid var(--kr-parch-4); border-radius:10px; padding:6px 10px;
+  color:#6b5027; box-shadow:0 2px 0 rgba(120,90,50,.16);
+}
+.kidworld .ktag{border-width:1.5px; box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+.kidworld .sem-note{color:var(--kr-ink-3)}
+
+/* ---------- 학습 ---------- */
+.kidworld .learn-hero{
+  border:3px solid var(--kr-wood-4); border-radius:16px;
+  background:radial-gradient(120% 100% at 10% 0%, rgba(169,142,240,.5), transparent 60%), linear-gradient(150deg,#5c3aa8,#3a2179);
+  box-shadow:inset 0 0 0 3px rgba(255,214,130,.45), 0 5px 0 rgba(50,28,8,.35);
+}
+.kidworld .learn-hero b{color:#fff}
+.kidworld .learn-hero span{color:#e6dcff}
+.kidworld .learn-hero .lh-p{color:#ffd76a}
+.kidworld .learn-hero .lh-p b{color:#ffd76a}
+.kidworld .unit-card{
+  background:linear-gradient(180deg,var(--kr-parch),var(--kr-parch-2)); border:3px solid var(--kr-stone-3); border-radius:13px;
+  box-shadow:inset 0 0 0 2px #fffdf4, 0 4px 0 rgba(60,70,86,.26);
+}
+.kidworld .unit-card:hover{border-color:var(--kr-stone-4)}
+.kidworld .unit-card .uc-h b{color:var(--kr-ink)}
+.kidworld .unit-card .uc-m{color:var(--kr-ink-2)}
+.kidworld .vocab-list .vcard{
+  background:linear-gradient(180deg,#fffdf5,var(--kr-parch-2)); border:2px solid #d9c39a; border-radius:11px;
+  box-shadow:inset 0 2px 0 #fff, 0 2px 0 rgba(140,105,55,.16);
+}
+.kidworld .vcard .vw{color:#5b3a94}
+.kidworld .vcard .vk{color:var(--kr-ink)}
+.kidworld .vcard .vlv{background:linear-gradient(180deg,#b29ae8,#7b57d8); border-radius:6px}
+.kidworld .spk{
+  background:linear-gradient(180deg,#fffdf6,#f0e2c4); border:2px solid #c8ab7c; color:#6b4a22; border-radius:9px;
+  box-shadow:inset 0 2px 0 #fff, 0 2px 0 rgba(120,90,50,.2);
+}
+.kidworld .spk:hover{background:linear-gradient(180deg,#fffdf6,#f7ead0)}
+.kidworld .quiz-card{
+  background:linear-gradient(180deg,var(--kr-parch),var(--kr-parch-2)); border:3px solid var(--kr-stone-3); border-radius:16px;
+  box-shadow:inset 0 0 0 2px #fffdf4, var(--kr-shadow);
+}
+.kidworld .q-text{color:var(--kr-ink)}
+.kidworld .q-num{background:linear-gradient(180deg,var(--kr-purple-1),var(--kr-purple-2)); border:1px solid var(--kr-purple-4); border-radius:8px}
+.kidworld .q-expr{background:linear-gradient(180deg,#fff8e4,#fbecc9); border:2px solid #ddc48f; color:#6b4519}
+.kidworld .opt{
+  background:linear-gradient(180deg,#fffdf6,#f8ecd2); border:2px solid #d9c39a; border-radius:11px; color:var(--kr-ink);
+  box-shadow:inset 0 2px 0 #fff, 0 2px 0 rgba(140,105,55,.14);
+}
+.kidworld .opt .num{background:linear-gradient(180deg,#f4e7c9,#e6d3ab); color:#7b5c35; border:1px solid #cdb68c}
+.kidworld .opt:hover{border-color:var(--kr-stone-3); background:#fffdf8}
+.kidworld .opt.picked{border-color:var(--kr-purple-2); background:#f7f1ff}
+.kidworld .opt.ok{border-color:#6bbf4e; background:#f2fbe9}
+.kidworld .opt.ok .num{background:linear-gradient(180deg,var(--kr-green-1),var(--kr-green-2)); color:#fff; border-color:#2f7a22}
+.kidworld .opt.bad{border-color:#e0867c; background:#fff4f1}
+.kidworld .opt.bad .num{background:linear-gradient(180deg,#f4867b,#d24b3e); color:#fff; border-color:#9c2b22}
+.kidworld .feedback{border-radius:12px; border-width:2px}
+.kidworld .feedback.ok{background:linear-gradient(180deg,#f4fdee,#e4f7d4); border-color:#a9d98e}
+.kidworld .feedback.bad{background:linear-gradient(180deg,#fff5f2,#ffe7e0); border-color:#f0b6a9}
+.kidworld .fb-ex{background:linear-gradient(180deg,#fff8e4,#fbecc9); border:2px solid #ddc48f; color:#5a4222}
+.kidworld .fb-ex b{color:#7a4d00}
+.kidworld .quiz-result .ring{background:conic-gradient(#57b93c 0 var(--pct,70%),#e9d9ba var(--pct,70%) 100%)}
+.kidworld .quiz-result .ring::after{background:linear-gradient(180deg,var(--kr-parch),var(--kr-parch-2))}
+.kidworld .quiz-result .ring b{color:#2f7a22}
+.kidworld .quiz-prog i{background:#e4d4b2; border-radius:3px}
+.kidworld .quiz-prog i.on{background:linear-gradient(180deg,var(--kr-green-1),var(--kr-green-2))}
+.kidworld .quiz-top{
+  background:rgba(255,255,255,.86); border:2px solid var(--kr-parch-4); border-radius:11px;
+  padding:6px 11px; box-shadow:0 2px 0 rgba(120,90,50,.16);
+}
+.kidworld .quiz-top .qt-l b{color:var(--kr-ink)}
+.kidworld .hanja-grid .hcard{
+  background:linear-gradient(180deg,#fffdf4,#fbeecb); border:2px solid #ddc48f; border-radius:12px;
+  box-shadow:inset 0 2px 0 #fff, 0 2px 0 rgba(150,115,60,.18);
+}
+.kidworld .wrong-item{
+  background:linear-gradient(180deg,#fffdf5,var(--kr-parch-2)); border:2px solid #d9c39a; border-radius:11px;
+  box-shadow:inset 0 2px 0 #fff;
+}
+.kidworld .wrong-item .wi-b b{color:var(--kr-ink)}
+.kidworld .wrong-item .wi-n{background:linear-gradient(180deg,#ffd9c4,#f7b998); color:#8a3414; border:1px solid #e2a487}
+.kidworld .wrong-item .wi-a{background:#fff1e6; border:1px solid #f0c6a8; color:#a83a12}
+.kidworld .study-today .card{background:linear-gradient(180deg,var(--kr-parch),var(--kr-parch-2))}
+
+/* ---------- 상점 ---------- */
+.kidworld .bal{
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.3) 0 2px, transparent 2px 20px),
+    linear-gradient(180deg,#ffeeb8,#ffdf95);
+  border:3px solid #d9a53c; border-radius:13px;
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.6), inset 0 -3px 0 rgba(150,100,20,.2), 0 4px 0 rgba(140,95,20,.28);
+}
+.kidworld .bal .lb{color:#8a5c00}
+.kidworld .bal b{color:#6b4300}
+.kidworld .bal em{color:#946a1a}
+.kidworld .shop-grid .item{
+  background:linear-gradient(180deg,var(--kr-parch),var(--kr-parch-2)); border:3px solid var(--kr-stone-3); border-radius:13px;
+  box-shadow:inset 0 0 0 2px #fffdf4, 0 3px 0 rgba(60,70,86,.24);
+}
+.kidworld .item .thumb{border-radius:9px; border:1px solid rgba(120,90,50,.22); box-shadow:inset 0 2px 0 rgba(255,255,255,.5)}
+.kidworld .t-game{background:linear-gradient(180deg,#efe6ff,#d8c8fb)}
+.kidworld .t-weapon{background:linear-gradient(180deg,#e2f5fc,#c4e8f5)}
+.kidworld .t-armor{background:linear-gradient(180deg,#e6f8e6,#c9ecc9)}
+.kidworld .t-hat{background:linear-gradient(180deg,#fff6dc,#ffe4a8)}
+.kidworld .item .nm{color:var(--kr-ink)}
+.kidworld .item .pr{color:var(--kr-gold-4)}
+.kidworld .item .buy{
+  background:linear-gradient(180deg,var(--kr-green-1),var(--kr-green-2) 60%,var(--kr-green-3)); color:#fff;
+  border:2px solid #2b6c1e; border-radius:8px;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.45), 0 2px 0 rgba(40,90,25,.35); text-shadow:0 1px 0 rgba(0,0,0,.22);
+  font-weight:900; font-size:11.5px; height:31px;
+}
+.kidworld .item .buy.own{background:linear-gradient(180deg,#ece6da,#ddd4c2); color:#8a7c64; border-color:#c2b7a3;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.6); text-shadow:none}
+.kidworld .item .buy.off{background:linear-gradient(180deg,#f1ece1,#e4dccb); color:#a3947a; border-color:#d0c5ae;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.6); text-shadow:none}
+.kidworld .item .badge{border-radius:6px; border:1px solid rgba(0,0,0,.2); box-shadow:0 1px 0 rgba(0,0,0,.2)}
+.kidworld .item .owned-lb{background:#e8f8dc; border:1px solid #a9d98e; color:#2f6f1e}
+.kidworld .shop-note{
+  background:rgba(255,255,255,.85); border:2px solid var(--kr-parch-4); border-radius:10px; padding:6px 10px; color:#6b5027;
+}
+
+/* ---------- 캐릭터 ---------- */
+.kidworld .stage{border:4px solid var(--kr-stone-4); box-shadow:0 6px 0 rgba(50,60,75,.35), 0 18px 30px rgba(40,50,70,.22)}
+.kidworld .stage-tag{
+  background:linear-gradient(180deg,var(--kr-wood-1),var(--kr-wood-2)); border:2px solid var(--kr-wood-4); color:#4a2b08;
+  border-radius:8px; box-shadow:inset 0 2px 0 rgba(255,255,255,.5); font-weight:900;
+}
+.kidworld .slot-row{
+  background:linear-gradient(180deg,var(--kr-parch),var(--kr-parch-2)); border:2px solid #d9c39a; border-radius:11px;
+  box-shadow:inset 0 2px 0 #fff;
+}
+.kidworld .slot-row .sl-lb{color:var(--kr-ink-2)}
+.kidworld .slot{background:#fffdf6; border:2px solid #d9c39a; border-radius:9px}
+.kidworld .slot.on{border-color:var(--kr-gold-2); background:#fffaea; box-shadow:0 0 0 2px rgba(245,187,53,.24)}
+.kidworld .slot.on::after{background:linear-gradient(180deg,#8be267,#4fb43c); border:1px solid #2f7a22}
+.kidworld .slot.lock{background:#f2ece0; border-color:#d6cbb5; color:#b3a58c}
+.kidworld .slot.empty{color:#bda98a}
+.kidworld .inv{
+  background:linear-gradient(180deg,var(--kr-parch),var(--kr-parch-2)); border:2px solid #d9c39a; border-radius:10px;
+  box-shadow:inset 0 2px 0 #fff;
+}
+.kidworld .inv b{color:var(--kr-ink)}
+.kidworld .inv.on{border-color:var(--kr-gold-2); background:#fffaea; box-shadow:0 0 0 2px rgba(245,187,53,.22)}
+
+/* ---------- 게임시간 ---------- */
+.kidworld .game-hero{
+  border:3px solid var(--kr-wood-4); border-radius:16px;
+  background:radial-gradient(120% 100% at 10% 0%, rgba(169,142,240,.5), transparent 62%), linear-gradient(150deg,#5c3aa8,#37206f);
+  box-shadow:inset 0 0 0 3px rgba(255,214,130,.45), 0 6px 0 rgba(50,28,8,.36);
+}
+.kidworld .game-hero .gh-num{color:#fff; text-shadow:0 3px 0 rgba(30,16,60,.5)}
+.kidworld .game-hero .bar{background:#1d2c3f; border:2px solid #2a3c52}
+.kidworld .game-hero .bar > i{background:linear-gradient(180deg,#ffe28f,#f5a623)}
+.kidworld .rec-row{
+  background:linear-gradient(180deg,#fffdf5,var(--kr-parch-2)); border:2px solid #ddc9a4; border-radius:10px; color:var(--kr-ink-2);
+  box-shadow:inset 0 2px 0 #fff;
+}
+.kidworld .rec-row b{color:var(--kr-ink)}
+.kidworld .rec-row em{background:linear-gradient(180deg,#f0e6ff,#dccdf8); color:#5b3a94; border:1px solid #c9b6ee}
+
+/* ---------- 성장 리포트 ---------- */
+.kidworld .donut{background:conic-gradient(#57b93c 0 var(--pct,70%),#e9d9ba var(--pct,70%) 100%)}
+.kidworld .donut::after{background:linear-gradient(180deg,var(--kr-parch),var(--kr-parch-2))}
+.kidworld .donut b{color:#2f7a22}
+.kidworld .sbar .pc{color:var(--kr-ink)}
+.kidworld .weekchart .wcol i{background:linear-gradient(180deg,var(--kr-gold-1),var(--kr-gold-2)); border-radius:4px 4px 0 0; box-shadow:inset 0 2px 0 rgba(255,255,255,.4)}
+.kidworld .weekchart .wcol.future i{background:#e6d7b8}
+.kidworld .weekchart .wcol b{color:#6b4519}
+.kidworld .weekchart .wcol span{color:var(--kr-ink-3)}
+.kidworld .rank{background:linear-gradient(180deg,#fffdf5,var(--kr-parch-2)); border:2px solid #ddc9a4; border-radius:11px}
+.kidworld .rank .rk{background:linear-gradient(180deg,#f2e7cd,#e4d3ae); color:#7b5c35; border:1px solid #d3bc92}
+.kidworld .rank.r1 .rk{background:linear-gradient(180deg,#ffe28f,#f5bb35); color:#4a2d00; border-color:#c78f14}
+.kidworld .rank.r2 .rk{background:linear-gradient(180deg,#eef1f6,#d5dbe6); color:#4a5568; border-color:#b9c2d1}
+.kidworld .rank.r3 .rk{background:linear-gradient(180deg,#f7d9bd,#e8b98d); color:#7a4a1c; border-color:#cf9d6c}
+.kidworld .rbar2{background:#eadfc6}
+.kidworld .rbar2 i{background:linear-gradient(180deg,#ffd07a,#f0912a)}
+
+/* ---------- 교재 ---------- */
+.kidworld .book-row{
+  background:linear-gradient(180deg,var(--kr-parch),var(--kr-parch-2)); border:3px solid var(--kr-stone-3); border-radius:13px;
+  box-shadow:inset 0 0 0 2px #fffdf4, 0 3px 0 rgba(60,70,86,.24);
+}
+.kidworld .book-row .bi{background:linear-gradient(180deg,#f6ecd4,#e8d7b0); border:2px solid #d3bc92; border-radius:9px}
+.kidworld .book-row .bm b{color:var(--kr-ink)}
+.kidworld .book-row .bm span{color:var(--kr-ink-2)}
+.kidworld .book-row .bn{color:var(--kr-ink-3)}
+.kidworld .book-row .bn b{color:#4b2a86}
+
+/* ---------- 모달·알림 ---------- */
+.kidworld + .modal-bg .modal,
+.modal-bg .modal{
+  background:linear-gradient(180deg,var(--kr-parch,#fffdf2),var(--kr-parch-2,#fbf2d9));
+  border:3px solid var(--kr-stone-4,#5c6674); border-radius:16px;
+  box-shadow:inset 0 0 0 3px #fffdf4, 0 10px 0 rgba(20,30,45,.35), 0 26px 50px rgba(0,0,0,.4);
+}
+.modal-bg .modal-h{
+  background:
+    repeating-linear-gradient(90deg, rgba(120,70,20,.16) 0 2px, transparent 2px 30px),
+    linear-gradient(180deg,#f0c489,#d59a52 55%,#b0733a);
+  color:#4a2b08; border-bottom:2px solid #7a4a1c;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.55), inset 0 -3px 0 rgba(90,50,10,.3);
+}
+.modal-bg .modal-h b{color:#4a2b08; text-shadow:0 1px 0 rgba(255,255,255,.4)}
+.modal-bg .modal-h .x{color:#7a4a1c}
+.modal-bg .modal-b .hint{color:#7b5c35}
+.modal-bg .detail-hero{background:linear-gradient(180deg,#fffdf5,#fbf2d9); border:2px solid #d9c39a; border-radius:12px}
+.modal-bg .detail-hero .dh-t b{color:#4a3216}
+.modal-bg .detail-hero .dh-t span{color:#7b5c35}
+.modal-bg .kv{background:linear-gradient(180deg,#fffdf5,#fbf2d9); border:2px solid #ddc9a4; border-radius:10px; color:#6b5027}
+.modal-bg .kv b{color:#4a3216}
+.modal-bg .kv.total{background:linear-gradient(180deg,#fff6d9,#ffe6a6); border-color:#e0bb5e}
+.modal-bg .kv.total b{color:#6b4300}
+.modal-bg .notice{background:linear-gradient(180deg,#fff8e4,#fbecc9); border:2px solid #ddc48f; border-radius:10px}
+.modal-bg .notice div{color:#6b5027}
+.modal-bg .stepper{border:2px solid #cdb68c; border-radius:9px; background:#fffdf6}
+.modal-bg .stepper button{background:linear-gradient(180deg,#fffdf6,#f0e2c4); color:#6b4a22}
+.modal-bg .field label{color:#7b5c35}
+.modal-bg .input{background:#fffdf7; border:2px solid #cdb68c; color:#4a3216; border-radius:10px}
+.modal-bg .input:focus{border-color:var(--kr-wood-3); box-shadow:0 0 0 3px rgba(213,154,82,.22)}
+.modal-bg .form-error{background:#fff1ec; border:2px solid #f0b6a9; color:#a83a12}
+.kidworld .toast{
+  background:linear-gradient(180deg,#4c5a6b,#2f3945); border:2px solid #202833; border-radius:11px;
+  box-shadow:0 5px 0 rgba(20,26,34,.4), 0 10px 22px rgba(0,0,0,.3); text-shadow:0 1px 0 rgba(0,0,0,.3);
+}
+.kidworld .notice{background:linear-gradient(180deg,#fff8e4,#fbecc9); border:2px solid #ddc48f; border-radius:10px}
+.kidworld .notice div{color:#6b5027}
+
+/* ---------- 사이드바 (아이 화면) ---------- */
+.kidworld .side{
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 2px, rgba(0,0,0,.07) 2px 4px, transparent 4px 26px),
+    radial-gradient(600px 300px at 20% -10%, #4b5667 0%, transparent 62%),
+    linear-gradient(180deg,#39424f 0%,#232a35 100%);
+  border-right:3px solid #1c222b;
+}
+.kidworld .side::after{opacity:.08}
+.kidworld .sb-t{color:#fff; text-shadow:2px 2px 0 #1c222b,-2px 0 0 #1c222b,0 -2px 0 #1c222b,0 2px 0 #1c222b}
+.kidworld .sb-s{color:#b9c6d6}
+.kidworld .kidswitch{background:rgba(255,255,255,.06); border:2px solid rgba(255,255,255,.14); border-radius:13px}
+.kidworld .kidswitch .ks-l{color:#aebdd0}
+.kidworld .kidswitch .ks-acct{background:rgba(0,0,0,.24); border:1px solid rgba(255,255,255,.12)}
+.kidworld .kidswitch .ks-acct b{color:#fff}
+.kidworld .kidswitch .ks-acct .hint{color:#aebdd0}
+.kidworld .ks-btn{background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14); color:#dbe5f2}
+.kidworld .ks-btn.on{background:linear-gradient(180deg,var(--kr-gold-1),var(--kr-gold-2)); color:#4a2d00; border-color:#c78f14}
+.kidworld .snav-item{color:#cfdcea}
+.kidworld .snav-item:hover{background:rgba(255,255,255,.09); color:#fff}
+.kidworld .snav-item.on{
+  background:linear-gradient(180deg,rgba(169,236,124,.22),rgba(169,236,124,.06)); color:#b8f294;
+  border-color:rgba(169,236,124,.4);
+}
+.kidworld .side-hint{background:rgba(255,255,255,.07); border:2px dashed rgba(255,255,255,.2); border-radius:12px}
+.kidworld .side-hint b{color:#fff}
+.kidworld .side-hint span{color:#b3c1d1}
+.kidworld .sf-chip{background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.14); color:#e8eef6}
+.kidworld .sf-chip.gold{background:rgba(255,208,90,.16); border-color:rgba(255,208,90,.4); color:#ffdf8a}
+.kidworld .logout{color:#9fb0c4}
+.kidworld .logout:hover{color:#ffd76a}
+
+/* ---------- 모바일 상단바 · 하단탭 ---------- */
+.kidworld .topbar{
+  background:
+    repeating-linear-gradient(90deg, rgba(120,70,20,.16) 0 2px, transparent 2px 34px),
+    linear-gradient(180deg,var(--kr-wood-1),var(--kr-wood-2) 55%,var(--kr-wood-3));
+  color:#4a2b08; border-bottom:3px solid var(--kr-wood-4);
+  box-shadow:0 3px 0 rgba(60,40,15,.3), 0 8px 16px rgba(40,30,15,.2);
+}
+.kidworld .topbar .tb-t{color:#4a2b08; text-shadow:0 1px 0 rgba(255,255,255,.45);
+  min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.kidworld .topbar .tb-r{flex:0 0 auto}
+.kidworld .tb-chip{
+  background:rgba(255,255,255,.55); border:1px solid rgba(120,80,30,.4); color:#5a3708; border-radius:8px;
+}
+.kidworld .tabbar{
+  background:
+    repeating-linear-gradient(90deg, rgba(120,70,20,.12) 0 2px, transparent 2px 40px),
+    linear-gradient(180deg,#f0e2c4,#dccba4);
+  border-top:3px solid var(--kr-wood-4);
+  box-shadow:0 -3px 0 rgba(60,40,15,.25), 0 -8px 16px rgba(40,30,15,.16);
+}
+.kidworld .tabbar button{color:#8a6f4a}
+.kidworld .tabbar button.on{color:#2f7a22; text-shadow:0 1px 0 rgba(255,255,255,.6)}
+
+/* ---------- 페이지 머리 (나무 표지판) ---------- */
+.kidworld .page-head{
+  padding:11px 16px 12px; border-radius:14px;
+  border:3px solid var(--kr-wood-4);
+  background:
+    repeating-linear-gradient(90deg, rgba(120,70,20,.13) 0 2px, transparent 2px 32px),
+    linear-gradient(180deg,var(--kr-wood-1),var(--kr-wood-2) 55%,var(--kr-wood-3));
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.55), inset 0 -4px 0 rgba(90,50,10,.3), 0 5px 0 rgba(60,35,10,.3), 0 12px 20px rgba(50,32,10,.16);
+}
+.kidworld .page-head .eyebrow{
+  color:#fff2c9; background:rgba(78,44,10,.5); border:1px solid rgba(255,255,255,.24); border-radius:999px;
+  padding:1px 9px; align-self:flex-start; font-size:11px; letter-spacing:.2px;
+}
+.kidworld .page-head .h1{color:#fff; text-shadow:0 2px 0 rgba(70,40,8,.5), 0 5px 12px rgba(60,35,8,.35)}
+.kidworld .page-head .h1 small{color:#ffe6b0}
+.kidworld .page-head .sub{color:#fff5df; text-shadow:0 1px 0 rgba(70,40,8,.4)}
+.kidworld .page-head .chip{background:rgba(255,255,255,.8); border-color:#b99462}
+
+/* ---------- 반응형 ---------- */
+@media (max-width:980px){
+  .kidworld .page{padding-top:14px}
+  .kidworld .hero{padding:10px 13px 14px}
+}
+@media (max-width:620px){
+  .kidworld .kmenu{gap:9px}
+  .kidworld .kcard{min-height:96px; border-width:2px; border-radius:12px}
+  .kidworld .kcard .kh{padding:4px 7px}
+  .kidworld .kcard .kh b{font-size:12px}
+  .kidworld .kcard .ki{width:22px; height:22px; flex:0 0 22px; font-size:13px}
+  .kidworld .kcard .kb{padding:6px 8px 7px}
+  .kidworld .kcard .ksub{font-size:10.5px}
+  .kidworld .kcard .kval{font-size:11.5px}
+  .kidworld .hero{border-width:3px}
+  .kidworld .hero .hwho{padding:3px 7px}
+  .kidworld .hero .hv h2{font-size:19px}
+  .kidworld .sec-title, .kr-sec{padding:3px 6px 3px 4px; gap:6px}
+  .kr-sec .kr-sign{font-size:12.5px; padding:2px 11px}
+  .kr-sec .kr-note{font-size:10px; padding:2px 8px}
+  .kr-panel{padding:5px; border-radius:14px}
+  .kr-panel > .kr-in{padding:8px 8px 9px}
+  .kr-ph b{font-size:12.5px}
+  .kidworld .page-head{padding:9px 12px 10px}
+  .kidworld .mrow{padding:8px 9px; gap:8px}
+  .kidworld .mrow .mi-ic{width:30px; height:30px; flex:0 0 30px; font-size:15px}
+  .kidworld .mrow .mi-t b{font-size:12.5px}
+  .kidworld .mrow .mi-p .pchip, .kidworld .mrow .mi-p .xchip{font-size:10px; padding:1px 5px}
+  .kidworld .mrow .mi-a .btn{font-size:11px; padding:6px 9px; border-radius:9px}
+  .kidworld .mlist{gap:6px}
+}
+@media (max-width:380px){
+  .kr-sec .kr-note{display:none}
+}

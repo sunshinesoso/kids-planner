@@ -544,19 +544,19 @@
       [['home', '🏠', '홈'], ['schedule', '📅', '일정'], ['missions', '📋', '미션'], ['learn', '📚', '학습'], ['hanja', '🈶', '한자'], ['shop', '🛒', '상점']];
 
     /* 한자 탐험 월드는 화면을 꽉 채워 보여 줌 (부모 미리보기 때는 사이드 메뉴 유지) */
-    return '<div class="app' + (!isParent && view === 'hanja' && !preview ? ' hjfull' : '') + '">' +
+    return '<div class="app' + (!isParent && view !== 'hanja' ? ' kidworld' : '') + (!isParent && view === 'hanja' && !preview ? ' hjfull' : '') + '">' +
       '<aside class="side">' + brand + switchBlock +
         (kidHome
           ? '<div class="side-hint"><span class="sh-ic">🏠</span><b>메뉴는 홈 화면에 있어요</b><span>하고 싶은 화면을 카드에서 골라요</span></div>'
           : '<div class="snav">' + sideNav + '</div>') +
         '<div class="side-foot">' + footChips +
           '<button class="logout" data-act="logout">↩ 로그아웃</button>' +
-          '<div class="logout" style="font-size:10px;opacity:.7">우리 아이 플래너 v1.4.6</div>' +
+          '<div class="logout" style="font-size:10px;opacity:.7">우리 아이 플래너 v1.4.7</div>' +
         '</div>' +
       '</aside>' +
       '<div class="main">' +
         '<div class="topbar"><div class="tb-t">' + (isParent ? '부모 관리' : S.meta(id).label + ' ' + S.meta(id).name + (preview ? ' · 미리보기' : '')) + '</div>' +
-          '<div class="tb-r">' + (isParent ? '<span class="tb-chip">승인 ' + pending + '</span><button class="btn xs gold" data-act="pickKidScreen">아이 화면</button>' :
+          '<div class="tb-r">' + (isParent ? '<span class="tb-chip">승인 ' + pending + '</span><button class="btn xs gold" data-act="pickKidScreen">아이 화면</button><button class="btn xs ghost" data-act="logout">로그아웃</button>' :
             '<span class="tb-chip">LV.' + S.child(id).level + '</span><span class="tb-chip">' + won(S.child(id).p) + 'P</span>' +
             (preview ? '<button class="btn xs" data-act="backToParent">부모 화면</button>' : '<button class="btn xs ghost" data-act="logout">로그아웃</button>')) +
           '</div></div>' +
