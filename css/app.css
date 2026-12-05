@@ -968,3 +968,13 @@ details.adv[open] > summary::before{content:"▾ "}
   background:linear-gradient(180deg,#ffe98f,#f5bb35);border:1.5px solid #fff3c4;border-radius:999px;
   padding:2px 9px 3px;box-shadow:0 2px 0 rgba(90,60,0,.3);z-index:4}
 .char-holder.framed .hero-img{filter:drop-shadow(0 0 7px #b98cff) drop-shadow(0 0 14px rgba(124,224,124,.55))}
+
+/* 좁은 화면 지갑 줄 정리 (v1.8.0) */
+@media (max-width:520px){
+  .bal{flex-wrap:wrap;gap:6px 8px;padding:10px 12px}
+  .bal .lb{font-size:11px}
+  .bal b{font-size:19px}
+  .bal em{flex:1 1 100%;font-size:11px}
+  .shop-sec{flex-wrap:wrap;gap:4px 6px}
+  .shop-sec .sh-note{flex:1 1 100%;font-size:10.5px}
+}
