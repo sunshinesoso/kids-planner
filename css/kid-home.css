@@ -28,8 +28,8 @@
 .kh button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit;padding:0}
 .kh img{display:block;max-width:100%}
 /* 화면 맨 아래 석조 바닥 띠 */
-.kh .khground{content:"";position:fixed;left:0;right:0;bottom:0;height:clamp(48px,8.2vw,116px);z-index:1;pointer-events:none;
-  background:url("../img/bg-page-path.jpg") center bottom/auto 100% repeat-x}
+.kh .khground{content:"";position:fixed;left:0;right:0;bottom:0;height:clamp(42px,8.43vw,122px);z-index:1;pointer-events:none;
+  background:url("../img/bg-page-path.jpg") center bottom/200% auto repeat-x}
 
 /* ================================================================
    히어로 — 풍경 전면 + 상태창
