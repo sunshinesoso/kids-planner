@@ -54,10 +54,14 @@
         '<span class="sp"></span><button class="btn sm gold" data-act="pgo" data-view="pnotif">알림 보기</button></div>' +
         autoToday.slice(0, 3).map(function (r) {
           var mm = S.meta(r.childId);
-          return '<div class="ledger-row"><span>📚</span><span class="ld-t">' + esc((mm && mm.name) || r.childId) + ' · ' + esc(r.subjectName || '') +
-            ' 「' + esc(r.unitName || '') + '」 · ' + (r.stage || 1) + '단계 ' + esc(r.stageName || '') + ' · ' + (r.accuracy || 0) + '%' +
-            ' <span class="tag-soft">승인 필요 없음</span></span>' +
-            '<span class="plus">+' + won(r.p) + 'P +' + r.xp + 'XP</span></div>';
+          return '<div style="display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed #eee8fa">' +
+            '<span>📚</span>' +
+            '<div style="flex:1;min-width:0">' +
+              '<b style="font-size:12.5px">' + esc((mm && mm.name) || r.childId) + ' · ' + esc(r.subjectName || '') + ' 「' + esc(r.unitName || '') + '」</b>' +
+              '<div class="hint" style="font-size:11px;margin-top:2px">' + (r.stage || 1) + '단계 ' + esc(r.stageName || '') + ' · ' + (r.accuracy || 0) + '% · ' +
+                '<span class="tag-soft">승인 필요 없음</span></div>' +
+            '</div>' +
+            '<span class="plus" style="white-space:nowrap">+' + won(r.p) + 'P +' + r.xp + 'XP</span></div>';
         }).join('') +
       '</div>' : '') +
       (pending.length ? '<div class="card pad" style="margin-top:14px;background:linear-gradient(180deg,#fff8ea,#fff);border-color:#f2e2bc">' +
@@ -84,6 +88,11 @@
           }).join('') +
           '<div class="sec-title" style="margin:14px 0 6px">최근 알림</div>' +
           (alerts.length ? alerts.map(function (a) {
+            if (a.kind === 'autoStudy') {
+              return '<div style="display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed #eee8fa">' +
+                '<span>⚡</span><div class="ld-t" style="flex:1;min-width:0;white-space:normal;line-height:1.35">' + esc(a.text) + '</div>' +
+                '<span class="ld-d">' + U.hhmm(a.at) + '</span></div>';
+            }
             return '<div class="ledger-row"><span>🎮</span><span class="ld-t">' + esc(a.text) + '</span><span class="ld-d">' + U.hhmm(a.at) + '</span></div>';
           }).join('') : '<div class="empty" style="padding:14px"><div class="em">🔔</div>게임 시작·종료 알림이 여기에 보여요</div>') +
         '</div>' +
