@@ -1,5 +1,5 @@
 /* 우리 아이 플래너 — 오프라인 캐시 (PWA) */
-const CACHE = 'kids-planner-v1.6.0';
+const CACHE = 'kids-planner-v1.7.0';
 const CORE = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const CORE = [
   './fonts/GmarketSansMedium.subset.woff2',
   './fonts/GmarketSansBold.subset.woff2',
   './js/data.js',
+  './js/gen.js',
   './js/hanja-data.js',
   './js/hanja-strokes.js',
   './js/store.js',

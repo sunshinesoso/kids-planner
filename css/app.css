@@ -751,6 +751,21 @@ img{max-width:100%}
 .stepper b{width:38px; text-align:center; font-size:14px; font-weight:900}
 .notice{background:#f4f0ff; border:1.5px solid #ded2fa; border-radius:11px; padding:10px 12px; display:flex; flex-direction:column; gap:5px}
 .notice div{display:flex; gap:6px; font-size:12px; color:var(--ink-2); font-weight:800}
+
+/* 난이도 단계 · 자동 경험치 */
+.stage-tag{display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:999px; background:#f1ecff; border:1.2px solid #ddd0ff; color:#5a41a8; font-size:10.5px; font-weight:900; letter-spacing:-.2px; white-space:nowrap}
+.unit-card .uc-m .stage-tag{margin-right:2px}
+.stage-chip{background:#fff6e0; border-color:#f2dfae; color:#8a6100}
+.xp-badge{width:100%; display:flex; align-items:center; gap:9px; background:linear-gradient(135deg,#fff8e2,#ffeec2); border:1.8px solid #f0d179; border-radius:13px; padding:10px 13px; text-align:left; animation:xpPop .45s cubic-bezier(.2,1.4,.5,1)}
+.xp-badge .b-ic{font-size:20px; line-height:1; flex:none}
+.xp-badge .bt{flex:1; min-width:0}
+.xp-badge b{display:block; font-size:14px; font-weight:900; color:#7a5200}
+.xp-badge span{font-size:11px; color:#a98428; font-weight:800; display:block}
+@keyframes xpPop{0%{transform:scale(.9); opacity:0} 60%{transform:scale(1.04)} 100%{transform:scale(1); opacity:1}}
+.stage-up{width:100%; display:flex;align-items:center;gap:9px;background:linear-gradient(135deg,#eef2ff,#e3e9ff); border:1.8px solid #c3cdfa; border-radius:13px; padding:10px 13px; text-align:left}
+.stage-up .su-ic{font-size:20px}
+.stage-up b{display:block; font-size:13px; font-weight:900; color:#2f3f8f}
+.stage-up span{display:block; font-size:11px; color:#5b69a8; font-weight:800}
 .toast-wrap{position:fixed; left:50%; bottom:24px; transform:translateX(-50%); z-index:120; display:flex; flex-direction:column; gap:8px; align-items:center; pointer-events:none; width:max-content; max-width:92vw}
 .toast{background:linear-gradient(180deg,#3b2a66,#281a4a); color:#fff; border-radius:12px; padding:11px 16px; font-size:12.5px; font-weight:800; box-shadow:0 6px 18px rgba(0,0,0,.3); display:flex; align-items:center; gap:8px; animation:tin .25s ease}
 @keyframes tin{from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:none}}

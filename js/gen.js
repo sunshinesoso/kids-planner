@@ -1,0 +1,429 @@
+/* ============================================================
+   우리 아이 플래너 — 숫자 변형 문제 생성기 (js/gen.js)
+   ------------------------------------------------------------
+   · AI에게 맡기지 않고 프로그램이 직접 숫자를 뽑아 문제를 만들고,
+     정답을 코드로 계산한다(오답 위험 없음).
+   · 템플릿 = { unit, id, stage, make(rng) } — 같은 시드면 항상 같은 문제.
+   · 오답 보기는 정답에서 규칙적으로 파생하고, 정답과 겹치면 버린다.
+   · qid = gen|단원|템플릿|시드  → 최근 출제 제외(state.recentQuiz)에 쓰인다.
+   ============================================================ */
+(function (global) {
+  'use strict';
+
+  /* ---------------- 시드 난수 ---------------- */
+  function mulberry32(seed) {
+    var a = (seed >>> 0) || 1;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function ri(rng, a, b) { return a + Math.floor(rng() * (b - a + 1)); }
+  function pick(rng, arr) { return arr[Math.floor(rng() * arr.length) % arr.length]; }
+  function shuffle(arr, rng) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(rng() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  /* ---------------- 분수 계산 ---------------- */
+  function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = a % b; a = b; b = t; } return a || 1; }
+  function F(n, d) {
+    if (d < 0) { n = -n; d = -d; }
+    var g = gcd(n, d);
+    return { n: n / g, d: d / g };
+  }
+  function fs(f) { return f.d === 1 ? String(f.n) : f.n + '/' + f.d; }
+  function fMul(a, b) { return F(a.n * b.n, a.d * b.d); }
+  function fDiv(a, b) { return F(a.n * b.d, a.d * b.n); }
+
+  /* ---------------- 소수 표기 ---------------- */
+  /* k = 소수 자릿수, v = 10^k 배 한 정수 → 문자열 (뒤 0 정리) */
+  function dec(v, k) {
+    var neg = v < 0;
+    v = Math.abs(v);
+    var s = String(v);
+    while (s.length <= k) s = '0' + s;
+    var out = s.slice(0, s.length - k) + (k ? '.' + s.slice(s.length - k) : '');
+    out = out.replace(/\.0+$/, '').replace(/(\.\d*?)0+$/, '$1');
+    return (neg ? '-' : '') + out;
+  }
+  /* 일반 수 → 짧은 문자열 */
+  function num(v) {
+    var s = (Math.round(v * 10000) / 10000).toFixed(4);
+    s = s.replace(/\.0+$/, '').replace(/(\.\d*?)0+$/, '$1');
+    return s === '-0' ? '0' : s;
+  }
+
+  /* ---------------- 보기 만들기 ---------------- */
+  /* 정답과 겹치지 않는 오답 3개를 골라 4지선다를 만든다 */
+  function jitters(correct) {
+    var out = [];
+    var m = /^(-?\d+)\/(\d+)$/.exec(correct);
+    if (m) {
+      var n = +m[1], d = +m[2];
+      [F(n + 1, d), F(n, d + 1), F(n + 2, d), F(n + 1, d + 1), F(n - 1, d)].forEach(function (f) { out.push(fs(f)); });
+      return out;
+    }
+    var v = Number(correct);
+    if (isFinite(v) && String(v) === correct) {
+      [v + 1, v - 1, v * 10, v / 10, v + 0.1].forEach(function (x) { out.push(num(x)); });
+    }
+    return out;
+  }
+  /* 남은 개수가 3개보다 적을 때는 정답에서 규칙적으로 파생한 값을 채운다 */
+  function finish(rng, q, correct, cands, explain) {
+    var target = String(correct);
+    var seen = {}, wrongs = [];
+    seen[target] = 1;
+    (cands || []).forEach(function (c) {
+      var s = String(c);
+      if (s && !seen[s]) { seen[s] = 1; wrongs.push(s); }
+    });
+    var extra = jitters(target);
+    for (var i = 0; i < extra.length && wrongs.length < 3; i++) {
+      var s2 = extra[i];
+      if (!seen[s2]) { seen[s2] = 1; wrongs.push(s2); }
+    }
+    if (wrongs.length < 3) throw new Error('보기를 만들 수 없어요: ' + target);
+    wrongs = shuffle(wrongs, rng).slice(0, 3);
+    var opts = shuffle([target].concat(wrongs), rng);
+    return { q: q, options: opts, answer: opts.indexOf(target), explain: explain, correct: target };
+  }
+
+  /* ============================================================
+     템플릿 (단원 · 단계별)
+     ============================================================ */
+  var TEMPLATES = [
+    /* ---------- 지훈 · 분수의 나눗셈 ---------- */
+    {
+      unit: 'm1', id: 'fdiv_nat', stage: 1,
+      make: function (rng) {
+        var b = ri(rng, 2, 9), a = ri(rng, 1, b - 1), n = ri(rng, 2, 5);
+        var f = F(a, b), r = fDiv(f, F(n, 1));
+        return finish(rng,
+          fs(f) + ' ÷ ' + n + ' 의 값은?', fs(r),
+          [fs(fMul(f, F(n, 1))), fs(F(b * n, a)), fs(F(a, b + n)), fs(F(a + n, b))],
+          fs(f) + ' ÷ ' + n + ' = ' + fs(f) + ' × 1/' + n + ' = ' + fs(r) + '이에요.');
+      }
+    },
+    {
+      unit: 'm1', id: 'fdiv_frac', stage: 2,
+      make: function (rng) {
+        var b = ri(rng, 2, 6), a = ri(rng, 1, b - 1), d = ri(rng, 2, 6), c = ri(rng, 1, d - 1);
+        var x = F(a, b), y = F(c, d), r = fDiv(x, y);
+        return finish(rng,
+          fs(x) + ' ÷ ' + fs(y) + ' 의 값은?', fs(r),
+          [fs(fMul(x, y)), fs(fDiv(y, x)), fs(F(a * d, b * c + 1)), fs(F(a * d + 1, b * c))],
+          '나누는 수 ' + fs(y) + '의 역수를 곱해요. ' + fs(x) + ' × ' + fs(F(d, c)) + ' = ' + fs(r) + '입니다.');
+      }
+    },
+    {
+      unit: 'm1', id: 'fdiv_box', stage: 2,
+      make: function (rng) {
+        var b = ri(rng, 2, 6), a = ri(rng, 1, b - 1), d = ri(rng, 2, 6), c = ri(rng, 1, d - 1);
+        var x = F(a, b), y = F(c, d), box = fMul(y, x);
+        return finish(rng,
+          '□ ÷ ' + fs(x) + ' = ' + fs(y) + ' 일 때, □는 얼마일까요?', fs(box),
+          [fs(fDiv(y, x)), fs(fMul(y, y)), fs(F(box.n + 1, box.d)), fs(F(box.n, box.d + 1))],
+          '□ = ' + fs(y) + ' × ' + fs(x) + ' = ' + fs(box) + '입니다.');
+      }
+    },
+
+    /* ---------- 지훈 · 소수의 나눗셈 ---------- */
+    {
+      unit: 'm2', id: 'ddiv_nat', stage: 1,
+      make: function (rng) {
+        var n = ri(rng, 2, 9), t = ri(rng, 2, 9); /* 몫을 10배 한 정수 */
+        var dividend = dec(n * t, 1), quotient = dec(t, 1);
+        return finish(rng,
+          dividend + ' ÷ ' + n + ' 의 값은?', quotient,
+          [dec(t, 2), dec(t * 10, 1), dec(t, 3), dec(t * 10, 2)],
+          dividend + ' ÷ ' + n + ' = ' + quotient + '이에요. 소수점 위치를 잘 살펴보세요.');
+      }
+    },
+    {
+      unit: 'm2', id: 'ddiv_dec', stage: 2,
+      make: function (rng) {
+        var dv = ri(rng, 1, 9) * 10;      /* 나누는 수: 0.1 ~ 0.9 (100분의 dv) */
+        var q = ri(rng, 2, 40);           /* 몫: 자연수 */
+        var dividend = dec(q * dv, 2), divisor = dec(dv, 2);
+        return finish(rng,
+          dividend + ' ÷ ' + divisor + ' 의 값은?', String(q),
+          [dec(q, 1), String(q * 10), dec(q, 2), String(q + 1)],
+          '두 수의 소수점을 똑같이 두 칸 옮기면 ' + dec(q * dv, 0) + ' ÷ ' + dv + ' = ' + q + '입니다.');
+      }
+    },
+    {
+      unit: 'm2', id: 'ddiv_shift', stage: 3,
+      make: function (rng) {
+        var dv = ri(rng, 1, 9);           /* 0.01 ~ 0.09 */
+        var q = ri(rng, 2, 60);
+        var dividend = dec(q * dv, 2), divisor = dec(dv, 2);
+        return finish(rng,
+          dividend + ' ÷ ' + divisor + ' 의 값은?', String(q),
+          [dec(q, 1), String(q * 10), String(q + 1), dec(q, 2)],
+          '나누는 수의 소수점을 두 칸 옮겨 ' + dec(q * dv, 0) + ' ÷ ' + dv + ' = ' + q + '로 계산해요.');
+      }
+    },
+
+    /* ---------- 지훈 · 약수와 배수 ---------- */
+    {
+      unit: 'm3', id: 'divcount', stage: 1,
+      make: function (rng) {
+        var pool = [12, 16, 18, 20, 24, 28, 30, 32, 36, 40, 42, 45, 48, 54, 60];
+        var n = pick(rng, pool), cnt = 0;
+        for (var i = 1; i <= n; i++) if (n % i === 0) cnt++;
+        return finish(rng,
+          n + '의 약수는 모두 몇 개일까요?', cnt + '개',
+          [(cnt - 1) + '개', (cnt + 1) + '개', (cnt + 2) + '개'],
+          n + '의 약수를 짝을 지어 찾으면 모두 ' + cnt + '개예요.');
+      }
+    },
+    {
+      unit: 'm3', id: 'gcd', stage: 2,
+      make: function (rng) {
+        var g = ri(rng, 2, 12), m = ri(rng, 2, 9), n = ri(rng, 2, 9), guard = 0;
+        while ((gcd(m, n) !== 1 || m === n) && guard++ < 40) { m = ri(rng, 2, 9); n = ri(rng, 2, 9); }
+        var a = g * m, b = g * n;
+        return finish(rng,
+          a + '과 ' + b + '의 최대공약수는?', String(g),
+          [String(g * 2), String(g * 3), String(a * b), String(a + b)],
+          a + '와 ' + b + '를 모두 나눌 수 있는 가장 큰 수는 ' + g + '입니다.');
+      }
+    },
+    {
+      unit: 'm3', id: 'lcm', stage: 2,
+      make: function (rng) {
+        var g = ri(rng, 2, 9), m = ri(rng, 2, 7), n = ri(rng, 2, 7), guard = 0;
+        while ((gcd(m, n) !== 1 || m === n) && guard++ < 40) { m = ri(rng, 2, 7); n = ri(rng, 2, 7); }
+        var a = g * m, b = g * n, l = g * m * n;
+        return finish(rng,
+          a + '과 ' + b + '의 최소공배수는?', String(l),
+          [String(a * b), String(g), String(a + b), String(l * 2)],
+          a + '와 ' + b + '의 배수가 처음 만나는 수는 ' + l + '입니다.');
+      }
+    },
+    {
+      unit: 'm3', id: 'gcd_story', stage: 3,
+      make: function (rng) {
+        var g = ri(rng, 2, 10), m = ri(rng, 2, 7), n = ri(rng, 2, 7), guard = 0;
+        while ((gcd(m, n) !== 1 || m === n) && guard++ < 40) { m = ri(rng, 2, 7); n = ri(rng, 2, 7); }
+        var a = g * m, b = g * n;
+        return finish(rng,
+          '사과 ' + a + '개와 귤 ' + b + '개를 남김없이 똑같이 나누어 여러 봉지에 담으려고 합니다. 최대 몇 봉지에 담을 수 있을까요?',
+          g + '봉지',
+          [(g * 2) + '봉지', (g * 3) + '봉지', (g + 1) + '봉지',
+            Math.min(a, b) + '봉지', Math.max(a, b) + '봉지', (a + b) + '봉지'],
+          a + '와 ' + b + '의 최대공약수는 ' + g + '이므로 ' + g + '봉지에 담을 수 있어요.');
+      }
+    },
+
+    /* ---------- 지훈 · 상위권 도전 문제 ---------- */
+    {
+      unit: 'm4', id: 'ratio', stage: 1,
+      make: function (rng) {
+        var a = ri(rng, 2, 9), b = ri(rng, 2, 9), k = ri(rng, 2, 6);
+        return finish(rng,
+          '비례식 ' + a + ' : ' + b + ' = ' + (a * k) + ' : □ 에서 □에 알맞은 수는?', String(b * k),
+          [String(b * (k + 1)), String(b * (k - 1)), String(a * b), String(b * k + 1)],
+          a + '에 ' + k + '을 곱해 ' + (a * k) + '이 되었으므로 ' + b + '에도 ' + k + '을 곱해 ' + (b * k) + '입니다.');
+      }
+    },
+    {
+      unit: 'm4', id: 'square_peri', stage: 1,
+      make: function (rng) {
+        var s = ri(rng, 3, 12);
+        return finish(rng,
+          '한 변이 ' + s + 'cm인 정사각형의 둘레는?', (s * 4) + 'cm',
+          [(s * 2) + 'cm', (s * s) + 'cm', (s * 3) + 'cm', (s + 4) + 'cm', (s * 4 + 4) + 'cm'],
+          '정사각형은 네 변이 같으므로 ' + s + ' × 4 = ' + (s * 4) + 'cm입니다.');
+      }
+    },
+    {
+      unit: 'm4', id: 'discount', stage: 3,
+      make: function (rng) {
+        var price = ri(rng, 2, 9) * 1000, pct = pick(rng, [10, 20, 25, 30]);
+        var sale = price * (100 - pct) / 100;
+        return finish(rng,
+          '정가 ' + price + '원인 물건을 ' + pct + '% 할인해서 샀습니다. 산 가격은?', sale + '원',
+          [(price * pct / 100) + '원', (price - price * pct / 200) + '원', (sale + 1000) + '원',
+            (sale + 500) + '원', (price - sale) + '원', (sale - 1000) + '원'],
+          price + ' × ' + (100 - pct) + '/100 = ' + sale + '원입니다.');
+      }
+    },
+
+    /* ---------- 다온 · 9까지의 수 ---------- */
+    {
+      unit: 'd-m1', id: 'count_next', stage: 1,
+      make: function (rng) {
+        var n = ri(rng, 1, 8);
+        return finish(rng,
+          n + ' 다음에 오는 수는?', String(n + 1),
+          [String(n - 1), String(n + 2), String(n + 3)],
+          n + ' 다음에는 ' + (n + 1) + '이 와요.');
+      }
+    },
+    {
+      unit: 'd-m1', id: 'seq_blank', stage: 2,
+      make: function (rng) {
+        var s = ri(rng, 1, 5);
+        return finish(rng,
+          s + ', ' + (s + 1) + ', ' + (s + 2) + ', □, ' + (s + 4) + ' 에 들어갈 수는?', String(s + 3),
+          [String(s + 2), String(s + 4), String(s + 5)],
+          '수가 1씩 커지는 규칙이에요. ' + (s + 2) + ' 다음은 ' + (s + 3) + '입니다.');
+      }
+    },
+    {
+      unit: 'd-m1', id: 'compare', stage: 1,
+      make: function (rng) {
+        var a = ri(rng, 1, 9), b = ri(rng, 1, 9), guard = 0;
+        while (a === b && guard++ < 20) b = ri(rng, 1, 9);
+        var big = Math.max(a, b), small = Math.min(a, b);
+        return finish(rng,
+          a + '과 ' + b + ' 중에서 더 큰 수는?', String(big),
+          [String(small), String(big + 1), String(big - 1)],
+          big + '이 ' + small + '보다 큽니다.');
+      }
+    },
+    {
+      unit: 'd-m1', id: 'split', stage: 2,
+      make: function (rng) {
+        var t = ri(rng, 4, 9), p = ri(rng, 1, t - 1);
+        return finish(rng,
+          t + '을 ' + p + '과 □로 가르면 □는?', String(t - p),
+          [String(p), String(t - p + 1), String(t - p - 1)],
+          t + '은 ' + p + '과 ' + (t - p) + '로 갈라져요.');
+      }
+    },
+
+    /* ---------- 다온 · 여러 가지 모양 ---------- */
+    {
+      unit: 'd-m2', id: 'solid_props', stage: 2,
+      make: function (rng) {
+        var props = [
+          { name: '면', count: 6, q: '면은 모두 몇 개일까요?' },
+          { name: '모서리', count: 12, q: '모서리는 모두 몇 개일까요?' },
+          { name: '꼭짓점', count: 8, q: '꼭짓점은 모두 몇 개일까요?' }
+        ];
+        var p = pick(rng, props);
+        var solid = pick(rng, ['정육면체', '직육면체']);
+        return finish(rng,
+          solid + '의 ' + p.q, p.count + '개',
+          [(p.count - 2) + '개', (p.count + 2) + '개', (p.count * 2) + '개'],
+          solid + '의 ' + p.name + '은 ' + p.count + '개예요.');
+      }
+    },
+    {
+      unit: 'd-m2', id: 'shape_match', stage: 3,
+      make: function (rng) {
+        var objects = [
+          { n: '축구공', s: '구' }, { n: '야구공', s: '구' },
+          { n: '주사위', s: '정육면체' }, { n: '선물 상자', s: '정육면체' },
+          { n: '음료수 캔', s: '원기둥' }, { n: '휴지통', s: '원기둥' },
+          { n: '아이스크림 콘', s: '원뿔' }, { n: '고깔모자', s: '원뿔' }
+        ];
+        var o = pick(rng, objects);
+        var shapes = shuffle(['구', '원기둥', '정육면체', '원뿔'], rng);
+        return {
+          q: o.n + '과 같은 모양은?',
+          options: shapes,
+          answer: shapes.indexOf(o.s),
+          explain: o.n + '은 ' + o.s + ' 모양이에요.',
+          correct: o.s
+        };
+      }
+    },
+
+    /* ---------- 다온 · 덧셈과 뺄셈 ---------- */
+    {
+      unit: 'd-m3', id: 'add', stage: 1,
+      make: function (rng) {
+        var a = ri(rng, 1, 8), b = ri(rng, 1, 9 - a), s = a + b;
+        return finish(rng,
+          a + ' + ' + b + ' = ?', String(s),
+          [String(s + 1), String(s - 1), String(s + 2)],
+          a + '에 ' + b + '를 더하면 ' + s + '이에요.');
+      }
+    },
+    {
+      unit: 'd-m3', id: 'sub', stage: 1,
+      make: function (rng) {
+        var a = ri(rng, 2, 9), b = ri(rng, 1, a - 1), d = a - b;
+        return finish(rng,
+          a + ' - ' + b + ' = ?', String(d),
+          [String(d + 1), String(d - 1), String(d + 2)],
+          a + '에서 ' + b + '를 빼면 ' + d + '가 남아요.');
+      }
+    },
+    {
+      unit: 'd-m3', id: 'three', stage: 2,
+      make: function (rng) {
+        var a = ri(rng, 2, 6), b = ri(rng, 1, 4), c = ri(rng, 1, a + b - 1), r = a + b - c;
+        return finish(rng,
+          a + ' + ' + b + ' - ' + c + ' = ?', String(r),
+          [String(r + 1), String(r - 1), String(r + 2)],
+          a + ' + ' + b + ' = ' + (a + b) + '이고, ' + (a + b) + ' - ' + c + ' = ' + r + '예요.');
+      }
+    },
+    {
+      unit: 'd-m3', id: 'box_add', stage: 2,
+      make: function (rng) {
+        var b = ri(rng, 3, 10), a = ri(rng, 1, b - 1);
+        return finish(rng,
+          a + ' + □ = ' + b + ' 에서 □에 알맞은 수는?', String(b - a),
+          [String(b - a + 1), String(b - a - 1), String(b)],
+          b + '에서 ' + a + '를 빼면 ' + (b - a) + '예요.');
+      }
+    }
+  ];
+
+  /* ---------------- 바깥으로 내보내는 API ---------------- */
+  var GEN = {
+    templates: TEMPLATES,
+    list: function (unitId) {
+      return TEMPLATES.filter(function (t) { return t.unit === unitId; });
+    },
+    has: function (unitId) { return this.list(unitId).length > 0; },
+    stages: function (unitId) {
+      var out = [];
+      this.list(unitId).forEach(function (t) { if (out.indexOf(t.stage) < 0) out.push(t.stage); });
+      return out.sort();
+    },
+    /* 같은 시드 → 항상 같은 문제 */
+    make: function (tpl, seed) {
+      var rng = mulberry32(seed);
+      var r = tpl.make(rng);
+      r.stage = tpl.stage;
+      r.gen = tpl.id;
+      r.qid = 'gen|' + tpl.unit + '|' + tpl.id + '|' + seed;
+      return r;
+    },
+    /* 단원·단계에 맞는 변형 문제 묶음 (avoid = 이미 낸 qid 집합) */
+    variants: function (unitId, stages, perTemplate, avoid) {
+      var out = [];
+      var pool = this.list(unitId).filter(function (t) { return stages.indexOf(t.stage) >= 0; });
+      pool.forEach(function (tpl) {
+        for (var i = 0; i < perTemplate; i++) {
+          var made = null;
+          for (var tryN = 0; tryN < 6; tryN++) {
+            var seed = (Math.floor(Math.random() * 0xFFFFFFFF) >>> 0) || 1;
+            var v = null;
+            try { v = GEN.make(tpl, seed); } catch (e) { continue; }  /* 만들 수 없는 변형은 건너뜀 */
+            if (!avoid || !avoid[v.qid]) { made = v; break; }
+          }
+          if (made) out.push(made);
+        }
+      });
+      return out;
+    }
+  };
+
+  global.KP = global.KP || {};
+  global.KP.gen = GEN;
+})(window);

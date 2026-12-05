@@ -73,6 +73,8 @@
       textbooks: clone(global.DATA.TEXTBOOKS),
       daily: {},
       attempts: [],
+      progress: {},
+      recentQuiz: [],
       wrongNotes: [],
       notifications: [],
       customQuestions: {},
@@ -172,6 +174,9 @@
         if (fb.config === undefined) fb.config = null;
         if (fb.lastSyncAt === undefined) fb.lastSyncAt = '';
       }
+      /* 문제 난이도 진행 상태·최근 출제 기록 (없으면 기본값) */
+      if (!s.progress || typeof s.progress !== 'object') s.progress = {};
+      if (!Array.isArray(s.recentQuiz)) s.recentQuiz = [];
       if (!s.settings.studyReward) s.settings.studyReward = base.settings.studyReward;
       if (!s.settings.bonus) s.settings.bonus = base.settings.bonus;
       if (!s.settings.vocabPerDay) s.settings.vocabPerDay = base.settings.vocabPerDay;
@@ -405,11 +410,16 @@
 
     requestStudy: function (childId, info) {
       var reward = this.state.settings.studyReward[childId] || { p: 40, xp: 15 };
+      /* 경험치를 이미 바로 지급했으면 info.xp = 0 으로 넘겨 두 번 지급되지 않게 함 */
+      var p = (info.p != null) ? info.p : reward.p;
+      var xp = (info.xp != null) ? info.xp : reward.xp;
+      var detail = info.unitName + ' · ' + info.total + '문제 중 ' + info.correct + '문제 정답';
+      if (info.note) detail += ' · ' + info.note;
       var req = {
         id: uid('req'), childId: childId, type: 'study',
         title: '학습지 완료 · ' + info.subjectName,
-        detail: info.unitName + ' · ' + info.total + '문제 중 ' + info.correct + '문제 정답',
-        p: reward.p, xp: reward.xp,
+        detail: detail,
+        p: p, xp: xp,
         status: 'pending', createdAt: nowIso(), day: this.today(),
         subject: info.subjectId, unit: info.unitId
       };
@@ -449,7 +459,7 @@
       }
       req.status = 'approved';
       req.decidedAt = nowIso();
-      this.notify(req.childId, req.title + ' 요청이 승인됐어요! +' + (req.type === 'shop' ? '-' + won(req.cost) + 'P' : won(req.p) + 'P · +' + req.xp + 'XP'));
+      this.notify(req.childId, req.title + ' 요청이 승인됐어요! ' + (req.type === 'shop' ? '-' + won(req.cost) + 'P' : '+' + won(req.p) + 'P' + (req.xp ? ' · +' + req.xp + 'XP' : '')));
       this._maybeBonus(req.childId, req.day);
       this.save();
       return { ok: true, req: req };
@@ -858,6 +868,59 @@
     findUnit: function (childId, subjectId, unitId) {
       return this.units(childId, subjectId).filter(function (u) { return u.id === unitId; })[0] || null;
     },
+    /* ---- 난이도 단계 진행 ---- */
+    /* 아이별·단원별 { highRuns: 80% 달성 횟수, stage: 현재 단계 } — 없으면 기존 기록으로 계산 */
+    progressOf: function (childId, unitId) {
+      if (!this.state.progress || typeof this.state.progress !== 'object') this.state.progress = {};
+      var all = this.state.progress;
+      var mine = all[childId] || (all[childId] = {});
+      var pr = mine[unitId];
+      if (!pr || typeof pr !== 'object') {
+        var runs = 0;
+        (this.state.attempts || []).forEach(function (a) {
+          if (a.childId === childId && a.unit === unitId && a.total > 0 && a.correct / a.total >= 0.8) runs++;
+        });
+        pr = mine[unitId] = { highRuns: runs, stage: Math.min(5, 1 + Math.floor(runs / 3)) };
+      }
+      if (typeof pr.highRuns !== 'number' || pr.highRuns < 0) pr.highRuns = 0;
+      if (typeof pr.stage !== 'number' || pr.stage < 1) pr.stage = 1;
+      if (pr.stage > 5) pr.stage = 5;
+      return pr;
+    },
+    unitStage: function (childId, unitId) { return this.progressOf(childId, unitId).stage; },
+    /* XP = round(기본XP × (1 + 0.15 × (단계-1)))  — 1단계 15 → 2단계 17 → 3단계 20 … */
+    xpForStage: function (childId, stage) {
+      var reward = (this.state.settings.studyReward || {})[childId] || { p: 40, xp: 15 };
+      var base = Number(reward.xp);
+      if (!isFinite(base) || base <= 0) base = 15;
+      var st = Math.max(1, Math.min(5, stage || 1));
+      return Math.round(base * (1 + 0.15 * (st - 1)));
+    },
+    /* 80% 이상일 때마다 highRuns +1, 3의 배수가 될 때마다 stage +1 (최대 5) */
+    recordHighRun: function (childId, unitId) {
+      var pr = this.progressOf(childId, unitId);
+      pr.highRuns += 1;
+      var up = false;
+      if (pr.highRuns % 3 === 0 && pr.stage < 5) { pr.stage += 1; up = true; }
+      this.save();
+      return { highRuns: pr.highRuns, stage: pr.stage, stageUp: up, prevStage: up ? pr.stage - 1 : pr.stage };
+    },
+    /* ---- 최근 출제한 문제 (최대 40개) ---- */
+    noteRecent: function (qids) {
+      var list = Array.isArray(this.state.recentQuiz) ? this.state.recentQuiz : (this.state.recentQuiz = []);
+      var merged = (qids || []).filter(Boolean).concat(list);
+      var seen = {}, out = [];
+      merged.forEach(function (q) { if (!seen[q]) { seen[q] = 1; out.push(q); } });
+      this.state.recentQuiz = out.slice(0, 40);
+      this.save();
+    },
+    recentSet: function () {
+      var set = {};
+      var list = Array.isArray(this.state.recentQuiz) ? this.state.recentQuiz : [];
+      list.forEach(function (q) { set[q] = 1; });
+      return set;
+    },
+
     recordAttempt: function (childId, subjectId, unitId, answers) {
       var subject = (BANK[childId][subjectId] || {}).name || '학습';
       var unit = this.findUnit(childId, subjectId, unitId);

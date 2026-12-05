@@ -532,14 +532,18 @@
         var wrong = S.wrongList(id).filter(function (w) { return w.subject === sid && w.unit === u.id; }).length;
         var tries = S.state.attempts.filter(function (a) { return a.childId === id && a.unit === u.id; });
         var last = tries[0];
+        var pr = S.progressOf(id, u.id);
+        var genN = (KP.gen && KP.gen.has(u.id)) ? KP.gen.list(u.id).length : 0;
         return '<div class="unit-card">' +
           '<div class="uc-h"><span class="ic">' + esc(subject.icon) + '</span><b>' + esc(u.name) + '</b><span class="tag-soft">' + esc(u.level || '기본') + '</span></div>' +
-          '<div class="uc-m"><span>문제 ' + u.questions.length + '개</span>' + (wrong ? '<span style="color:#b23c1a">오답 ' + wrong + '</span>' : '') +
+          '<div class="uc-m"><span class="stage-tag">' + pr.stage + '단계 · ' + esc(D.stageName(pr.stage)) + '</span>' +
+            '<span>80% ' + pr.highRuns + '회</span>' + (wrong ? '<span style="color:#b23c1a">오답 ' + wrong + '</span>' : '') + '</div>' +
+          '<div class="uc-m"><span>문제 ' + (u.questions.length + genN) + '개' + (genN ? ' (변형 포함)' : '') + '</span>' +
             (last ? '<span>· 지난번 ' + last.correct + '/' + last.total + '</span>' : '<span>· 아직 안 풀었어요</span>') + '</div>' +
           '<div class="uc-f"><button class="btn sm" data-act="startQuiz" data-mode="worksheet" data-subject="' + sid + '" data-unit="' + esc(u.id) + '">' + Math.min(S.state.settings.worksheetPerDay[id] || 5, u.questions.length) + '문제 풀기</button></div>' +
           '</div>';
       }).join('') + '</div>' +
-      '<div class="hint" style="margin-top:12px">세트를 끝내면 +' + S.state.settings.studyReward[id].p + 'P · +' + S.state.settings.studyReward[id].xp + 'XP 승인 요청이 부모님께 가요.</div>';
+      '<div class="hint" style="margin-top:12px">세트를 끝내면 +' + S.state.settings.studyReward[id].p + 'P 승인 요청이 부모님께 가고, 정답률 80%를 넘으면 경험치가 바로 들어와요. 같은 단원에서 80%를 3번 넘기면 난이도가 한 단계 올라가요!</div>';
   }
 
   function vocabTab(id) {
@@ -608,6 +612,66 @@
     return { options: sh, answer: sh.indexOf(correct) };
   }
 
+  /* ---------------- 단계별 출제 ---------------- */
+  function stageLabel(stage) { return stage + '단계 · ' + D.stageName(stage); }
+
+  /* 정적 문제 + 숫자 변형 문제를 단계에 맞춰 고른다 */
+  function worksheetEntries(id, subject, unit, stage) {
+    var entries = [];
+    unit.questions.forEach(function (q, i) {
+      entries.push({ q: q, key: [id, subject, unit.id, i].join('|'), stage: q.stage || 2, gen: false });
+    });
+    if (KP.gen && KP.gen.has(unit.id)) {
+      var near = (stage === 1) ? [1, 2] : [stage, stage - 1];
+      var made = [];
+      try { made = KP.gen.variants(unit.id, near, 2, S.recentSet()); } catch (e) { made = []; }
+      made.forEach(function (v) {
+        entries.push({ q: v, key: v.qid, stage: v.stage, gen: true });
+      });
+    }
+    return entries;
+  }
+
+  /* 현재 단계 위주(현재 3 + 아래 단계 2), 모자라면 옆 단계로 채운다 */
+  function pickByStage(entries, stage, n, recent) {
+    var used = {}, picked = [];
+    var byStage = {};
+    entries.forEach(function (e) { (byStage[e.stage] = byStage[e.stage] || []).push(e); });
+    function order(list) {
+      /* 최근에 낸 문제는 뒤로 밀어 우선 제외 (섞은 뒤 안정 정렬) */
+      return shuffle(list).sort(function (a, b) {
+        return (recent[a.key] ? 1 : 0) - (recent[b.key] ? 1 : 0);
+      });
+    }
+    function take(list, k) {
+      var arr = order(list);
+      for (var i = 0; i < arr.length && k > 0; i++) {
+        var e = arr[i];
+        if (used[e.key]) continue;
+        used[e.key] = 1; picked.push(e); k--;
+      }
+      return k;
+    }
+    var cur = byStage[stage] || [];
+    var wantCur = (stage === 1) ? Math.ceil(n / 2) : Math.max(1, Math.round(n * 0.6));
+    take(cur, Math.min(n, wantCur));
+    var left = n - picked.length;
+    /* 아래 단계 → 위 단계 순서로 채움 */
+    var rest = [];
+    if (stage === 1) {
+      rest = [byStage[2] || []];
+    } else {
+      for (var s1 = stage - 1; s1 >= 1; s1--) rest.push(byStage[s1] || []);
+      rest.push(byStage[stage + 1] || []);
+      for (var s2 = stage + 2; s2 <= 5; s2++) rest.push(byStage[s2] || []);
+    }
+    for (var i = 0; i < rest.length && left > 0; i++) {
+      take(rest[i], left);
+      left = n - picked.length;
+    }
+    return picked;
+  }
+
   function buildVocabQuestions(id) {
     var v = S.vocabToday(id);
     var all = D.VOCAB[id];
@@ -645,14 +709,21 @@
     if (mode === 'worksheet') {
       var unit = S.findUnit(id, opts.subject, opts.unit);
       if (!unit) return;
-      var pool = shuffle(unit.questions).slice(0, Math.min(S.state.settings.worksheetPerDay[id] || 5, unit.questions.length));
+      var stage = S.progressOf(id, opts.unit).stage;
+      var n = Math.min(S.state.settings.worksheetPerDay[id] || 5, 20);
+      var picked = pickByStage(worksheetEntries(id, opts.subject, unit, stage), stage, n, S.recentSet());
       var subj = (D.BANK[id][opts.subject] || {});
       quiz.subject = opts.subject; quiz.unit = opts.unit;
-      quiz.title = unit.name; quiz.subtitle = subj.name + ' · ' + (unit.level || '기본');
-      quiz.questions = pool.map(function (q, i) {
-        return { qid: [id, opts.subject, opts.unit, unit.questions.indexOf(q)].join('|'), q: q.q, options: q.options, answer: q.answer, explain: q.explain };
+      quiz.stage = stage; quiz.stageName = D.stageName(stage);
+      quiz.title = unit.name; quiz.subtitle = subj.name + ' · ' + stageLabel(stage);
+      quiz.questions = picked.map(function (e) {
+        return {
+          qid: e.key, q: e.q.q, options: e.q.options, answer: e.q.answer, explain: e.q.explain,
+          stage: e.stage, gen: !!e.gen
+        };
       });
       quiz.reward = S.state.settings.studyReward[id];
+      S.noteRecent(picked.map(function (e) { return e.key; }));
     } else if (mode === 'vocab') {
       quiz.title = '오늘의 영단어'; quiz.subtitle = S.vocabToday(id).words.length + '개 확인 퀴즈';
       quiz.questions = buildVocabQuestions(id);
@@ -696,9 +767,28 @@
     q.correct = correct;
     if (q.mode === 'worksheet') {
       var attempt = S.recordAttempt(q.childId, q.subject, q.unit, q.answers);
+      var ratio = attempt.total ? attempt.correct / attempt.total : 0;
+      var played = q.stage || S.progressOf(q.childId, q.unit).stage;
+      var xpGiven = 0;
+      if (ratio >= 0.8) {
+        /* 80% 이상이면 경험치를 바로 지급 (부모 승인과 무관) */
+        xpGiven = S.xpForStage(q.childId, played);
+        S.addLedger(q.childId, { p: 0, xp: xpGiven, kind: 'study', note: '학습지 80% 달성 · ' + stageLabel(played) });
+        q.xpGranted = xpGiven;
+        var up = S.recordHighRun(q.childId, q.unit);
+        q.highRuns = up.highRuns;
+        if (up.stageUp && up.stage !== played) {
+          q.stageUp = up.stage;
+          U.toast('난이도가 ' + stageLabel(up.stage) + '으로 올라갔어요!');
+        }
+      }
+      q.progressStage = S.progressOf(q.childId, q.unit).stage;
+      q.highRuns = q.highRuns || S.progressOf(q.childId, q.unit).highRuns;
+      /* 승인 요청은 포인트만 — 경험치는 위에서 이미 지급되어 xp 0 */
       var req = S.requestStudy(q.childId, {
         subjectId: q.subject, subjectName: attempt.subjectName, unitId: q.unit,
-        unitName: attempt.unitName, total: attempt.total, correct: attempt.correct
+        unitName: attempt.unitName, total: attempt.total, correct: attempt.correct,
+        xp: 0, note: xpGiven ? '경험치 +' + xpGiven + '은 이미 지급' : ''
       });
       q.request = req;
     } else if (q.mode === 'vocab') {
@@ -757,6 +847,7 @@
       }).join('') + '</div></div>' +
       '<div class="quiz-card">' +
         '<div class="q-meta"><span class="tag-soft">' + esc(q.mode === 'worksheet' ? q.subtitle : q.title) + '</span>' +
+          (cur.stage ? '<span class="chip stage-chip" title="' + esc(D.stageName(cur.stage)) + '">' + cur.stage + '단계' + (cur.gen ? ' · 변형' : '') + '</span>' : '') +
           (cur.subjectName ? '<span class="tag-soft">' + esc(cur.subjectName) + '</span>' : '') +
           (cur.unitName ? '<span class="chip">' + esc(cur.unitName) + '</span>' : '') + '</div>' +
         '<div class="q-text">' + U.math(cur.q) +
@@ -769,18 +860,30 @@
             : '<button class="btn ghost wide" disabled>보기를 고르면 바로 채점돼요</button>') +
         '</div>' +
       '</div>' +
-      '<div class="hint" style="text-align:center;margin-top:10px">' + (q.mode === 'worksheet' ? '세트를 끝내면 +' + q.reward.p + 'P · +' + q.reward.xp + 'XP 승인 요청이 만들어져요' : q.mode === 'vocab' || q.mode === 'hanja' ? '끝내면 오늘의 ' + (q.mode === 'vocab' ? '영단어' : '한자') + ' 미션 완료 요청이 자동으로 만들어져요' : '맞히면 오답노트에서 지워져요') + '</div>';
+      '<div class="hint" style="text-align:center;margin-top:10px">' + (q.mode === 'worksheet' ? '80% 넘으면 경험치를 바로 받아요 · 세트를 끝내면 +' + q.reward.p + 'P 승인 요청' : q.mode === 'vocab' || q.mode === 'hanja' ? '끝내면 오늘의 ' + (q.mode === 'vocab' ? '영단어' : '한자') + ' 미션 완료 요청이 자동으로 만들어져요' : '맞히면 오답노트에서 지워져요') + '</div>';
   }
 
   function quizResult(q) {
     var p = pct(q.correct, q.questions.length);
     var title = p === 100 ? '완벽해요! 🏆' : p >= 80 ? '아주 잘했어요! 🎉' : p >= 60 ? '좋아요, 조금만 더! 💪' : '괜찮아요, 오답노트로 복습해요 🌱';
-    return '<div class="page-head" style="margin-bottom:12px"><div class="ph-t"><div class="eyebrow">채점 결과</div><div class="h1" style="font-size:22px">' + esc(q.title) + '</div></div></div>' +
+    var xpBadge = (q.mode === 'worksheet' && q.xpGranted)
+      ? '<div class="xp-badge"><span class="b-ic">⚡</span><div class="bt"><b>경험치 +' + q.xpGranted + ' 바로 지급!</b>' +
+        '<span>정답률 80%를 넘겨서 바로 받았어요</span></div></div>' : '';
+    var stageUp = (q.mode === 'worksheet' && q.stageUp)
+      ? '<div class="stage-up"><span class="su-ic">🚀</span><div><b>난이도가 ' + stageLabel(q.stageUp) + '으로 올라갔어요!</b>' +
+        '<span>같은 단원에서 80%를 3번 넘겼어요</span></div></div>' : '';
+    var below80 = (q.mode === 'worksheet' && !q.xpGranted)
+      ? '<div class="notice" style="width:100%;text-align:left"><div>⚡ 80% 넘으면 경험치를 바로 받아요</div>' +
+        '<div>이번엔 ' + p + '% · 한 문제만 더 맞히면 ' + S.xpForStage(q.childId, q.progressStage || q.stage || 1) + ' XP!</div></div>' : '';
+    var upNext = (q.mode === 'worksheet' && q.xpGranted && !q.stageUp)
+      ? '<div class="hint" style="width:100%">같은 단원 80% ' + (q.highRuns || 0) + '회 · 3회마다 난이도가 한 단계 올라가요</div>' : '';
+    return '<div class="page-head" style="margin-bottom:12px"><div class="ph-t"><div class="eyebrow">채점 결과' + (q.mode === 'worksheet' ? ' · ' + stageLabel(q.stage || 1) : '') + '</div><div class="h1" style="font-size:22px">' + esc(q.title) + '</div></div></div>' +
       '<div class="quiz-card"><div class="quiz-result">' +
         '<div class="ring" style="--pct:' + p + '%"><b>' + p + '%</b></div>' +
         '<h3>' + title + '</h3>' +
         '<p>' + q.questions.length + '문제 중 <b>' + q.correct + '문제</b> 정답</p>' +
-        (q.mode === 'worksheet' ? '<div class="bonus-card" style="width:100%;text-align:left"><img src="sprites/chest.svg" alt=""><div class="bt"><b>+' + q.reward.p + 'P · +' + q.reward.xp + 'XP 승인 요청</b><span>부모님이 확인하면 포인트가 들어와요</span></div></div>' : '') +
+        xpBadge + stageUp + below80 + upNext +
+        (q.mode === 'worksheet' ? '<div class="bonus-card" style="width:100%;text-align:left"><img src="sprites/chest.svg" alt=""><div class="bt"><b>+' + q.reward.p + 'P 승인 요청</b><span>부모님이 확인하면 포인트가 들어와요</span></div></div>' : '') +
         (q.mode === 'vocab' || q.mode === 'hanja' ? '<div class="notice" style="width:100%;text-align:left"><div>✅ 오늘의 ' + (q.mode === 'vocab' ? '영단어' : '한자') + ' 미션 완료 요청을 보냈어요</div><div>🔔 부모님 승인을 기다려 주세요</div></div>' : '') +
         (q.mode === 'wrong' ? '<div class="notice" style="width:100%;text-align:left"><div>📝 맞힌 문제는 오답노트에서 지웠어요</div><div>틀린 문제는 다시 남겨 두었어요</div></div>' : '') +
         '<div class="quiz-foot" style="width:100%"><button class="btn ghost" data-act="quizExit">학습 홈</button>' +

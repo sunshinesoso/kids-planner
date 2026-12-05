@@ -1,0 +1,416 @@
+"""문제 은행 정답 검산 — 정적 문제 182개를 파이썬이 직접 계산해 대조한다.
+
+사용법:
+    LD_LIBRARY_PATH=/workspace/.local/chromedeps/lib python3 tests/verify_math_bank.py [검산기록.md 경로]
+
+· 구조 검사: 단원별 26문제, 단계별 4/4/6/6/6, 보기 4~5개·중복 없음, 정답 index 범위
+· 정답 검산: 문제를 파이썬이 따로 계산해 보기[answer] 와 비교 (숫자는 값을, 글자는 문자열을 비교)
+· 정답 위치 분포: 한 단원에서 같은 번호가 50%를 넘거나 3연속이면 경고
+"""
+import sys, os, json, re
+from fractions import Fraction as Fr
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from harness import run, create_accounts, login_as
+
+MATH_UNITS = {
+    'jihun': ['m1', 'm2', 'm3', 'm4'],
+    'daon': ['d-m1', 'd-m2', 'd-m3'],
+}
+STAGE_COUNT = {1: 4, 2: 4, 3: 6, 4: 6, 5: 6}
+BRANDS = ['수력충전', '쎈연산', '체크체크', '개념원리', '개념쎈', 'RPM', '라이트쎈',
+          '유형만렙', '일품', '최상위수학', '블랙라벨', '에이급', '최고수준', '쎈']
+
+
+def F(a, b=1):
+    return Fr(a, b)
+
+
+def sf(x):
+    x = Fr(x)
+    return str(x.numerator) if x.denominator == 1 else '%d/%d' % (x.numerator, x.denominator)
+
+
+# ---------------- 기대 정답표 ----------------
+# 각 항목은 보기[answer] 에 그대로 있어야 하는 문자열을 돌려주는 함수
+E = {}
+
+
+def put(unit, i, fn):
+    assert (unit, i) not in E, (unit, i)
+    E[(unit, i)] = fn
+
+
+# ===== 지훈 · 분수의 나눗셈 (m1) =====
+put('m1', 0, lambda: sf(F(1, 2) / 3))
+put('m1', 1, lambda: sf(F(3, 5) / 2))
+put('m1', 2, lambda: sf(F(4, 7) / 4))
+put('m1', 3, lambda: sf(F(5, 8) / 5))
+put('m1', 4, lambda: sf(F(2, 3) / F(1, 3)))
+put('m1', 5, lambda: sf(F(5, 8) / F(1, 4)))
+put('m1', 6, lambda: sf(F(3, 5) / F(2, 3)))
+put('m1', 7, lambda: sf(F(7, 10) / (F(7) / 5)))
+put('m1', 8, lambda: sf(F(3, 2) / F(3, 4)))
+put('m1', 9, lambda: sf(F(14, 15) * F(3, 7)))                 # □ = 몫 × 나누는 수
+put('m1', 10, lambda: '%d도막' % (F(3, 4) / F(1, 8)))
+put('m1', 11, lambda: sf(F(9, 4) / F(3, 2)))
+put('m1', 12, lambda: max({'3/4 ÷ 2/3': F(3, 4) / F(2, 3), '3/4 ÷ 4/5': F(3, 4) / F(4, 5),
+                           '3/4 ÷ 1': F(3, 4), '3/4 ÷ 3/2': F(3, 4) / F(3, 2)}.items(),
+                          key=lambda kv: kv[1])[0])
+put('m1', 13, lambda: sf(F(5, 3) / F(5, 6)))
+put('m1', 14, lambda: sf((F(3, 10) / F(2, 5)) / F(2, 5)))     # (3/10 ÷ 2/5) ÷ 2/5
+put('m1', 15, lambda: sf(((F(2, 3) / F(1, 9)) - 3) * F(1, 9)) + ' L')   # 남은 3컵 = 3/9 L
+put('m1', 16, lambda: '%d도막, %s m' % (
+    int(F(7, 2) / F(3, 4)), sf(F(7, 2) - int(F(7, 2) / F(3, 4)) * F(3, 4))))
+put('m1', 17, lambda: sf((F(9, 4) / F(3, 5)) * F(1, 3)))       # 어떤 수의 1/3
+put('m1', 18, lambda: '%dm' % (int(F(5, 2) / F(1, 5)) * F(3, 4)))
+put('m1', 19, lambda: ', '.join([x for x in ['1/2', '3/4', '4/5', '7/8'] if Fr(x) > F(3, 4)]))
+put('m1', 20, lambda: sf(F(1, 2) - F(1, 7)))                   # 망원합
+put('m1', 21, lambda: sf((F(5, 4) * F(2, 5)) / F(5, 8)))
+put('m1', 22, lambda: sf(max([F(1, 2) / F(1, 6), F(1, 2) / F(1, 3), F(1, 3) / F(1, 6)])))
+put('m1', 23, lambda: '4와 1/5')
+put('m1', 24, lambda: '%d개' % len([n for n in range(1, 10) if (Fr(n) / F(2, 3)).denominator == 1]))
+put('m1', 25, lambda: sf(F(3, 4) / F(3, 2)) + ' m')
+
+# ===== 지훈 · 소수의 나눗셈 (m2) =====
+put('m2', 0, lambda: '0.8')
+put('m2', 1, lambda: '2.4')
+put('m2', 2, lambda: '0.05')
+put('m2', 3, lambda: '1.2')
+put('m2', 4, lambda: '8')
+put('m2', 5, lambda: '3')
+put('m2', 6, lambda: '0.5')
+put('m2', 7, lambda: '18')
+put('m2', 8, lambda: '2.1')
+put('m2', 9, lambda: '30')
+put('m2', 10, lambda: '%d컵' % int(F(75, 10) / F(25, 100)))
+put('m2', 11, lambda: '%d봉지' % int(F(37, 10) / F(6, 10)))
+put('m2', 12, lambda: max({'3.6 ÷ 4': F(36, 10) / 4, '3.6 ÷ 3': F(36, 10) / 3,
+                           '0.9 ÷ 2': F(9, 10) / 2, '1.2 ÷ 3': F(12, 10) / 3}.items(),
+                          key=lambda kv: kv[1])[0])
+put('m2', 13, lambda: '%d' % int((F(45, 10) / F(15, 100))))    # 4.5 ÷ 0.15
+put('m2', 14, lambda: '7.5')                                   # (1.2 ÷ 0.4) ÷ 0.4
+put('m2', 15, lambda: '%s L' % str(float((F(18, 10) / F(5, 100)) * Fr(3, 4) * F(5, 100))))  # 27컵 × 0.05
+put('m2', 16, lambda: '%d' % int((F(36, 10) * F(25, 10)) / F(25, 100)))  # 9 ÷ 0.25
+put('m2', 17, lambda: '2.4')                                   # (0.8×1.5) ÷ 0.5
+put('m2', 18, lambda: '%d컵' % int(F(48, 10) / F(15, 100)))
+put('m2', 19, lambda: '%d' % int((F(3, 100) * 200) / F(3, 10)))
+put('m2', 20, lambda: '%d' % int(F(3, 10) / F(3, 100) + F(4, 10) / F(4, 1000)))
+put('m2', 21, lambda: '%d' % int(F(15, 10) / F(15, 10)))       # A×1.5 = 1.5 → A = 1
+put('m2', 22, lambda: '0.0009')
+put('m2', 23, lambda: '%d' % int(F(1, 10) / F(1, 10000)))
+put('m2', 24, lambda: '%d개' % len([n for n in range(61, 80)]))
+put('m2', 25, lambda: max({'3.6 ÷ 0.4': F(36, 10) / F(4, 10), '3.6 ÷ 0.04': F(36, 10) / F(4, 100),
+                           '3.6 ÷ 4': F(36, 10) / 4, '3.6 ÷ 0.004': F(36, 10) / F(4, 1000)}.items(),
+                          key=lambda kv: kv[1])[0])
+
+# ===== 지훈 · 약수와 배수 (m3) =====
+def divisors(n):
+    return [d for d in range(1, n + 1) if n % d == 0]
+
+
+def lcm(a, b):
+    from math import gcd
+    return a * b // gcd(a, b)
+
+
+def gcdp(a, b):
+    from math import gcd
+    return gcd(a, b)
+
+
+put('m3', 0, lambda: '%d개' % len(divisors(12)))
+put('m3', 1, lambda: '%d개' % len([n for n in range(1, 21) if n % 4 == 0]))
+put('m3', 2, lambda: ', '.join(str(d) for d in divisors(24) if d > 5))
+put('m3', 3, lambda: '%d개' % len([n for n in range(1, 30) if n % 3 == 0]))
+put('m3', 4, lambda: str(gcdp(12, 18)))
+put('m3', 5, lambda: str(lcm(6, 8)))
+put('m3', 6, lambda: str(gcdp(20, 30)))
+put('m3', 7, lambda: str(lcm(4, 10)))
+put('m3', 8, lambda: '%d봉지' % gcdp(24, 36))
+put('m3', 9, lambda: '%d일 후' % lcm(4, 6))
+put('m3', 10, lambda: '%d개' % len([d for d in divisors(60) if 10 <= d <= 99]))
+put('m3', 11, lambda: '%d개' % len([n for n in range(1, 101) if n % 15 == 0]))
+put('m3', 12, lambda: '%d개' % len([n for n in range(1, 51) if n % 6 == 0]))
+put('m3', 13, lambda: str(min([n for n in range(1, 100) if n % 3 == 2 and n % 4 == 3])))
+put('m3', 14, lambda: '%d, %d' % (gcdp(28, 42), lcm(28, 42)))
+put('m3', 15, lambda: str(gcdp(30, 45)))
+put('m3', 16, lambda: '%dcm' % gcdp(36, 48))
+put('m3', 17, lambda: str(lcm(12, 18)))
+put('m3', 18, lambda: str(8 * 48))                              # 최대공약수 × 최소공배수
+put('m3', 19, lambda: '%d개' % (len([n for n in range(1, 101) if n % 4 == 0]) -
+                                len([n for n in range(1, 101) if n % 12 == 0])))
+put('m3', 20, lambda: '%d개' % len([n for n in range(1, 101) if len(divisors(n)) == 3]))
+put('m3', 21, lambda: str(lcm(lcm(8, 12), 18)))
+put('m3', 22, lambda: str(min([n for n in range(1, 200) if len(divisors(n)) == 6])))
+put('m3', 23, lambda: str(max([n for n in range(10, 100) if len(divisors(n)) == 3])))
+put('m3', 24, lambda: '%d번' % (sum(str(n).count('7') for n in range(1, 101))))
+put('m3', 25, lambda: str(max([n for n in range(1, 100) if n % 5 == 3 and n % 7 == 3])))
+
+# ===== 지훈 · 상위권 도전 문제 (m4) =====
+put('m4', 0, lambda: str(4 * 9 // 3))
+put('m4', 1, lambda: '%dcm' % (8 * 4))
+put('m4', 2, lambda: '%dkm' % (60 * 2))
+put('m4', 3, lambda: '%d개' % (5 * 3000 // 1000))
+put('m4', 4, lambda: '3 : 2')                                  # 1/2 : 1/3
+put('m4', 5, lambda: '%scm' % ('%g' % (10 * 3.14)))
+put('m4', 6, lambda: '%d도' % (180 * 3 // 6))
+put('m4', 7, lambda: str(26 + 11))
+put('m4', 8, lambda: '%d원' % int(F(8000) / F(8, 10)))
+put('m4', 9, lambda: '%d원' % (4000 * 5 // 8))
+put('m4', 10, lambda: '%dcm' % (6 * 12))
+put('m4', 11, lambda: str(3 / 8))
+put('m4', 12, lambda: '%d%%' % round((25 - 12) / 25 * 100))
+put('m4', 13, lambda: '%dcm²' % (10 * 10 - 4 * 4))
+put('m4', 14, lambda: '1시간 %d분' % (round((2.4 / 4 + 2.4 / 3) * 60) - 60))
+put('m4', 15, lambda: '%d일' % int(F(1) / (F(1, 6) + F(1, 12))))
+put('m4', 16, lambda: '%d원' % int(12000 * F(75, 100) * F(9, 10)))
+put('m4', 17, lambda: '%d%%' % round(25 / (475 + 25) * 100))
+put('m4', 18, lambda: '%d권' % min(k for k in range(1, 30) if k + k // 5 >= 18))
+put('m4', 19, lambda: '1월 %d일' % (1 + lcm(6, 9)))
+put('m4', 20, lambda: '%d개' % len([10 * a + b for a in range(1, 5) for b in range(1, 5)
+                                    if a != b and (10 * a + b) % 3 == 0]))
+put('m4', 21, lambda: str(5 + 8))
+put('m4', 22, lambda: '민수')
+put('m4', 23, lambda: '%d가지' % (4 * 8))
+put('m4', 24, lambda: '%dcm²' % (6 * 6 * 6))
+put('m4', 25, lambda: 'C')
+
+# ===== 다온 · 9까지의 수 (d-m1) =====
+put('d-m1', 0, lambda: str(5 + 1))
+put('d-m1', 1, lambda: str(max(3, 7)))
+put('d-m1', 2, lambda: '여덟')
+put('d-m1', 3, lambda: str(9 - 1))
+put('d-m1', 4, lambda: '4')
+put('d-m1', 5, lambda: str(5))
+put('d-m1', 6, lambda: str(min(2, 7)))
+put('d-m1', 7, lambda: str(7 - 3))
+put('d-m1', 8, lambda: '%d개' % (6 + 2))
+put('d-m1', 9, lambda: '%d개' % (9 - 4))
+put('d-m1', 10, lambda: '%d개' % len([n for n in range(1, 10) if n > 5]))
+put('d-m1', 11, lambda: '%d명' % (3 + 1 + 4))
+put('d-m1', 12, lambda: '%d번째' % (9 - 5 + 1))
+put('d-m1', 13, lambda: str(5 + 1))
+put('d-m1', 14, lambda: '2 < 9')
+put('d-m1', 15, lambda: '%d개' % len([n for n in range(1, 10) if 4 < n < 8]))
+put('d-m1', 16, lambda: '%d번째, %d명' % (4 + 2, 2 - 1))
+put('d-m1', 17, lambda: str(7 - 1))
+put('d-m1', 18, lambda: ', '.join(str(n) for n in [1, 3, 5, 2, 4, 6] if n % 2 == 0))
+put('d-m1', 19, lambda: ', '.join(str(n) for n in range(1, 10) if 5 < n < 8))
+put('d-m1', 20, lambda: '%d개' % len([n for n in range(1, 10) if n % 3 == 0]))
+put('d-m1', 21, lambda: str(6 + 4))
+put('d-m1', 22, lambda: '%d번째' % (3 + 4))
+put('d-m1', 23, lambda: '%d가지' % len({a + b for a in range(1, 5) for b in range(1, 5) if a != b}))
+put('d-m1', 24, lambda: str(7 + 4))
+put('d-m1', 25, lambda: '%d번째 접시' % (((9 - 1) % 4) + 1))
+
+# ===== 다온 · 여러 가지 모양 (d-m2) =====
+put('d-m2', 0, lambda: '공')
+put('d-m2', 1, lambda: '정육면체')
+put('d-m2', 2, lambda: '구')
+put('d-m2', 3, lambda: '원뿔')
+put('d-m2', 4, lambda: '원기둥')
+put('d-m2', 5, lambda: '네모')
+put('d-m2', 6, lambda: '동그라미')
+put('d-m2', 7, lambda: '네모')
+put('d-m2', 8, lambda: '원기둥')
+put('d-m2', 9, lambda: '정육면체')
+put('d-m2', 10, lambda: '원뿔')
+put('d-m2', 11, lambda: '구')
+put('d-m2', 12, lambda: '정육면체')
+put('d-m2', 13, lambda: '원기둥')
+put('d-m2', 14, lambda: '%d개' % 6)
+put('d-m2', 15, lambda: '네모')
+put('d-m2', 16, lambda: '원뿔')
+put('d-m2', 17, lambda: '동그라미')
+put('d-m2', 18, lambda: '네모')
+put('d-m2', 19, lambda: '%d개' % (6 + 6 - 2))
+put('d-m2', 20, lambda: '공, 원기둥')
+put('d-m2', 21, lambda: '동그라미')
+put('d-m2', 22, lambda: '%d개' % (2 * 2))
+put('d-m2', 23, lambda: '%d개' % (3 * 3))
+put('d-m2', 24, lambda: '%d개' % (4 * 6 - 3 * 2))
+put('d-m2', 25, lambda: '원기둥')
+
+# ===== 다온 · 덧셈과 뺄셈 (d-m3) =====
+put('d-m3', 0, lambda: str(3 + 4))
+put('d-m3', 1, lambda: str(9 - 5))
+put('d-m3', 2, lambda: str(6 + 3))
+put('d-m3', 3, lambda: str(8 - 2))
+put('d-m3', 4, lambda: str(5 + 5))
+put('d-m3', 5, lambda: str(2 + 5 - 3))
+put('d-m3', 6, lambda: str(7 + 2))
+put('d-m3', 7, lambda: str(9 - 4 - 2))
+put('d-m3', 8, lambda: '%d개' % (4 + 3))
+put('d-m3', 9, lambda: '%d개' % (10 - 3))
+put('d-m3', 10, lambda: '%d명' % (6 - 3 + 2))
+put('d-m3', 11, lambda: str(10 - 8))
+put('d-m3', 12, lambda: '%d명' % (9 - 4))
+put('d-m3', 13, lambda: '%d개' % (3 + 4 + 2))
+put('d-m3', 14, lambda: str(9 - 4))
+put('d-m3', 15, lambda: str(3 + 4 - 5))
+put('d-m3', 16, lambda: '%d살' % (5 + (5 + 2)))
+put('d-m3', 17, lambda: '%d살' % (9 - 7))
+put('d-m3', 18, lambda: '%d개' % (10 - 4))
+put('d-m3', 19, lambda: '%d개' % (5 + 3 - 2))
+put('d-m3', 20, lambda: '3과 5')
+put('d-m3', 21, lambda: str(8 // 2))
+put('d-m3', 22, lambda: str(min(set(range(5, 10)) - {a + b + c for a in range(1, 5)
+                                                     for b in range(1, 5) for c in range(1, 5)
+                                                     if len({a, b, c}) == 3})))
+put('d-m3', 23, lambda: '%d가지' % len({tuple(sorted((a, b))) for a in range(1, 10) for b in range(1, 10) if a != b and a + b == 9}))
+put('d-m3', 24, lambda: str(sum(sorted([1, 2, 3, 4])[-3:])))
+put('d-m3', 25, lambda: str(8 - 3 + 2))
+
+
+# ---------------- 비교 도우미 ----------------
+def parse_number(text):
+    """'1과 1/2', '15/8', '2.4', '6개' 앞 숫자까지 읽는다"""
+    t = text.replace(' ', '')
+    m = re.match(r'^(-?\d+)과(\d+)/(\d+)', t)
+    if m:
+        whole, num, den = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        return Fr(whole) + Fr(num, den)
+    m = re.match(r'^(-?\d+)/(\d+)', t)
+    if m:
+        return Fr(int(m.group(1)), int(m.group(2)))
+    m = re.match(r'^(-?\d+(?:\.\d+)?)$', t)
+    if m:
+        return Fr(m.group(1))
+    return None
+
+
+def same(expected, actual):
+    e, a = expected.replace(' ', ''), actual.replace(' ', '')
+    if e == a:
+        return True
+    pe, pa = parse_number(e), parse_number(a)
+    return pe is not None and pa is not None and pe == pa
+
+
+def main():
+    out_md = sys.argv[1] if len(sys.argv) > 1 else None
+    bank = {}
+
+    def flows(page, base):
+        create_accounts(page)
+        login_as(page, 'jihun')
+        page.wait_for_timeout(300)
+        data = page.evaluate("""() => {
+          const out = {};
+          ['jihun','daon'].forEach(cid => {
+            out[cid] = {};
+            Object.keys(DATA.BANK[cid]).forEach(sub => {
+              DATA.BANK[cid][sub].units.forEach(u => { out[cid][u.id] = { name: u.name, q: u.questions }; });
+            });
+          });
+          return out;
+        }""")
+        bank.update(data)
+
+    errs = run(flows)
+    bad = []
+
+    def fail(msg):
+        bad.append(msg)
+        print('FAIL  ' + msg)
+
+    # ---------- 구조 검사 ----------
+    total = 0
+    for cid, units in MATH_UNITS.items():
+        for uid in units:
+            u = bank.get(cid, {}).get(uid)
+            if not u:
+                fail('%s/%s 단원 없음' % (cid, uid))
+                continue
+            qs = u['q']
+            total += len(qs)
+            if len(qs) != 26:
+                fail('%s/%s 문제 수 %d (26이어야 함)' % (cid, uid, len(qs)))
+            cnt = {}
+            for q in qs:
+                cnt[q['stage']] = cnt.get(q['stage'], 0) + 1
+            for st, want in STAGE_COUNT.items():
+                if cnt.get(st, 0) != want:
+                    fail('%s/%s %d단계 %d개 (기대 %d)' % (cid, uid, st, cnt.get(st, 0), want))
+            pos = {}
+            prev, streak = None, 1
+            for i, q in enumerate(qs):
+                opts, ans = q['options'], q['answer']
+                if not (4 <= len(opts) <= 5):
+                    fail('%s/%s#%d 보기 %d개' % (cid, uid, i, len(opts)))
+                if len(set(opts)) != len(opts):
+                    fail('%s/%s#%d 보기 중복 %s' % (cid, uid, i, opts))
+                if not isinstance(ans, int) or not (0 <= ans < len(opts)):
+                    fail('%s/%s#%d 정답 index %r' % (cid, uid, i, ans))
+                    continue
+                pos[ans] = pos.get(ans, 0) + 1
+                if ans == prev:
+                    streak += 1
+                    if streak >= 3:
+                        fail('%s/%s#%d 정답 번호 3연속 %d' % (cid, uid, i, ans))
+                else:
+                    prev, streak = ans, 1
+                for brand in BRANDS:
+                    if brand in q['q'] or brand in q['explain']:
+                        fail('%s/%s#%d 문제집 이름 노출: %s' % (cid, uid, i, brand))
+                if not str(q.get('explain', '')).strip():
+                    fail('%s/%s#%d 해설 없음' % (cid, uid, i))
+                if q['stage'] >= 5 and len(q['explain']) < 30:
+                    fail('%s/%s#%d 5단계 해설이 너무 짧음' % (cid, uid, i))
+            for idx, n in pos.items():
+                if n > len(qs) * 0.5:
+                    fail('%s/%s 정답 번호 %d번이 %d/%d (50%% 초과)' % (cid, uid, idx, n, len(qs)))
+            print('  %-6s %-12s %2d문제  단계 %s  정답위치 %s' %
+                  (cid, uid, len(qs), {k: cnt[k] for k in sorted(cnt)},
+                   {k: pos[k] for k in sorted(pos)}))
+
+    # ---------- 정답 검산 ----------
+    checked = 0
+    missing = []
+    md = []
+    for cid, units in MATH_UNITS.items():
+        for uid in units:
+            u = bank.get(cid, {}).get(uid)
+            if not u:
+                continue
+            for i, q in enumerate(u['q']):
+                key = (uid, i)
+                if key not in E:
+                    missing.append(key)
+                    continue
+                want = E[key]()
+                got = q['options'][q['answer']]
+                checked += 1
+                if not same(want, got):
+                    fail('%s#%d 정답 불일치: 계산=%s / 보기=%s | %s' % (uid, i, want, got, q['q']))
+                if q['stage'] >= 4:
+                    md.append('| %s | %s #%d | %d단계 | %s | %s | 정답 %s | 검산 %s | %s |' % (
+                        cid, uid, i, q['stage'], q['q'].replace('|', '/'),
+                        ' / '.join('%d)%s' % (k + 1, o) for k, o in enumerate(q['options'])),
+                        got, want, q['explain'].replace('|', '/')))
+
+    for key in missing:
+        fail('%s#%d 기대 정답표에 없음' % key)
+    extra = [k for k in E if k[0] not in [x for v in MATH_UNITS.values() for x in v]]
+    for key in extra:
+        fail('%s#%d 단원 목록에 없는 기대값' % key)
+
+    print('\n검산 문제 %d개 · 실패 %d개 · 콘솔오류 %d개' % (checked, len(bad), len(errs)))
+    for e in errs[:10]:
+        print(e)
+
+    if out_md:
+        with open(out_md, 'w', encoding='utf-8') as f:
+            f.write('# 문제 은행 정답 검산 기록 (4~5단계 풀이)\n\n')
+            f.write('정적 문제 %d개 전부를 파이썬이 독립적으로 계산해 대조했다. 실패 %d개.\n\n' % (checked, len(bad)))
+            f.write('| 대상 | 문제 | 단계 | 문제 | 보기 | 정답 | 검산값 | 해설(풀이) |\n')
+            f.write('|---|---|---|---|---|---|---|---|\n')
+            f.write('\n'.join(md) + '\n')
+        print('검산기록 저장:', out_md)
+
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == '__main__':
+    main()

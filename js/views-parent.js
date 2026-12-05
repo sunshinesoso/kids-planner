@@ -230,9 +230,12 @@
         var units = S.units(id, s.id);
         return '<div class="card pad"><div class="card-h" style="padding:0 0 6px"><h3>' + esc(s.icon) + ' ' + esc(s.name) + '</h3><span class="sp"></span><span class="hint">' + units.reduce(function (n, u) { return n + u.questions.length; }, 0) + '문제</span></div>' +
           units.map(function (u) {
+            var pr = S.progressOf(id, u.id);
+            var genN = (KP.gen && KP.gen.has(u.id)) ? KP.gen.list(u.id).length : 0;
             return '<div style="display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px dashed #eee8fa;font-size:12px;font-weight:800">' +
               '<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(u.name) + (u.custom ? ' <span class="tag-soft">AI</span>' : '') + '</span>' +
-              '<span class="hint">' + u.questions.length + '문제</span>' +
+              '<span class="stage-tag" title="현재 난이도 · 80% 달성 횟수">' + pr.stage + '단계 · ' + esc(D.stageName(pr.stage)) + ' · 80% ' + pr.highRuns + '회</span>' +
+              '<span class="hint">' + u.questions.length + '문제' + (genN ? ' (+변형 ' + genN + '틀)' : '') + '</span>' +
               (u.custom ? '<button class="linkish" data-act="delUnit" data-subject="' + s.id + '" data-unit="' + u.id + '">삭제</button>' : '') +
             '</div>';
           }).join('') +
