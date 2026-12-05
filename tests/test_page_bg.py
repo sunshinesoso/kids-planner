@@ -13,8 +13,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 R = []
 
 SRC_W = 1672          # 원본 풍경 가로(px)
-SHIFT = 68            # make_page_bg.py HOUSE_SHIFT — 풍경을 왼쪽으로 옮긴 픽셀
-STAIRS = (1304, 420, 1437, 530)   # 현관 계단(원본 좌표, 이동 전)
+SHIFT = 0             # v1.7.3: 그림 안에서 옮기지 않는다(반사 복제 없음) — 확대·정렬은 CSS
+STAIRS = (1304, 420, 1437, 530)   # 현관 계단(원본 좌표)
+FIELD = os.path.join(ROOT, 'img', 'bg-page-field.jpg')
 
 
 def check(name, cond, extra=''):
@@ -62,6 +63,7 @@ def measure(page):
           cls: e.className, alt: e.getAttribute('alt'), pe: getComputedStyle(e).pointerEvents,
           ...r(e) })),
         petsWrapPe: document.querySelector('.kh .pets') ? getComputedStyle(document.querySelector('.kh .pets')).pointerEvents : null,
+        petsDisplay: document.querySelector('.kh .pets') ? getComputedStyle(document.querySelector('.kh .pets')).display : null,
         tabbar: document.querySelectorAll('.tabbar').length,
         fieldW: fieldW, offX: offX, W: W,
       };
@@ -97,6 +99,9 @@ def stage_checks(page, tag, info):
     hy0 = s['y'] + yoff + STAIRS[1] * scale
     hy1 = s['y'] + yoff + STAIRS[3] * scale
     stairs = {'x': hx0, 'y': hy0, 'right': hx1, 'bottom': hy1, 'width': hx1 - hx0, 'height': hy1 - hy0}
+    # 동물이 현관 계단과 겹치지 않는지 (건너뛰기 없음 — 모든 폭)
+    ovp = [inter(p, stairs) for p in info['pets']] if info['pets'] else []
+    check('%s 동물 ↔ 현관 계단 겹침 없음' % tag, all(o is None for o in ovp), ovp)
     strict = tag != '모바일390'   # 모바일은 이름판이 집 아래쪽에 겹치는 기존 구성을 그대로 둔다
     for name in (('pts', 'plate', 'xp') if strict else ('pts',)):
         ov = inter(stairs, info[name])
@@ -110,12 +115,15 @@ def stage_checks(page, tag, info):
 
     # --- 강아지·오리 ---
     pets = info['pets']
+    if tag == '모바일390':
+        check('모바일390 동물 숨김', not pets or all(p['width'] < 1 or p['height'] < 1 for p in pets)
+              or info.get('petsDisplay') == 'none', (info.get('petsDisplay'), [(p['width'], p['height']) for p in pets]))
     check('%s 집 앞 강아지·오리 2마리' % tag, len(pets) == 2 and [p['cls'] for p in pets] == ['dog', 'duck'],
           [p['cls'] for p in pets])
     check('%s 펫은 클릭 대상 아님' % tag, info['petsWrapPe'] == 'none' and all(p['pe'] == 'none' for p in pets),
           (info['petsWrapPe'], [p['pe'] for p in pets]))
     check('%s 펫 alt 비움(스크린리더 제외)' % tag, all(p['alt'] == '' for p in pets), [p['alt'] for p in pets])
-    if len(pets) == 2:
+    if len(pets) == 2 and pets[0]['height'] > 1:
         dog, duck = pets
         check('%s 강아지가 오리보다 큼' % tag, dog['height'] > duck['height'] + 2, (dog['height'], duck['height']))
         check('%s 펫이 히어로 안에 있음' % tag,
@@ -127,6 +135,19 @@ def stage_checks(page, tag, info):
         ovc = [inter(p, info['cards']) for p in pets]
         check('%s 펫 ↔ 카드 겹침 없음' % tag, all(o is None for o in ovc), ovc)
     return stairs
+
+
+def mirror_dup_check():
+    """배경 오른쪽 끝이 '같은 그림을 좌우 반사해 채운' 흔적이 없는지(픽셀 검사).
+    v1.7.2 는 오른쪽 68px(2배 해상도 136px)을 바로 안쪽 띠의 반사로 채워 집이 한 번 더 보였다."""
+    from PIL import Image
+    import numpy as np
+    im = np.asarray(Image.open(FIELD).convert('RGB')).astype(int)
+    n = 136                       # 68px × 2배 해상도
+    right = im[:, im.shape[1] - n:im.shape[1]]
+    inner = im[:, im.shape[1] - 2 * n:im.shape[1] - n][:, ::-1]
+    same = (np.abs(right - inner).max(axis=2) <= 3).mean()
+    check('오른쪽 끝 반사 복제 없음(픽셀 일치 %.1f%%)' % (same * 100), same < 0.6, '%.3f' % same)
 
 
 def flows_pc(page, base):
@@ -183,6 +204,7 @@ def flows_mb(page, base):
     check('%s 맨 아래로 스크롤하면 돌담이 화면 안' % tag, vis['top'] < vis['vh'] - 20 and vis['bottom'] <= vis['vh'] + 1, vis)
 
 
+mirror_dup_check()
 errs1 = run(flows_pc, width=1440, height=950)
 print('PC ERRORS', len(errs1), errs1[:3])
 errs3 = run(flows_mb, width=1023, height=900)

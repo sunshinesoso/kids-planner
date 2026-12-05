@@ -7,10 +7,9 @@
 
 원본의 그림은 그대로 쓰고, 크기 변환과 '바닥 띠 분리'만 한다.
 
-v1.7.2 — 집을 왼쪽으로 살짝 옮긴다(코인·보석 박스가 현관 계단을 가리지 않게).
-v1.7.1 에서는 오른쪽 위 P/XP 박스가 집 계단 오른쪽을 32px(1440 기준) 가렸다.
-풍경을 왼쪽으로 HOUSE_SHIFT(원본 56px) 옮기고, 오른쪽에 생긴 빈 자리는 같은 그림의
-바로 안쪽 띠를 좌우 반사해 채운다(지붕·창문·울타리·잔디가 자연스럽게 이어지고 이음매가 없다).
+v1.7.3 — 배경 그림은 자르지 않고 원본 그대로 쓴다(반사 복제 없음).
+집이 P/XP 박스에 가리지 않게 하는 것은 CSS 쪽에서 한다: 화면 폭보다 122% 크게 잡고
+오른쪽 끝에 붙여(background-position: right) 그리면 집이 안쪽으로 당겨져 계단이 박스 왼쪽으로 온다.
 """
 import os
 import numpy as np
@@ -20,7 +19,7 @@ SRC = '/workspace/attachments/2026-12-06/17720-5ec85b66a8624718939a1d94ae8b4c22.
 IMG = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'img')
 SCALE = 2
 PATH_TOP = 800          # 석조 바닥이 시작되는 행(원본 기준)
-HOUSE_SHIFT = 68        # 풍경을 왼쪽으로 옮기는 픽셀(원본 기준) — 집·계단이 박스에서 벗어난다
+HOUSE_SHIFT = 0         # 그림 안에서 옮기지 않는다(v1.7.3) — 반사 복제 없음
 
 
 def save2x(im, name, quality=85):
@@ -62,7 +61,9 @@ def main():
 
     print('bg-page.jpg', save2x(src, 'bg-page.jpg'))
 
-    field = shift_left(src.crop((0, 0, src.width, PATH_TOP)), HOUSE_SHIFT)
+    field = src.crop((0, 0, src.width, PATH_TOP))
+    if HOUSE_SHIFT:
+        field = shift_left(field, HOUSE_SHIFT)
     print('bg-page-field.jpg', save2x(field, 'bg-page-field.jpg'))
 
     # 잔디 타일 — 나무·바위·꽃이 없는 잔디만 있는 구간에서 떠서 가로·세로 미러 타일
