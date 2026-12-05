@@ -167,8 +167,10 @@
 /* 오늘의 일정 ---------------------------------------------------- */
 .kh .p-sched{padding:8px 11px 10px}
 .kh .slist{display:flex;flex-direction:column;gap:5px;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;
-  -webkit-overflow-scrolling:touch;scrollbar-width:none;padding-right:2px}
-.kh .slist::-webkit-scrollbar{width:0;height:0}
+  -webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#a9c6e6 #eaf2fd;padding-right:2px}
+.kh .slist::-webkit-scrollbar{width:6px;height:0}
+.kh .slist::-webkit-scrollbar-thumb{background:#a9c6e6;border-radius:6px}
+.kh .slist::-webkit-scrollbar-track{background:#eaf2fd;border-radius:6px}
 .kh .srow{display:flex;align-items:center;gap:7px;padding:7px 10px;border-radius:10px;flex:0 0 auto;min-height:30px;
   background:linear-gradient(180deg,#ffffff,#edf4ff);border:1.5px solid #cddffb;
   box-shadow:0 2px 0 rgba(120,150,200,.16)}
