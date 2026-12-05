@@ -103,7 +103,7 @@ def flows(page, base):
     check('① 승인 대기 전체 0건', len([r for r in s['requests'] if r['status'] == 'pending']) == 0, s['requests'])
     res = page.inner_text('.quiz-result')
     check('① 결과 화면에 P·XP 즉시 지급 배지',
-          '포인트 +50P · 경험치 +20 바로 지급' in res, res[:400])
+          ('🪙 +50P' in res and '+20XP' in res) or ('포인트 +50P · 경험치 +20 바로 지급' in res), res[:400])
     check('① 결과 화면에 승인 요청 카드 없음', '승인 요청' not in res, res[-300:])
     s = st(page)
     check('① 진행 상태 highRuns 1 · stage 1', s['progress']['jihun']['m1'] == {'highRuns': 1, 'stage': 1},

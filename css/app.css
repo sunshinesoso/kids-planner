@@ -943,3 +943,28 @@ details.adv[open] > summary::before{content:"▾ "}
   .ms-row>:nth-child(4){grid-area:xp}
   .ms-row>:nth-child(5){grid-area:act;justify-content:flex-start}
 }
+
+/* ============================================================
+   v1.8.0 — 코인(P)·다이아(D) 분리
+   ============================================================ */
+/* 다이아 강조 */
+.bal .dia{color:#6b34b8}
+.bal .sep{color:#d9c8a2;font-weight:900}
+.pchip.dia{background:#efe6ff;color:#5a3fa8;border-color:#c9b6f2}
+.item .badge.diab{background:linear-gradient(180deg,#8a5cf0,#5a35b0);color:#fff}
+.item .pr.dia{color:#6b34b8}
+.item .buy.dia{background:linear-gradient(180deg,#8a5cf0,#5a35b0)}
+.item.dia-item{background:linear-gradient(180deg,#fdfbff,#f3ecff);border-color:#d9c9f7}
+.shop-sec{display:flex;align-items:center;gap:8px;margin:16px 0 9px;padding-bottom:6px;border-bottom:2px dashed #e6dcf7}
+.shop-sec .sh-ic{font-size:17px}
+.shop-sec b{font-size:14px;font-weight:900;color:var(--ink)}
+.shop-sec .sh-note{font-size:11.5px;color:var(--muted,#8a8f9c);font-weight:700}
+.shop-sec.dia b{color:#6b34b8}
+
+/* 캐릭터 화면 — 칭호·테두리·옷 색 */
+.char-holder{position:relative}
+.char-holder .title-tag{position:absolute;left:50%;top:-6px;transform:translateX(-50%);
+  font-size:11.5px;font-weight:900;color:#4a2d00;white-space:nowrap;
+  background:linear-gradient(180deg,#ffe98f,#f5bb35);border:1.5px solid #fff3c4;border-radius:999px;
+  padding:2px 9px 3px;box-shadow:0 2px 0 rgba(90,60,0,.3);z-index:4}
+.char-holder.framed .hero-img{filter:drop-shadow(0 0 7px #b98cff) drop-shadow(0 0 14px rgba(124,224,124,.55))}

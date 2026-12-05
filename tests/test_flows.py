@@ -49,19 +49,18 @@ def flows(page, base):
     check('계정 3개 생성', all(s['accounts'].get(k) for k in ('parent', 'jihun', 'daon')) and
           s['accounts']['parent']['id'] == 'nayeong_family', s['accounts'].get('parent'))
 
-    # ---------- 1. 미션 요청 → 부모 승인 ----------
+    # ---------- 1. 미션 완료 → 바로 자동 지급 (v1.8.0: 부모 승인 없음) ----------
     page.click('[data-act="askMission"][data-id="read"]'); page.wait_for_timeout(250)
     s = st(page)
-    check('미션 완료 요청 생성', len(s['requests']) == 1 and s['requests'][0]['status'] == 'pending')
-    check('아이 화면 승인 대기 표시', page.is_visible('.kh .mrow.wait'))
+    check('미션 완료는 자동 지급 기록(auto)', len(s['requests']) == 1 and s['requests'][0]['status'] == 'auto')
+    check('미션 완료 → P 30 바로 지급', s['children']['jihun']['p'] == 30, s['children']['jihun']['p'])
+    check('미션 완료 → XP 10 바로 지급', s['children']['jihun']['xp'] == 10)
+    check('아이 화면 완료 표시', page.is_visible('.kh .mrow.done'))
     to_account(page, 'nayeong_family'); page.wait_for_timeout(300)
     check('부모 대시보드 진입', 'pdash' == page.evaluate('KP.ui.view'))
-    page.click('[data-view="papprove"]:visible'); page.wait_for_timeout(250)
+    nav(page, 'papprove'); page.wait_for_timeout(250)
     shot(page, 'p1-approve.png')
-    page.click('[data-act="approve"]'); page.wait_for_timeout(300)
-    s = st(page)
-    check('부모 승인 → P 30 지급', s['children']['jihun']['p'] == 30, s['children']['jihun']['p'])
-    check('부모 승인 → XP 10 지급', s['children']['jihun']['xp'] == 10)
+    check('부모 승인 대기 0건', page.evaluate('Store.pending().length') == 0)
     check('거래 원장 기록', len(s['ledger']) == 1 and s['ledger'][0]['p'] == 30 and s['ledger'][0]['kind'] == 'mission')
     check('미션 상태 done', s['missionStatus'][s['ui']['day']]['jihun']['read']['state'] == 'done')
     check('둘째 데이터 분리(포인트 0)', s['children']['daon']['p'] == 0 and s['children']['daon']['xp'] == 0 and len(s['children']['daon']['inventory']) == 0)
@@ -90,7 +89,7 @@ def flows(page, base):
           s['ledger'][0]['kind'] == 'study' and s['ledger'][0]['p'] == 50 and s['ledger'][0]['xp'] == 20, s['ledger'][0])
     check('학습지 승인 요청(pending)은 만들지 않음',
           not any(r['type'] == 'study' and r['status'] == 'pending' for r in s['requests']), s['requests'][:2])
-    check('학습지 자동 지급 기록(auto) 1건', len([r for r in s['requests'] if r.get('status') == 'auto']) == 1, s['requests'][:2])
+    check('학습지 자동 지급 기록(auto) 1건', len([r for r in s['requests'] if r.get('status') == 'auto' and r['type'] == 'study']) == 1, s['requests'][:2])
 
     # 오답노트 화면
     page.click('[data-act="quizExit"]'); page.wait_for_timeout(200)
@@ -135,12 +134,11 @@ def flows(page, base):
     s = st(page)
     check('게임 30분 가격 수정', [i for i in s['shop'] if i['id'] == 'game30'][0]['price'] == 100)
     shot(page, 'p6-prices.png')
-    # 승인 대기 모두 승인 (영단어·한자 미션 요청 — 학습지 80% 보상은 이미 자동 지급됨)
+    # v1.8.0: 모든 보상이 자동 지급 — 승인 대기가 남지 않는다
     nav(page, 'papprove')
-    page.click('[data-act="approveAll"]'); page.wait_for_timeout(400)
+    page.wait_for_timeout(300)
     s = st(page)
-    check('일괄 승인 처리', all(r['status'] == 'approved' for r in s['requests'] if r['type'] in ('study', 'mission') and not r.get('auto')))
-    check('학습지 요청은 승인 목록에 없음', not any(r['type'] == 'study' and r['status'] == 'pending' for r in s['requests']), s['requests'][:2])
+    check('승인 대기 없음(모두 자동 지급)', not any(r['status'] == 'pending' for r in s['requests']), [r['status'] for r in s['requests']][:5])
     check('학습지 보상 반영', s['children']['jihun']['p'] == 30 + 50 + 30 + 20, s['children']['jihun']['p'])
 
     page.evaluate("KP.parentToKid('jihun')"); page.wait_for_timeout(200)
@@ -150,16 +148,15 @@ def flows(page, base):
     page.click('[data-act="openItem"][data-id="game30"]'); page.wait_for_timeout(200)
     check('아이템 상세 모달', page.is_visible('.modal'))
     shot(page, 'p7-buy-modal.png', full=False)
-    page.click('[data-act="doBuy"]'); page.wait_for_timeout(250)
+    page.click('[data-act="doBuy"]'); page.wait_for_timeout(300)
     s = st(page)
-    check('교환 요청 생성', any(r['type'] == 'shop' and r['itemId'] == 'game30' for r in s['requests']))
+    check('구매 즉시 기록(auto)', any(r['type'] == 'shop' and r['itemId'] == 'game30' and r['status'] == 'auto' for r in s['requests']))
+    check('구매 즉시 포인트 차감', s['children']['jihun']['p'] == 130 - 100, s['children']['jihun']['p'])
+    check('구매 즉시 게임시간 충전', s['children']['jihun']['game']['granted'] == 30, s['children']['jihun']['game']['granted'])
 
     to_account(page, 'nayeong_family'); page.wait_for_timeout(200)
     nav(page, 'papprove')
-    page.click('[data-act="approve"]'); page.wait_for_timeout(300)
-    s = st(page)
-    check('교환 승인 → 포인트 차감', s['children']['jihun']['p'] == 130 - 100, s['children']['jihun']['p'])
-    check('교환 승인 → 게임시간 충전', s['children']['jihun']['game']['granted'] == 30, s['children']['jihun']['game']['granted'])
+    check('구매는 승인 대기에 안 쌓임', page.evaluate('Store.pending().length') == 0)
 
     page.evaluate("KP.parentToKid('jihun')"); page.wait_for_timeout(200)
     nav(page, 'game')
@@ -184,11 +181,8 @@ def flows(page, base):
     nav(page, 'shop')
     page.click('[data-act="openItem"][data-id="crown"]'); page.wait_for_timeout(200)
     page.click('[data-act="doBuy"]'); page.wait_for_timeout(200)
-    to_account(page, 'nayeong_family'); page.wait_for_timeout(200)
-    nav(page, 'papprove')
-    page.click('[data-act="approve"]'); page.wait_for_timeout(250)
     s = st(page)
-    check('아이템 인벤토리 추가', 'crown' in s['children']['jihun']['inventory'])
+    check('아이템 인벤토리 추가(바로 지급)', 'crown' in s['children']['jihun']['inventory'])
     check('첫 구매 시 바로 장착', s['children']['jihun']['equipped']['hat'] == 'crown', s['children']['jihun']['equipped'])
     page.evaluate("KP.parentToKid('jihun')"); page.wait_for_timeout(200)
     nav(page, 'character')
@@ -204,17 +198,15 @@ def flows(page, base):
 
     # ---------- 6. 모든 미션 완료 보너스 ----------
     nav(page, 'missions')
-    page.click('[data-act="askMission"][data-id="doyo"]'); page.wait_for_timeout(150)
-    page.click('[data-act="askMission"][data-id="tidy"]'); page.wait_for_timeout(150)
-    to_account(page, 'nayeong_family'); page.wait_for_timeout(200)
-    nav(page, 'papprove')
-    page.click('[data-act="approveAll"]'); page.wait_for_timeout(400)
+    page.click('[data-act="askMission"][data-id="doyo"]'); page.wait_for_timeout(200)
+    page.click('[data-act="askMission"][data-id="tidy"]'); page.wait_for_timeout(300)
     s = st(page)
     check('전체 완료 보너스 지급', any(l['kind'] == 'bonus' for l in s['ledger']))
     check('보너스 게임시간 지급', s['children']['jihun']['game']['granted'] == 60, s['children']['jihun']['game']['granted'])
     check('둘째 데이터 그대로', s['children']['daon']['p'] == 0 and len(s['children']['daon']['game']['sessions']) == 0)
 
     # ---------- 7. 계정 관리: 둘째 비밀번호 변경 ----------
+    to_account(page, 'nayeong_family'); page.wait_for_timeout(200)
     nav(page, 'psettings')
     check('설정에 계정 관리', page.evaluate("document.querySelectorAll('.acct-row').length") == 3)
     page.fill('#acctPw_daon', '5678')

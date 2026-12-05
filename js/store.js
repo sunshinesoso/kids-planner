@@ -46,8 +46,9 @@
 
   function defaultChild(id) {
     return {
-      id: id, p: 0, xp: 0, level: 1,
-      inventory: [], equipped: { hat: '', weapon: '', armor: '', cape: '', pet: '' },
+      id: id, p: 0, xp: 0, d: 0, level: 1,
+      inventory: [], equipped: { hat: '', weapon: '', armor: '', cape: '', pet: '', outfit: '', title: '', frame: '' },
+      dGiven: {},
       game: { granted: 0, sessions: [], running: null },
       vocab: { pos: 0 }, hanja: { pos: 0 }, hanja2: hjDefault(),
       createdAt: nowIso()
@@ -137,6 +138,12 @@
         var d = defaultChild(id);
         Object.keys(d).forEach(function (k) { if (s.children[id][k] === undefined) s.children[id][k] = d[k]; });
         if (!s.children[id].equipped) s.children[id].equipped = d.equipped;
+        Object.keys(d.equipped).forEach(function (k) {
+          if (s.children[id].equipped[k] === undefined) s.children[id].equipped[k] = '';
+        });
+        /* 다이아(D) — v1.8.0 에서 추가. 예전 저장본은 0 에서 시작 */
+        if (typeof s.children[id].d !== 'number' || !isFinite(s.children[id].d)) s.children[id].d = 0;
+        if (!s.children[id].dGiven || typeof s.children[id].dGiven !== 'object') s.children[id].dGiven = {};
         if (!s.children[id].game) s.children[id].game = d.game;
         if (!s.children[id].hanja2 || typeof s.children[id].hanja2 !== 'object') s.children[id].hanja2 = hjDefault();
         var hj = s.children[id].hanja2, hd = hjDefault();
@@ -277,13 +284,69 @@
       var child = this.state.children[childId];
       var row = {
         id: uid('tx'), childId: childId, at: nowIso(),
-        p: entry.p || 0, xp: entry.xp || 0,
+        p: entry.p || 0, xp: entry.xp || 0, d: entry.d || 0,
         kind: entry.kind || 'etc', note: entry.note || '', refId: entry.refId || ''
       };
       child.p = Math.max(0, child.p + row.p);
+      if (typeof child.d !== 'number') child.d = 0;
+      child.d = Math.max(0, child.d + row.d);
       if (row.xp) this.addXp(child, row.xp);
       this.state.ledger.unshift(row);
       return row;
+    },
+
+    /* ---- 다이아(D) ----
+       key 를 주면 그 조건은 한 번만 지급된다(단계 상승·7일 연속 같은 1회성 보상). */
+    addDiamond: function (childId, key, amount, note) {
+      var child = this.state.children[childId];
+      if (!child) return null;
+      amount = Math.max(0, Number(amount) || 0);
+      if (!amount) return null;
+      if (!child.dGiven || typeof child.dGiven !== 'object') child.dGiven = {};
+      if (key) {
+        if (child.dGiven[key]) return null;
+        child.dGiven[key] = nowIso();
+      }
+      var row = this.addLedger(childId, { p: 0, xp: 0, d: amount, kind: 'diamond', note: note || '다이아 지급' });
+      var label = child.name || (this.meta(childId) || {}).name || childId;
+      this.notifyParent('💎 ' + label + ' · ' + (note || '다이아 지급') + ' · +' + amount + 'D 자동 지급',
+        { kind: 'diamond', childId: childId });
+      return row;
+    },
+    diamondGiven: function (childId, key) {
+      var c = this.state.children[childId];
+      return !!(c && c.dGiven && c.dGiven[key]);
+    },
+    /* 학습지: 4~5단계 문제가 포함된 세트에서 100% → +2D, 80% 이상 → +1D. 난이도 단계 상승 → +3D(단계마다 1회) */
+    grantWorksheetDiamonds: function (childId, info) {
+      var got = 0;
+      var high = (info.stages || []).some(function (s) { return Number(s) >= 4; });
+      var pct = Math.round(Number(info.percent) || 0);
+      var keyBase = 'ws:' + childId + ':' + (info.attemptId || (nowIso() + Math.random()));
+      var row = null;
+      if (high && pct >= 100) row = this.addDiamond(childId, keyBase + ':100', 2, '학습지 ' + info.stage + '단계 만점');
+      else if (high && pct >= 80) row = this.addDiamond(childId, keyBase + ':80', 1, '학습지 ' + info.stage + '단계 80% 이상');
+      if (row) got += row.d;
+      if (info.stageUp) {
+        var upTo = Number(info.stageUpTo) || Number(info.stage) || 1;
+        var r2 = this.addDiamond(childId, 'stageup:' + childId + ':' + (info.unitId || '') + ':' + upTo, 3,
+          '난이도 ' + upTo + '단계 상승');
+        if (r2) got += r2.d;
+      }
+      return got;
+    },
+    /* 한자·영단어 확인 퀴즈 만점 → +2D (같은 날 같은 퀴즈는 한 번만) */
+    grantQuizDiamonds: function (childId, mode, correct, total) {
+      if (!total || correct !== total) return 0;
+      var row = this.addDiamond(childId, 'perfect:' + mode + ':' + this.today(), 2,
+        (mode === 'hanja' ? '한자' : '영단어') + ' 퀴즈 만점');
+      return row ? row.d : 0;
+    },
+    /* 7일 연속 출석: 스트릭이 7의 배수에 닿을 때 한 번만 +5D */
+    checkStreakDiamond: function (childId) {
+      var n = this.streak(childId);
+      if (!n || n % 7 !== 0) return null;
+      return this.addDiamond(childId, 'streak:' + n, 5, n + '일 연속 출석');
     },
 
     /* ---- 미션 ---- */
@@ -369,21 +432,80 @@
       else this.state.missionStatus[d][childId][mid] = Object.assign({ state: state, at: nowIso() }, extra || {});
     },
 
+    /* 미션 완료 — v1.8.0 부터는 부모 승인 없이 바로 지급하고 부모 알림만 남긴다 */
     requestMission: function (childId, mid) {
+      return this.claimMission(childId, mid);
+    },
+    claimMission: function (childId, mid) {
       var s = this.state, m = this.mission(childId, mid);
       if (!m) return null;
       var cur = this.missionState(childId, mid);
-      if (cur) return null;
+      if (cur && (cur.state === 'done' || cur.state === 'pending')) return null;
+      var p = Number(m.p) || 0, xp = Number(m.xp) || 0;
+      this.addLedger(childId, { p: p, xp: xp, kind: 'mission', note: m.title });
       var req = {
         id: uid('req'), childId: childId, type: 'mission', missionId: mid,
-        title: m.title + ' 완료', detail: m.target + ' · 승인하면 포인트가 지급돼요',
-        p: Number(m.p) || 0, xp: Number(m.xp) || 0,
-        status: 'pending', createdAt: nowIso(), day: this.today()
+        title: m.title, detail: m.target, p: p, xp: xp,
+        auto: true, status: 'auto', readAt: '', createdAt: nowIso(), day: this.today()
       };
       s.requests.unshift(req);
-      this.setMissionState(childId, mid, 'pending', { requestId: req.id });
+      this.setMissionState(childId, mid, 'done', { requestId: req.id, auto: true });
+      var child = s.children[childId] || {};
+      var label = child.name || (this.meta(childId) || {}).name || childId;
+      this.notifyParent('자동 지급 · ' + label + ' · ' + m.title + ' 완료 · +' + p + 'P +' + xp + 'XP',
+        { kind: 'autoMission', refId: req.id, childId: childId });
+      this.notify(childId, '미션 완료! +' + p + 'P +' + xp + 'XP 받았어요');
+      this._maybeBonus(childId, req.day);
+      this.checkStreakDiamond(childId);
       this.save();
       return req;
+    },
+
+    /* ---- 바로 사기 (v1.8.0) ----
+       코인(P)·다이아(D) 모두 부모 승인 없이 즉시 처리한다.
+       기록은 status:'auto' 로 남겨 부모 알림에만 보이고, 잔액이 모자라면 아무것도 바꾸지 않는다. */
+    buyNow: function (childId, itemId, qty) {
+      var item = this.state.shop.filter(function (i) { return i.id === itemId; })[0];
+      if (!item || item.sell === false) return { error: '지금은 판매하지 않는 아이템이에요' };
+      var child = this.state.children[childId];
+      if (!child) return { error: '아이 정보를 찾지 못했어요' };
+      qty = Math.max(1, Number(qty) || 1);
+      if (item.kind !== 'game') qty = 1;
+      var cur = item.currency === 'd' ? 'd' : 'p';
+      var cost = item.price * qty;
+      if (item.kind === 'item' && child.inventory.indexOf(item.id) >= 0) return { error: '이미 가지고 있는 아이템이에요' };
+      var have = cur === 'd' ? (Number(child.d) || 0) : (Number(child.p) || 0);
+      if (have < cost) return { error: cur === 'd' ? '다이아가 부족해요' : '코인이 부족해요' };
+      var minutes = item.kind === 'game' ? item.minutes * qty : 0;
+      this._grantShop(child, { itemId: item.id, minutes: minutes });
+      var title = item.name + (qty > 1 ? ' ×' + qty : '');
+      this.addLedger(childId, {
+        p: cur === 'p' ? -cost : 0, xp: 0, d: cur === 'd' ? -cost : 0,
+        kind: 'shop', note: title + ' 구매'
+      });
+      var req = {
+        id: uid('req'), childId: childId, type: 'shop', itemId: item.id,
+        title: title, detail: item.kind === 'game' ? '게임시간 +' + minutes + '분' : '캐릭터 아이템',
+        cost: cost, currency: cur, qty: qty, minutes: minutes,
+        auto: true, status: 'auto', readAt: '', createdAt: nowIso(), day: this.today()
+      };
+      this.state.requests.unshift(req);
+      this._trimAutos();
+      var label = child.name || (this.meta(childId) || {}).name || childId;
+      this.notifyParent(
+        label + ' · ' + (cur === 'd' ? '💎 ' + cost + 'D' : '🪙 ' + won(cost) + 'P') + '로 ' + title + ' 구매 (바로 지급)',
+        { kind: 'autoShop', refId: req.id, childId: childId });
+      this.notify(childId, (cur === 'd' ? '💎 ' + cost + 'D' : '🪙 ' + won(cost) + 'P') + '로 ' + title + ' 샀어요!');
+      this.save();
+      return { ok: true, req: req, spent: cost, currency: cur };
+    },
+
+    _trimAutos: function () {
+      var autos = this.state.requests.filter(function (r) { return r && r.auto; });
+      if (autos.length <= 80) return;
+      var keep = {};
+      autos.slice(0, 80).forEach(function (r) { keep[r.id] = 1; });
+      this.state.requests = this.state.requests.filter(function (r) { return !r.auto || keep[r.id]; });
     },
 
     /* ---- 교환 요청 ---- */
@@ -568,6 +690,7 @@
         stage: stage, stageName: stageName,
         total: total, correct: correct, accuracy: percent,
         p: Math.max(0, Number(info.p) || 0), xp: Math.max(0, Number(info.xp) || 0),
+        d: Math.max(0, Number(info.d) || 0),
         auto: true, status: 'auto', readAt: '',
         createdAt: nowIso(), day: this.today()
       };
@@ -582,7 +705,7 @@
       var label = child.name || (this.meta(childId) || {}).name || childId;
       this.notifyParent(
         '자동 지급 · ' + label + ' · ' + subjectName + ' 「' + unitName + '」 · ' + stage + '단계 ' + stageName +
-        ' · ' + percent + '% · +' + req.p + 'P +' + req.xp + 'XP 자동 지급 (승인 필요 없음)',
+        ' · ' + percent + '% · +' + req.p + 'P +' + req.xp + 'XP' + (req.d ? ' +' + req.d + 'D' : '') + ' 자동 지급 (승인 필요 없음)',
         { kind: 'autoStudy', refId: req.id, childId: childId }
       );
       this.save();

@@ -94,8 +94,8 @@ def flows(page, base, tag, mobile=False):
     page.evaluate("""() => { const b=[...document.querySelectorAll('.kh .mlist [data-act="askMission"]')][0]; if(b) b.click(); }""")
     page.wait_for_timeout(300)
     req = page.evaluate("Store.state.requests.length && Store.state.requests[0].childId")
-    check('미션 완료 요청이 부모로 감', req == 'jihun', req)
-    check('승인 대기 표시', page.locator('.kh .mrow.wait').count() >= 1)
+    check('미션 완료 기록이 남음', req == 'jihun', req)
+    check('완료 표시(자동 지급)', page.locator('.kh .mrow.done').count() >= 1)
 
     # 4) 메뉴 이동
     for label, view in [('학습월드', 'learn'), ('미션', 'missions'), ('일정', 'schedule'),

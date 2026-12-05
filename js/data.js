@@ -932,7 +932,13 @@
     { id: 'goggles', kind: 'item', slot: 'hat', name: '고글', price: 600, category: 'hat', icon: 'sprites/goggles.svg', desc: '모험가 느낌이 나요' },
     { id: 'wolf', kind: 'item', slot: 'pet', name: '미니 늑대 펫', price: 2200, category: 'hat', icon: 'sprites/wolf.svg', desc: '옆에 따라다녀요' },
     { id: 'cloudWings', kind: 'item', slot: 'cape', name: '구름 날개', price: 1900, category: 'armor', icon: 'sprites/cloud.svg', desc: '구름처럼 가볍게 떠 있어요' },
-    { id: 'boxPet', kind: 'item', slot: 'pet', name: '미니 상자 펫', price: 1500, category: 'hat', icon: 'sprites/box.svg', desc: '보물 상자가 따라다녀요' }
+    { id: 'boxPet', kind: 'item', slot: 'pet', name: '미니 상자 펫', price: 1500, category: 'hat', icon: 'sprites/box.svg', desc: '보물 상자가 따라다녀요' },
+
+    /* ---- 다이아(D) 상점 — 어려운 걸 해냈을 때만 모이는 D 로 사는 꾸미기 ---- */
+    { id: 'diaHat', kind: 'item', slot: 'hat', currency: 'd', price: 5, category: 'hat', icon: 'sprites/rainbow.svg', name: '무지개 왕관', desc: '머리에 쓰면 반짝반짝 무지개빛' },
+    { id: 'diaOutfit', kind: 'item', slot: 'outfit', currency: 'd', price: 8, category: 'outfit', icon: 'sprites/outfit.svg', name: '하늘색 옷', desc: '캐릭터 옷 색이 하늘색으로 바뀌어요', tint: 'hue-rotate(-25deg) saturate(1.25) brightness(1.06)' },
+    { id: 'diaTitle', kind: 'item', slot: 'title', currency: 'd', price: 10, category: 'title', icon: 'sprites/title.svg', name: '칭호 · 용감한 탐험가', desc: '이름판 아래에 칭호가 붙어요', title: '용감한 탐험가' },
+    { id: 'diaFrame', kind: 'item', slot: 'frame', currency: 'd', price: 12, category: 'frame', icon: 'sprites/frame.svg', name: '무지개 테두리', desc: '이름판·캐릭터에 반짝이는 테두리' }
   ];
 
   /* ---------------- 교재 ---------------- */

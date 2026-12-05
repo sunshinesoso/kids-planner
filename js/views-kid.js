@@ -9,6 +9,14 @@
   var KP = global.KP;
   KP.views = KP.views || {};
 
+  /* 상점 아이템 하나 찾기 (없으면 빈 객체) */
+  function khItem(id) {
+    if (!id) return {};
+    return S.state.shop.filter(function (x) { return x.id === id; })[0] || {};
+  }
+  /* 다이아 표기 */
+  function dWon(n) { return won(n || 0) + 'D'; }
+
   /* ---------------- 공통 조각 ---------------- */
   function hud(id) {
     var c = S.child(id), m = S.meta(id), need = S.xpNeed(c);
@@ -280,10 +288,12 @@
             '<img class="duck" src="img/pet-duck.png" alt="">' +
           '</div>' +
           '<img class="hchar' + (isGirl ? ' girl' : '') + '" src="img/hero-' + (isGirl ? 'girl' : 'boy') + '.png" data-act="go" data-view="character" title="내 캐릭터 보기" alt="' + esc(m.name) + ' 캐릭터">' +
-          '<div class="plate">' +
+          '<div class="plate' + (c.equipped && c.equipped.frame ? ' framed' : '') + '">' +
             '<div class="nm">' + esc(m.name) + '<i>👑</i></div>' +
             '<div class="sub">' + esc(String(m.grade).replace(/^초(\d)$/, '초등 $1학년')) + '</div>' +
             '<div class="lv">Lv.' + c.level + '</div>' +
+            ((c.equipped && c.equipped.title && khItem(c.equipped.title).title)
+              ? '<span class="ptitle">🏅 ' + esc(khItem(c.equipped.title).title) + '</span>' : '') +
             (KP.canEditName(id) ? '<button type="button" class="edit" data-act="editName" data-id="' + id + '" title="별명 바꾸기" aria-label="별명 바꾸기">✏️</button>' : '') +
           '</div>' +
           '<div class="xp">' +
@@ -294,10 +304,10 @@
             '</span>' +
           '</div>' +
           '<div class="pts">' +
-            '<div class="row" title="포인트(P)"><img class="c" src="img/coin.png" alt="포인트"><b>' + won(c.p) + '</b>' +
+            '<div class="row" title="코인(P)"><img class="c" src="img/coin.png" alt="코인"><b>' + won(c.p) + '</b>' +
               '<button type="button" class="plus" data-act="go" data-view="shop" aria-label="보상 상점 가기">+</button></div>' +
-            '<div class="row" title="경험치(XP)"><img class="g" src="img/ic-gem.png" alt="경험치"><b>' + won(c.xp) + '</b>' +
-              '<button type="button" class="plus" data-act="go" data-view="growth" aria-label="나의 성장 보기">+</button></div>' +
+            '<div class="row" title="다이아(D)"><img class="g" src="img/ic-gem.png" alt="다이아"><b>' + won(c.d || 0) + '</b>' +
+              '<button type="button" class="plus" data-act="go" data-view="shop" aria-label="다이아 상점 가기">+</button></div>' +
           '</div>' +
         '</div>' +
       '</section>' +
@@ -787,13 +797,22 @@
           q.stageUp = up.stage;
           U.toast('난이도가 ' + stageLabel(up.stage) + '으로 올라갔어요!');
         }
+        /* 다이아: 4~5단계 문제가 섞인 세트에서 100% → +2D, 80% 이상 → +1D, 단계 상승 → +3D */
+        var stagesInSet = (q.questions || []).map(function (x) { return Number(x.stage) || 1; });
+        var dGot = S.grantWorksheetDiamonds(q.childId, {
+          stages: stagesInSet, percent: Math.round(ratio * 100), stage: played,
+          unitId: q.unit, stageUp: !!(up.stageUp && up.stage !== played), stageUpTo: up.stage,
+          attemptId: attempt.id || (q.childId + q.unit + Date.now())
+        });
+        q.dGranted = dGot;
+        if (dGot) U.toast('💎 다이아 +' + dGot + ' 받았어요!');
         /* 부모 승인 없이 지급했다는 기록을 status:'auto'로 남기고 부모에게 알림만 보낸다 */
         q.request = S.recordAutoStudy(q.childId, {
           subjectId: q.subject, subjectName: attempt.subjectName,
           unitId: q.unit, unitName: attempt.unitName,
           total: attempt.total, correct: attempt.correct, accuracy: Math.round(ratio * 100),
           stage: played, stageName: D.stageName(played),
-          p: pGiven, xp: xpGiven
+          p: pGiven, xp: xpGiven, d: dGot
         });
       }
       q.progressStage = S.progressOf(q.childId, q.unit).stage;
@@ -801,9 +820,13 @@
       /* 기록(attempts)·원장(ledger)에는 그대로 남고, 승인 요청(pending)은 만들지 않는다 */
     } else if (q.mode === 'vocab') {
       S.saveVocabResult(q.childId, correct, q.questions.length);
+      q.dGranted = S.grantQuizDiamonds(q.childId, 'vocab', correct, q.questions.length);
+      if (q.dGranted) U.toast('💎 다이아 +' + q.dGranted + ' 받았어요!');
       if (!S.missionState(q.childId, 'vocab')) S.requestMission(q.childId, 'vocab');
     } else if (q.mode === 'hanja') {
       S.saveHanjaResult(q.childId, correct, q.questions.length);
+      q.dGranted = S.grantQuizDiamonds(q.childId, 'hanja', correct, q.questions.length);
+      if (q.dGranted) U.toast('💎 다이아 +' + q.dGranted + ' 받았어요!');
       if (!S.missionState(q.childId, 'hanja')) S.requestMission(q.childId, 'hanja');
     } else if (q.mode === 'wrong') {
       q.answers.forEach(function (a) { S.resolveWrong(q.childId, a.qid, a.ok); });
@@ -875,14 +898,19 @@
     var p = pct(q.correct, q.questions.length);
     var title = p === 100 ? '완벽해요! 🏆' : p >= 80 ? '아주 잘했어요! 🎉' : p >= 60 ? '좋아요, 조금만 더! 💪' : '괜찮아요, 오답노트로 복습해요 🌱';
     var xpBadge = (q.mode === 'worksheet' && q.xpGranted)
-      ? '<div class="xp-badge"><span class="b-ic">⚡</span><div class="bt"><b>포인트 +' + won(q.pGranted || 0) + 'P · 경험치 +' + q.xpGranted + ' 바로 지급!</b>' +
-        '<span>정답률 80%를 넘겨서 바로 받았어요</span></div></div>' : '';
+      ? '<div class="xp-badge"><span class="b-ic">🪙</span><div class="bt"><b>🪙 +' + won(q.pGranted || 0) + 'P · ⚡ +' + q.xpGranted + 'XP' +
+        (q.dGranted ? ' · 💎 +' + q.dGranted + 'D' : '') + ' 바로 지급!</b>' +
+        '<span>정답률 80%를 넘겨서 바로 받았어요' + (q.dGranted ? ' · 어려운 문제를 맞혀 다이아도 받았어요' : '') + '</span></div></div>' :
+      (q.dGranted
+        ? '<div class="xp-badge"><span class="b-ic">💎</span><div class="bt"><b>💎 다이아 +' + q.dGranted + 'D 바로 지급!</b>' +
+          '<span>' + (q.mode === 'hanja' ? '한자' : q.mode === 'vocab' ? '영단어' : '') + ' 퀴즈를 모두 맞혔어요</span></div></div>' : '');
     var stageUp = (q.mode === 'worksheet' && q.stageUp)
       ? '<div class="stage-up"><span class="su-ic">🚀</span><div><b>난이도가 ' + stageLabel(q.stageUp) + '으로 올라갔어요!</b>' +
         '<span>같은 단원에서 80%를 3번 넘겼어요</span></div></div>' : '';
     var below80 = (q.mode === 'worksheet' && !q.xpGranted)
       ? '<div class="notice" style="width:100%;text-align:left"><div>⚡ 80% 넘으면 포인트·경험치를 바로 받아요</div>' +
-        '<div>이번엔 ' + p + '% · 한 문제만 더 맞히면 +' + won((S.state.settings.studyReward[q.childId] || {}).p || 0) + 'P · ' + S.xpForStage(q.childId, q.progressStage || q.stage || 1) + ' XP!</div></div>' : '';
+        '<div>이번엔 ' + p + '% · 한 문제만 더 맞히면 +' + won((S.state.settings.studyReward[q.childId] || {}).p || 0) + 'P · ' + S.xpForStage(q.childId, q.progressStage || q.stage || 1) + ' XP!</div>' +
+        (q.mode === 'worksheet' ? '<div>💎 4·5단계 문제가 섞인 세트에서 80% 넘으면 다이아 +1D, 만점이면 +2D</div>' : '') + '</div>' : '';
     var upNext = (q.mode === 'worksheet' && q.xpGranted && !q.stageUp)
       ? '<div class="hint" style="width:100%">같은 단원 80% ' + (q.highRuns || 0) + '회 · 3회마다 난이도가 한 단계 올라가요</div>' : '';
     return '<div class="page-head" style="margin-bottom:12px"><div class="ph-t"><div class="eyebrow">채점 결과' + (q.mode === 'worksheet' ? ' · ' + stageLabel(q.stage || 1) : '') + '</div><div class="h1" style="font-size:22px">' + esc(q.title) + '</div></div></div>' +
@@ -891,7 +919,7 @@
         '<h3>' + title + '</h3>' +
         '<p>' + q.questions.length + '문제 중 <b>' + q.correct + '문제</b> 정답</p>' +
         xpBadge + stageUp + below80 + upNext +
-        (q.mode === 'vocab' || q.mode === 'hanja' ? '<div class="notice" style="width:100%;text-align:left"><div>✅ 오늘의 ' + (q.mode === 'vocab' ? '영단어' : '한자') + ' 미션 완료 요청을 보냈어요</div><div>🔔 부모님 승인을 기다려 주세요</div></div>' : '') +
+        (q.mode === 'vocab' || q.mode === 'hanja' ? '<div class="notice" style="width:100%;text-align:left"><div>✅ 오늘의 ' + (q.mode === 'vocab' ? '영단어' : '한자') + ' 미션도 완료! 보상은 바로 들어가요</div><div>🔔 부모님께 알림을 보냈어요</div></div>' : '') +
         (q.mode === 'wrong' ? '<div class="notice" style="width:100%;text-align:left"><div>📝 맞힌 문제는 오답노트에서 지웠어요</div><div>틀린 문제는 다시 남겨 두었어요</div></div>' : '') +
         '<div class="quiz-foot" style="width:100%"><button class="btn ghost" data-act="quizExit">학습 홈</button>' +
         '<button class="btn" data-act="quizRetry">다시 풀기</button></div>' +
@@ -909,59 +937,83 @@
   KP.finishStudy = function () { KP.quiz = null; KP.render(); };
 
   /* ---------------- 상점 ---------------- */
+  /* 코인(P) = 자주 모이는 활동 보상 → 게임시간·장비 · 다이아(D) = 어려운 걸 해냈을 때 → 꾸미기·칭호 */
+  var SHOP_GROUP = {
+    game: 'game', weapon: 'gear', armor: 'gear',
+    hat: 'deco', outfit: 'deco', title: 'deco', frame: 'deco'
+  };
+  function shopBtn(it, c) {
+    var owned = it.kind === 'item' && c.inventory.indexOf(it.id) >= 0;
+    if (owned) return '<button class="buy own" disabled>보유 중</button>';
+    if (it.sell === false) return '<button class="buy off" disabled>판매 안 함</button>';
+    var isD = it.currency === 'd';
+    var have = isD ? (Number(c.d) || 0) : (Number(c.p) || 0);
+    if (have < it.price) {
+      return '<button class="buy off" data-act="openItem" data-id="' + it.id + '">' +
+        (isD ? '💎 다이아가 부족해요' : '🪙 코인이 부족해요') + '</button>';
+    }
+    return '<button class="buy' + (isD ? ' dia' : '') + '" data-act="openItem" data-id="' + it.id + '">' +
+      (isD ? '💎 바로 사기' : '바로 사기') + '</button>';
+  }
+  function shopCard(it, c) {
+    var isD = it.currency === 'd';
+    var owned = it.kind === 'item' && c.inventory.indexOf(it.id) >= 0;
+    var thumbClass = it.category === 'game' ? 't-game' : it.category === 'weapon' ? 't-weapon' : it.category === 'armor' ? 't-armor' : 't-hat';
+    return '<div class="item' + (isD ? ' dia-item' : '') + '">' +
+      (owned ? '<span class="badge ownb">보유</span>' : isD ? '<span class="badge diab">💎 D</span>'
+        : it.id === 'sword' ? '<span class="badge hot">인기</span>' : it.id === 'bow' ? '<span class="badge">NEW</span>' : '') +
+      '<div class="thumb ' + thumbClass + '">' + (it.icon ? '<img src="' + esc(it.icon) + '" alt="">' : '<span class="emoji">🎁</span>') + '</div>' +
+      '<div class="nm">' + esc(it.name) + '</div>' +
+      '<div class="pr' + (isD ? ' dia' : '') + '">' + (isD ? '💎 ' : '') + won(it.price) + (isD ? ' D' : ' P') + '</div>' +
+      shopBtn(it, c) +
+      '</div>';
+  }
   KP.views.kidShop = function () {
     var id = KP.activeChild(), c = S.child(id);
     var cat = KP.ui.shopCat || 'all';
-    var cats = [['all', '전체'], ['game', '게임시간'], ['weapon', '무기·도구'], ['armor', '갑옷·날개'], ['hat', '모자·펫']];
-    var items = S.state.shop.filter(function (i) { return cat === 'all' || i.category === cat; });
-    var pendingItems = S.pending(id).filter(function (r) { return r.type === 'shop'; }).map(function (r) { return r.itemId; });
+    var cats = [['all', '전체'], ['game', '게임시간'], ['gear', '장비'], ['deco', '꾸미기']];
+    var items = S.state.shop.filter(function (i) {
+      if (cat === 'all') return true;
+      return SHOP_GROUP[i.category || 'hat'] === cat || (cat === 'game' && i.kind === 'game');
+    });
+    var coinItems = items.filter(function (i) { return i.currency !== 'd'; });
+    var diaItems = items.filter(function (i) { return i.currency === 'd'; });
     return '' +
-      '<div class="page-head"><div class="ph-t"><div class="eyebrow">포인트 상점</div><div class="h1">보상으로 바꿔요</div>' +
-      '<div class="sub">게임시간도, 캐릭터 아이템도 부모님 승인 후 확정! 한 번 산 아이템은 계속 써요.</div></div></div>' +
-      '<div class="bal"><span class="lb">보유 포인트</span><b>' + won(c.p) + ' P</b><span class="sp"></span><em>교환은 부모님 승인 후 확정</em></div>' +
+      '<div class="page-head"><div class="ph-t"><div class="eyebrow">보상 상점</div><div class="h1">코인과 다이아로 바꿔요</div>' +
+      '<div class="sub">🪙 코인은 게임시간·장비에, 💎 다이아는 꾸미기·칭호에 써요. 둘 다 누르면 <b>바로</b> 사지고 부모님께 알림만 가요.</div></div></div>' +
+      '<div class="bal"><span class="lb">내 지갑</span><b>🪙 ' + won(c.p) + ' P</b><span class="sep">·</span><b class="dia">💎 ' + won(c.d || 0) + ' D</b>' +
+      '<span class="sp"></span><em>바로 구매 · 부모님 승인 없음</em></div>' +
       '<div class="seg" style="margin:14px 0 12px">' + cats.map(function (x) {
         return '<button class="' + (cat === x[0] ? 'on' : '') + '" data-act="shopCat" data-id="' + x[0] + '">' + x[1] + '</button>';
       }).join('') + '</div>' +
-      '<div class="shop-grid">' + items.map(function (it) {
-        var owned = it.kind === 'item' && c.inventory.indexOf(it.id) >= 0;
-        var pending = pendingItems.indexOf(it.id) >= 0;
-        var affordable = c.p >= it.price;
-        var soldOut = it.sell === false;
-        var btn;
-        if (owned) btn = '<button class="buy own" disabled>보유 중</button>';
-        else if (soldOut) btn = '<button class="buy off" disabled>판매 안 함</button>';
-        else if (pending) btn = '<button class="buy" data-act="openItem" data-id="' + it.id + '">승인 대기</button>';
-        else if (!affordable) btn = '<button class="buy off" data-act="openItem" data-id="' + it.id + '">포인트 부족</button>';
-        else btn = '<button class="buy" data-act="openItem" data-id="' + it.id + '">교환</button>';
-        var thumbClass = it.category === 'game' ? 't-game' : it.category === 'weapon' ? 't-weapon' : it.category === 'armor' ? 't-armor' : 't-hat';
-        return '<div class="item">' +
-          (owned ? '<span class="badge ownb">보유</span>' : it.id === 'sword' ? '<span class="badge hot">인기</span>' : it.id === 'bow' ? '<span class="badge">NEW</span>' : '') +
-          '<div class="thumb ' + thumbClass + '">' + (it.icon ? '<img src="' + esc(it.icon) + '" alt="">' : '<span class="emoji">🎁</span>') + '</div>' +
-          '<div class="nm">' + esc(it.name) + '</div>' +
-          '<div class="pr">' + won(it.price) + ' P</div>' +
-          btn +
-          '</div>';
-      }).join('') + '</div>' +
-      '<div class="shop-note">🕒 게임시간은 교환할 때마다 충전 · 🎁 아이템은 한 번 사면 계속 사용 · 잔액보다 비싼 아이템은 버튼이 잠겨요</div>' +
-      (S.pending(id).length ? '<div class="card pad kr-pending" style="margin-top:14px"><b style="font-size:13px;color:#8a5c00">⏳ 승인 기다리는 교환 ' + S.pending(id).length + '건</b><div class="hint" style="margin-top:4px">' + S.pending(id).map(function (r) { return esc(r.title); }).join(' · ') + '</div></div>' : '');
+      (coinItems.length ? '<div class="shop-sec"><span class="sh-ic">🪙</span><b>코인 상점</b><span class="sh-note">매일 하는 활동으로 모아요</span></div>' +
+        '<div class="shop-grid">' + coinItems.map(function (it) { return shopCard(it, c); }).join('') + '</div>' : '') +
+      (diaItems.length ? '<div class="shop-sec dia"><span class="sh-ic">💎</span><b>다이아 상점</b><span class="sh-note">어려운 문제를 맞히면 모이는 다이아로 사요</span></div>' +
+        '<div class="shop-grid">' + diaItems.map(function (it) { return shopCard(it, c); }).join('') + '</div>' : '') +
+      '<div class="shop-note">🕒 게임시간은 코인으로만 · 🎁 아이템은 한 번 사면 계속 사용 · 잔액보다 비싼 아이템은 버튼이 잠겨요</div>';
   };
 
   KP.openItem = function (itemId) {
     var id = KP.activeChild(), c = S.child(id);
     var it = S.state.shop.filter(function (x) { return x.id === itemId; })[0];
     if (!it) return;
-    var qty = 1;
+    var isD = it.currency === 'd';
+    var unit = isD ? 'D' : 'P';
+    var mark = isD ? '💎 ' : '🪙 ';
+    var have = isD ? (Number(c.d) || 0) : (Number(c.p) || 0);
     var body = '<div class="detail-hero"><div class="dh-ic ' + (it.category === 'game' ? 't-game' : 't-hat') + '">' + (it.icon ? '<img src="' + esc(it.icon) + '" alt="">' : '') + '</div>' +
-      '<div class="dh-t"><b>' + esc(it.name) + '</b><span>' + esc(it.desc || '') + '</span><span class="tag-soft" style="margin-top:4px">' + (it.kind === 'game' ? '게임시간' : '캐릭터 아이템') + '</span></div></div>' +
-      '<div class="kv"><span>필요 포인트</span><b>' + won(it.price) + ' P</b></div>' +
-      (it.kind === 'game' ? '<div class="kv"><span>교환 수량</span><span class="stepper"><button data-act="qtyMinus">−</button><b id="qtyV">1</b><button data-act="qtyPlus">+</button></span></div>' +
-        '<div class="kv total"><span>총 필요 포인트</span><b id="totalV">' + won(it.price) + ' P</b></div>' : '<div class="kv total"><span>총 필요 포인트</span><b>' + won(it.price) + ' P</b></div>') +
-      '<div class="balance hint">보유 <b>' + won(c.p) + ' P</b> → 교환 후 <b id="afterV">' + won(c.p - it.price) + ' P</b></div>' +
-      '<div class="notice"><div>✅ 부모님 승인 후 ' + (it.kind === 'game' ? '게임시간이 충전돼요' : '아이템이 내 것으로 확정돼요') + '</div><div>🔔 승인되면 바로 알려 드려요</div></div>';
+      '<div class="dh-t"><b>' + esc(it.name) + '</b><span>' + esc(it.desc || '') + '</span><span class="tag-soft" style="margin-top:4px">' +
+        (it.kind === 'game' ? '게임시간 · 코인' : (isD ? '다이아 꾸미기' : '코인 장비')) + '</span></div></div>' +
+      '<div class="kv"><span>가격</span><b>' + mark + won(it.price) + ' ' + unit + '</b></div>' +
+      (it.kind === 'game' ? '<div class="kv"><span>수량</span><span class="stepper"><button data-act="qtyMinus">−</button><b id="qtyV">1</b><button data-act="qtyPlus">+</button></span></div>' +
+        '<div class="kv total"><span>총 ' + (isD ? '다이아' : '코인') + '</span><b id="totalV">' + mark + won(it.price) + ' ' + unit + '</b></div>'
+        : '<div class="kv total"><span>총 ' + (isD ? '다이아' : '코인') + '</span><b>' + mark + won(it.price) + ' ' + unit + '</b></div>') +
+      '<div class="balance hint">보유 <b>' + mark + won(have) + ' ' + unit + '</b> → 구매 후 <b id="afterV">' + won(have - it.price) + ' ' + unit + '</b></div>' +
+      '<div class="notice"><div>⚡ 누르면 바로 사지고 ' + (it.kind === 'game' ? '게임시간이 충전돼요' : '내 캐릭터에 바로 넣어 드려요') + '</div><div>🔔 부모님께는 알림만 가요</div></div>';
     U.modal({
-      title: '교환 확인',
+      title: isD ? '다이아로 사기' : '코인으로 사기',
       body: body,
-      footer: '<button class="btn ghost" data-act="closeModal">취소</button><button class="btn" data-act="doBuy" data-id="' + it.id + '">교환 요청하기</button>',
+      footer: '<button class="btn ghost" data-act="closeModal">취소</button><button class="btn" data-act="doBuy" data-id="' + it.id + '">' + mark + ' 바로 사기</button>',
       onMount: function (bg) {
         KP._buyQty = 1;
         KP._buyItem = it;
@@ -970,12 +1022,15 @@
         function upd() {
           var q = KP._buyQty;
           var total = it.price * q;
+          var left = have - total;
           var qv = bg.querySelector('#qtyV'); if (qv) qv.textContent = q;
-          var tv = bg.querySelector('#totalV'); if (tv) tv.textContent = won(total) + ' P';
-          var av = bg.querySelector('#afterV'); if (av) av.textContent = won(c.p - total) + ' P';
+          var tv = bg.querySelector('#totalV'); if (tv) tv.textContent = mark + won(total) + ' ' + unit;
+          var av = bg.querySelector('#afterV'); if (av) av.textContent = won(left) + ' ' + unit;
           var buy = bg.querySelector('[data-act="doBuy"]');
-          if (buy) buy.textContent = c.p >= total ? '교환 요청하기' : '포인트가 부족해요';
-          if (buy) buy.classList.toggle('off', c.p < total);
+          if (buy) {
+            buy.textContent = left >= 0 ? mark + ' 바로 사기' : (isD ? '다이아가 부족해요' : '코인이 부족해요');
+            buy.classList.toggle('off', left < 0);
+          }
         }
         if (minus) minus.onclick = function () { KP._buyQty = Math.max(1, KP._buyQty - 1); upd(); };
         if (plus) plus.onclick = function () { KP._buyQty = Math.min(5, KP._buyQty + 1); upd(); };
@@ -987,10 +1042,12 @@
   KP.doBuy = function (itemId) {
     var id = KP.activeChild();
     var qty = KP._buyQty || 1;
-    var res = S.requestShop(id, itemId, qty);
+    var it = S.state.shop.filter(function (x) { return x.id === itemId; })[0] || {};
     U.closeModal();
+    var res = S.buyNow(id, itemId, qty);
     if (res.error) { U.toast(res.error); return; }
-    U.toast('교환 요청을 보냈어요! 부모님 승인을 기다려요 🎁');
+    var mark = res.currency === 'd' ? '💎 ' + won(res.spent) + 'D' : '🪙 ' + won(res.spent) + 'P';
+    U.toast(mark + '로 ' + it.name + ' 샀어요! ' + (it.kind === 'game' ? '게임시간이 충전됐어요 ⏳' : '내 캐릭터에 넣어 뒀어요 🎁'));
     KP.render();
   };
 
@@ -1023,17 +1080,22 @@
 
   KP.views.kidCharacter = function () {
     var id = KP.activeChild(), c = S.child(id), m = S.meta(id);
-    var slots = [['hat', '모자'], ['weapon', '무기'], ['armor', '갑옷'], ['cape', '망토·날개'], ['pet', '펫']];
+    var slots = [['hat', '모자'], ['outfit', '옷 색'], ['title', '칭호'], ['frame', '테두리'],
+                 ['weapon', '무기'], ['armor', '갑옷'], ['cape', '망토·날개'], ['pet', '펫']];
     var equippedCount = Object.keys(c.equipped).filter(function (k) { return c.equipped[k]; }).length;
     return '' +
       '<div class="page-head"><div class="ph-t"><div class="eyebrow">내 캐릭터</div><div class="h1">오늘은 뭘 입어 볼까?</div>' +
       '<div class="sub">상점에서 산 아이템을 부위별로 장착해요. 장착한 아이템은 금색 테두리로 표시돼요.</div></div>' +
-      '<div class="ph-a"><span class="chip">장착 ' + equippedCount + ' / 5</span><span class="chip">' + won(c.p) + ' P</span></div></div>' +
+      '<div class="ph-a"><span class="chip">장착 ' + equippedCount + ' / ' + slots.length + '</span>' +
+      '<span class="chip">🪙 ' + won(c.p) + ' P</span><span class="chip">💎 ' + won(c.d || 0) + ' D</span></div></div>' +
       '<div class="char-wrap">' +
         '<div class="stage">' +
           '<div class="stage-tag">잔디 언덕 · ' + m.name + '의 무대</div>' +
           '<div class="stage-lv"><span class="lv">LV.' + c.level + '</span><span class="chip">' + m.grade + '</span></div>' +
-          '<div class="char-holder"><img class="hero-img" src="' + m.hero + '" alt="">' + equippedOverlay(c) + '</div>' +
+          '<div class="char-holder' + ((c.equipped && c.equipped.frame) ? ' framed' : '') + '">' +
+            '<img class="hero-img" src="' + m.hero + '" alt=""' + (khItem(c.equipped && c.equipped.outfit).tint ? ' style="filter:' + khItem(c.equipped && c.equipped.outfit).tint + '"' : '') + '>' +
+            (khItem(c.equipped && c.equipped.title).title ? '<span class="title-tag">🏅 ' + esc(khItem(c.equipped && c.equipped.title).title) + '</span>' : '') +
+            equippedOverlay(c) + '</div>' +
         '</div>' +
         '<div style="display:flex;flex-direction:column;gap:12px">' +
           '<div class="card pad"><div class="card-h" style="padding:0 0 8px"><h3>부위별 장착</h3><span class="sp"></span><span class="hint">탭해서 장착/해제</span></div>' +

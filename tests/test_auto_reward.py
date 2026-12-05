@@ -64,7 +64,8 @@ def flows(page, base):
           a.get('total') == 5 and a.get('correct') == 5 and a.get('accuracy') == 100, a)
     check('① p=50 · xp=20', a.get('p') == 50 and a.get('xp') == 20, (a.get('p'), a.get('xp')))
     check('① detail 한 줄 요약', a.get('detail') == (a.get('unitName') or '') + ' · 1단계 기초·연산 · 5문제 중 5문제(100%)', a.get('detail'))
-    check('① 아이 화면 배지 문구', '포인트 +50P · 경험치 +20 바로 지급' in page.inner_text('.quiz-result'))
+    _res = page.inner_text('.quiz-result')
+    check('① 아이 화면 배지 문구', ('🪙 +50P' in _res and '+20XP' in _res) or '포인트 +50P · 경험치 +20 바로 지급' in _res, _res[:200])
 
     # ---------- ② 부모 알림 ----------
     pn = [n for n in s['notifications'] if n.get('kind') == 'autoStudy']
@@ -114,18 +115,16 @@ def flows(page, base):
     page.click('[data-act="askMission"][data-id="read"]')
     page.wait_for_timeout(350)
     s3 = st(page)
-    check('⑤ 미션 요청은 pending 그대로', len([r for r in s3['requests'] if r['status'] == 'pending']) == 1, s3['requests'])
+    check('⑤ 미션 완료도 자동 지급(auto) — v1.8.0', any(r['type'] == 'mission' and r['status'] == 'auto' for r in s3['requests']), s3['requests'][:2])
     logout(page)
     page.wait_for_timeout(300)
     login_as(page, 'nayeong_family')
     page.wait_for_timeout(400)
     page.evaluate("KP.ui.view='papprove'; KP.render()")
     page.wait_for_timeout(300)
-    check('⑤ 승인 목록에 미션 요청만', page.locator('[data-act="approve"]').count() == 1)
-    page.click('[data-act="approve"]')
-    page.wait_for_timeout(350)
+    check('⑤ 승인 대기 0건(모두 자동)', page.locator('[data-act="approve"]').count() == 0)
     s4 = st(page)
-    check('⑤ 미션 승인 정상 처리', s4['children']['jihun']['p'] == 50 + 30, s4['children']['jihun']['p'])
+    check('⑤ 미션 보상 이미 지급됨', s4['children']['jihun']['p'] == 50 + 30, s4['children']['jihun']['p'])
 
     # ---------- ④ 80% 미만 → 기록·알림 없음 ----------
     before_auto = len([r for r in s4['requests'] if r.get('status') == 'auto'])

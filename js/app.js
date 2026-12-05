@@ -565,7 +565,7 @@
         (kidHome ? '' : '<div class="snav">' + sideNav + '</div>') +
         '<div class="side-foot">' + footChips +
           '<button class="logout" data-act="logout">↩ 로그아웃</button>' +
-          '<div class="logout" style="font-size:10px;opacity:.7">우리 아이 플래너 v1.7.3</div>' +
+          '<div class="logout" style="font-size:10px;opacity:.7">우리 아이 플래너 v1.8.0</div>' +
         '</div>' +
       '</aside>' +
       '<div class="main">' +
@@ -616,7 +616,7 @@
           '<button class="btn gold wide" data-act="backToParent">← 부모 화면으로</button>' : '') +
         '<button class="btn ghost wide" data-act="logout">↩ 로그아웃</button>' +
       '</div>' +
-      '<div class="hint" style="margin-top:12px">우리 아이 플래너 v1.7.3 · 가족 코드 <b>' + esc(cloudCode()) + '</b></div>';
+      '<div class="hint" style="margin-top:12px">우리 아이 플래너 v1.8.0 · 가족 코드 <b>' + esc(cloudCode()) + '</b></div>';
     U.modal({ title: '⚙️ 설정', body: body, footer: '<button class="btn ghost" data-act="closeModal">닫기</button>' });
   };
 
@@ -736,7 +736,12 @@
     askMission: function (d) {
       var id = KP.activeChild();
       var req = S.requestMission(id, d.id);
-      if (req) { U.toast('완료 요청을 보냈어요! 부모님 확인을 기다려요'); KP.render(); }
+      if (req) {
+        U.toast('완료! +' + req.p + 'P +' + req.xp + 'XP 받았어요 · 부모님께 알림이 갔어요');
+        KP.render();
+      } else {
+        U.toast('이미 완료한 미션이에요');
+      }
     },
     readNotif: function () { S.markRead(KP.activeChild()); KP.render(); },
     startQuiz: function (d) {

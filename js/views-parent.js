@@ -18,7 +18,7 @@
         '<div class="kn">' + m.label + ' ' + m.name + ' <span class="lv">LV.' + c.level + '</span><span class="sp"></span>' + (pend ? '<span class="status-tag wait">승인 ' + pend + '</span>' : '') + '</div>' +
         '<div class="ks">오늘 미션 ' + done + ' / ' + total + ' · 게임 ' + S.gameToday(id) + '분 사용</div>' +
         '<div class="bar gold"><i style="width:' + pct(done, total) + '%"></i></div>' +
-        '<div class="kp">' + won(c.p) + ' P · ' + S.gameLeft(id) + '분 남음</div>' +
+        '<div class="kp">🪙 ' + won(c.p) + ' P · 💎 ' + won(c.d || 0) + ' D · ' + S.gameLeft(id) + '분 남음</div>' +
       '</div>' +
     '</div>';
   }
@@ -47,7 +47,7 @@
       '<div class="sub">두 아이의 오늘 미션과 포인트를 한눈에 확인하세요.</div></div>' +
       '<div class="ph-a"><span class="chip">' + U.dayLabel(S.today()) + '</span>' +
       '<button class="btn sm" data-act="pgo" data-view="pnotif">🔔 알림' + (autoUnread ? ' <b class="nbadge">' + autoUnread + '</b>' : '') + '</button>' +
-      '<button class="btn sm" data-act="pgo" data-view="papprove">승인 ' + pending.length + '건 확인</button></div></div>' +
+      '<button class="btn sm" data-act="pgo" data-view="papprove">' + (pending.length ? '승인 ' + pending.length + '건 확인' : '승인 대기 없음') + '</button></div></div>' +
       '<div class="kid-cards">' + kidCard('jihun') + kidCard('daon') + '</div>' +
       (autoToday.length ? '<div class="card pad" style="margin-top:14px;background:linear-gradient(180deg,#fffbe9,#fff);border-color:#f0d179">' +
         '<div style="display:flex;align-items:center;gap:8px"><span style="font-size:18px">⚡</span><b style="font-size:13.5px;color:#a8770c">오늘 자동 지급 ' + autoToday.length + '건</b>' +
@@ -55,13 +55,16 @@
         autoToday.slice(0, 3).map(function (r) {
           var mm = S.meta(r.childId);
           return '<div style="display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed #eee8fa">' +
-            '<span>📚</span>' +
+            '<span>' + (r.type === 'shop' ? '🎁' : r.type === 'mission' ? '✅' : '📚') + '</span>' +
             '<div style="flex:1;min-width:0">' +
-              '<b style="font-size:12.5px">' + esc((mm && mm.name) || r.childId) + ' · ' + esc(r.subjectName || '') + ' 「' + esc(r.unitName || '') + '」</b>' +
-              '<div class="hint" style="font-size:11px;margin-top:2px">' + (r.stage || 1) + '단계 ' + esc(r.stageName || '') + ' · ' + (r.accuracy || 0) + '% · ' +
+              '<b style="font-size:12.5px">' + esc((mm && mm.name) || r.childId) + ' · ' + esc(r.type === 'shop' ? r.title : r.type === 'mission' ? r.title : (r.subjectName || '') + ' 「' + (r.unitName || '') + '」') + '</b>' +
+              '<div class="hint" style="font-size:11px;margin-top:2px">' +
+                (r.type === 'study' ? (r.stage || 1) + '단계 ' + esc(r.stageName || '') + ' · ' + (r.accuracy || 0) + '% · ' : '') +
                 '<span class="tag-soft">승인 필요 없음</span></div>' +
             '</div>' +
-            '<span class="plus" style="white-space:nowrap">+' + won(r.p) + 'P +' + r.xp + 'XP</span></div>';
+            '<span class="plus" style="white-space:nowrap">' + (r.type === 'shop'
+              ? '-' + (r.currency === 'd' ? r.cost + 'D' : won(r.cost) + 'P')
+              : '+' + won(r.p) + 'P' + (r.xp ? ' +' + r.xp + 'XP' : '') + (r.d ? ' +' + r.d + 'D' : '')) + '</span></div>';
         }).join('') +
       '</div>' : '') +
       (pending.length ? '<div class="card pad" style="margin-top:14px;background:linear-gradient(180deg,#fff8ea,#fff);border-color:#f2e2bc">' +
@@ -137,7 +140,7 @@
     var list = tab === 'pending' ? pending : history;
     return '' +
       '<div class="page-head"><div class="ph-t"><div class="eyebrow">보상 승인</div><div class="h1">승인할 일 ' + pending.length + '건</div>' +
-      '<div class="sub">승인하면 P·XP가 바로 지급되고, 거절하면 아이 화면에 사유가 보여요. 학습지 80% 달성 보상은 이미 지급되어 여기에 쌓이지 않아요.</div></div></div>' +
+      '<div class="sub">미션 완료·학습지 보상·상점 구매가 모두 <b>자동 지급</b>이라 여기 쌓이는 요청이 없어요. 지급 내역은 알림에서 확인하세요.</div></div></div>' +
       '<div class="seg" style="margin-bottom:12px">' +
         '<button class="' + (tab === 'pending' ? 'on' : '') + '" data-act="approveTab" data-tab="pending">승인 대기 ' + pending.length + '</button>' +
         '<button class="' + (tab === 'history' ? 'on' : '') + '" data-act="approveTab" data-tab="history">처리 기록</button>' +
@@ -145,9 +148,11 @@
       (tab === 'pending' && pending.length ? '<div class="bulk"><b>한 번에 처리하기</b><span class="sp"></span><button class="btn sm green" data-act="approveAll">대기 ' + pending.length + '건 모두 승인</button></div>' : '') +
       '<div style="display:flex;flex-direction:column;gap:8px">' +
         (list.length ? list.map(function (r) { return reqRow(r, tab !== 'pending'); }).join('') :
-          '<div class="card"><div class="empty"><div class="em">✅</div>' + (tab === 'pending' ? '지금은 승인할 요청이 없어요.<br>아이들이 미션을 끝내면 여기에 나타나요.' : '아직 처리한 기록이 없어요.') + '</div></div>') +
+          '<div class="card"><div class="empty"><div class="em">✅</div>' + (tab === 'pending'
+            ? '승인 기다리는 요청이 없어요.<br>모든 보상은 자동 지급되고, 알림으로만 알려드려요.'
+            : '아직 처리한 기록이 없어요.') + '</div></div>') +
       '</div>' +
-      '<div class="hint" style="margin-top:12px">거절할 때는 사유를 적어 주세요. 아이가 다음에 어떻게 하면 되는지 알 수 있어요.</div>';
+      '<div class="hint" style="margin-top:12px">지급·구매 내역은 <button class="linkish" data-act="pgo" data-view="pnotif">알림</button>에서 시간순으로 볼 수 있어요.</div>';
   };
 
   /* ---------------- 알림 (학습지 자동 지급) ---------------- */
@@ -157,30 +162,36 @@
     var others = S.parentAlerts().filter(function (n) { return n.kind !== 'autoStudy'; }).slice(0, 8);
     return '' +
       '<div class="page-head"><div class="ph-t"><div class="eyebrow">알림</div><div class="h1">자동 지급 알림</div>' +
-      '<div class="sub">학습지 정답률 80%를 넘으면 포인트·경험치가 바로 들어가요. 승인할 것은 없고 여기서 확인만 하면 돼요.</div></div>' +
+      '<div class="sub">미션 완료·학습지 보상·상점 구매가 모두 자동 지급돼요. 승인할 것은 없고 여기서 확인만 하면 돼요.</div></div>' +
       '<div class="ph-a">' + (unread ? '<button class="btn sm gold" data-act="pmarkNotif">모두 확인 (' + unread + ')</button>' : '') +
-      '<button class="btn sm ghost" data-act="pgo" data-view="papprove">승인 ' + S.pending().length + '건</button></div></div>' +
+      '<button class="btn sm ghost" data-act="pgo" data-view="papprove">' + (S.pending().length ? '승인 ' + S.pending().length + '건' : '승인 대기 없음') + '</button></div></div>' +
       (autos.length ? '<div style="display:flex;flex-direction:column;gap:8px">' + autos.map(function (r) {
         var mm = S.meta(r.childId) || {};
+        var isShop = r.type === 'shop';
+        var isMission = r.type === 'mission';
+        var what = isShop ? esc(r.title) : isMission ? esc(r.title) : esc(r.subjectName) + ' 「' + esc(r.unitName) + '」';
+        var detail = isShop ? esc(r.detail || '') : isMission ? esc(r.detail || '') :
+          esc((r.stage || 1) + '단계 ' + (r.stageName || '') + ' · ' + r.total + '문제 중 ' + r.correct + '문제(' + r.accuracy + '%)');
+        var chips = isShop
+          ? '<span class="pchip">-' + (r.currency === 'd' ? r.cost + 'D' : won(r.cost) + 'P') + '</span>'
+          : '<span class="pchip">+' + won(r.p) + 'P</span><span class="xchip">+' + r.xp + 'XP</span>' + (r.d ? '<span class="pchip dia">+' + r.d + 'D</span>' : '');
         return '<div class="req ' + (r.readAt ? 'done' : '') + '">' +
           '<div class="rl">' +
             '<div class="rt"><span class="who">' + esc((mm.label ? mm.label + ' ' : '') + (mm.name || r.childId)) + '</span>' +
-              '<b>' + esc(r.subjectName) + ' 「' + esc(r.unitName) + '」</b>' +
+              '<b>' + what + '</b>' +
               '<span class="when">' + U.hhmm(r.createdAt) + (r.day && r.day !== S.today() ? ' · ' + U.shortDay(r.day) : '') + '</span></div>' +
-            '<div class="rm"><span class="tag-soft">자동 지급</span>' +
-              esc((r.stage || 1) + '단계 ' + (r.stageName || '') + ' · ' + r.total + '문제 중 ' + r.correct + '문제(' + r.accuracy + '%)') +
-              '<span class="pchip">+' + won(r.p) + 'P</span><span class="xchip">+' + r.xp + 'XP</span>' +
+            '<div class="rm"><span class="tag-soft">' + (isShop ? '구매' : '자동 지급') + '</span>' + detail + chips +
               '<span class="tag-soft">승인 필요 없음</span></div>' +
           '</div>' +
           '<div class="rr">' + (r.readAt ? '<span class="status-tag done">확인함</span>' : '<span class="status-tag wait">새 알림</span>') + '</div>' +
         '</div>';
       }).join('') + '</div>' :
-        '<div class="card"><div class="empty"><div class="em">⚡</div>아직 자동 지급 알림이 없어요.<br>학습지에서 정답률 80%를 넘기면 바로 지급되고 여기에 보여요.</div></div>') +
+        '<div class="card"><div class="empty"><div class="em">⚡</div>아직 알림이 없어요.<br>아이가 미션을 끝내거나 학습지·상점에서 보상을 받으면 여기에 보여요.</div></div>') +
       (others.length ? '<div class="card pad-lg" style="margin-top:16px"><div class="card-h" style="padding:0 0 8px"><h3>게임·기타 알림</h3></div>' +
         others.map(function (a) {
           return '<div class="ledger-row"><span>🎮</span><span class="ld-t">' + esc(a.text) + '</span><span class="ld-d">' + U.hhmm(a.at) + '</span></div>';
         }).join('') + '</div>' : '') +
-      '<div class="hint" style="margin-top:12px">자동 지급 기록은 아이의 학습 기록·포인트 원장에도 그대로 남아 있어요. 미션·상점 교환은 지금처럼 <button class="linkish" data-act="pgo" data-view="papprove">승인</button>에서 처리해요.</div>';
+      '<div class="hint" style="margin-top:12px">모든 지급·구매는 아이의 포인트 원장에도 그대로 남아 있어요. 확인하면 <b>모두 확인</b>으로 읽음 처리돼요.</div>';
   };
 
   /* ---------------- 일정 관리 ---------------- */
@@ -510,7 +521,7 @@
     var missions = S.missions(id);
     return '' +
       '<div class="page-head"><div class="ph-t"><div class="eyebrow">상점·가격 관리</div><div class="h1">포인트 · 가격 직접 조정</div>' +
-      '<div class="sub">게임시간·아이템 가격과 미션별 지급 포인트를 숫자로 바꿔요. 판매를 끄면 아이 상점에서 잠겨요.</div></div></div>' +
+      '<div class="sub">게임시간·아이템 가격과 미션별 지급 포인트를 숫자로 바꿔요. 💎 다이아 아이템은 D 로 가격이 표시되고, 판매를 끄면 아이 상점에서 잠겨요.</div></div></div>' +
       '<div class="split" style="align-items:start">' +
         '<div class="card pad-lg"><div class="card-h" style="padding:0 0 8px"><h3>게임시간 가격</h3><span class="sp"></span><span class="hint">1회 교환 기준</span></div>' +
           '<div class="grid cols-3" style="gap:9px">' + games.map(function (g, i) {
@@ -534,8 +545,9 @@
           '<div style="display:flex;flex-direction:column;gap:7px">' + items.map(function (it) {
             return '<div style="display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid #eee8fa;border-radius:10px;padding:7px 9px">' +
               '<div class="th" style="width:34px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:#f6f3ff;flex:0 0 34px"><img src="' + esc(it.icon) + '" style="height:24px" alt=""></div>' +
-              '<b style="flex:1;font-size:12px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(it.name) + '</b>' +
-              '<span class="tinput" style="width:86px"><input type="number" min="0" step="50" value="' + it.price + '" data-change="shopPrice" data-id="' + it.id + '"><em>P</em></span>' +
+              '<b style="flex:1;font-size:12px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' +
+                (it.currency === 'd' ? '💎 ' : '') + esc(it.name) + '</b>' +
+              '<span class="tinput" style="width:86px"><input type="number" min="0" step="' + (it.currency === 'd' ? '1' : '50') + '" value="' + it.price + '" data-change="shopPrice" data-id="' + it.id + '"><em>' + (it.currency === 'd' ? 'D' : 'P') + '</em></span>' +
               '<button class="switch ' + (it.sell === false ? '' : 'on') + '" data-act="toggleSell" data-id="' + it.id + '" aria-label="판매"><i></i></button>' +
             '</div>';
           }).join('') + '</div>' +
@@ -551,9 +563,12 @@
       body: '<div class="field"><label>아이템 이름</label><input class="input" id="niName" placeholder="예: 황금 삽"></div>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
           '<div class="field"><label>종류</label><select class="select" id="niCat"><option value="weapon">무기·도구</option><option value="armor">갑옷·날개</option><option value="hat">모자·펫</option></select></div>' +
-          '<div class="field"><label>부위</label><select class="select" id="niSlot"><option value="weapon">무기</option><option value="armor">갑옷</option><option value="cape">망토·날개</option><option value="hat">모자</option><option value="pet">펫</option></select></div>' +
+          '<div class="field"><label>부위</label><select class="select" id="niSlot"><option value="weapon">무기</option><option value="armor">갑옷</option><option value="cape">망토·날개</option><option value="hat">모자</option><option value="pet">펫</option><option value="outfit">옷 색</option><option value="title">칭호</option><option value="frame">테두리</option></select></div>' +
         '</div>' +
-        '<div class="field"><label>가격 (P)</label><input class="input" id="niPrice" type="number" value="1000" min="0" step="100"></div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+          '<div class="field"><label>화폐</label><select class="select" id="niCur"><option value="p">🪙 코인(P)</option><option value="d">💎 다이아(D)</option></select></div>' +
+          '<div class="field"><label>가격</label><input class="input" id="niPrice" type="number" value="1000" min="0" step="100"></div>' +
+        '</div>' +
         '<div class="field"><label>아이콘</label><select class="select" id="niIcon">' +
           '<option value="sprites/sword.svg">다이아 검</option><option value="sprites/pickaxe.svg">곡괭이</option><option value="sprites/bow.svg">활</option>' +
           '<option value="sprites/staff.svg">지팡이</option><option value="sprites/armor.svg">갑옷</option><option value="sprites/netherite.svg">네더라이트 갑옷</option>' +
@@ -573,7 +588,8 @@
     var slot = (document.getElementById('niSlot') || {}).value;
     var icon = (document.getElementById('niIcon') || {}).value;
     var desc = ((document.getElementById('niDesc') || {}).value || '').trim();
-    S.state.shop.push({ id: 'c_' + Date.now().toString(36), kind: 'item', name: name, price: price, category: cat, slot: slot, icon: icon, desc: desc, sell: true });
+    var cur = ((document.getElementById('niCur') || {}).value === 'd') ? 'd' : 'p';
+    S.state.shop.push({ id: 'c_' + Date.now().toString(36), kind: 'item', name: name, price: price, currency: cur, category: cat, slot: slot, icon: icon, desc: desc, sell: true });
     S.save(); U.closeModal(); U.toast('새 아이템을 추가했어요'); KP.render();
   };
 
