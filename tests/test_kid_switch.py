@@ -26,8 +26,8 @@ def state_ids(page):
         st: window.Store.state.ui.childId,
         sess: window.KP.session.childId,
         role: window.KP.session.role,
-        hud: (document.querySelector('.hwho-n') || {}).textContent || '',
-        top: (document.querySelector('.topbar .tb-t') || {}).textContent || ''
+        hud: (document.querySelector('.kh .plate .nm') || {}).textContent || '',
+        top: (document.querySelector('.topbar .tb-t') || document.querySelector('.kh .plate .nm') || {}).textContent || ''
     })""")
 
 def assert_daon(page, where):
@@ -74,11 +74,15 @@ def desktop(page, base):
     assert_daon(page, "상단 '아이 화면' 다온")
     shot(page, 'sw-04-topbar-daon.png', full=True)
 
-    # 지훈 → 다온 연속 전환
-    page.click('.ks-btn.parent-btn[data-id="jihun"]'); page.wait_for_timeout(300)
+    # 지훈 → 다온 연속 전환 (아이 홈에는 전환 스위치가 없으므로 설정 → 다른 아이 화면 보기)
+    def switch_via_settings(cid):
+        page.click('.kh [data-act="kidSettings"]'); page.wait_for_timeout(250)
+        page.click('.modal [data-act="pickKidScreen"]'); page.wait_for_timeout(250)
+        page.click('.modal [data-act="parentToKid"][data-id="%s"]' % cid); page.wait_for_timeout(350)
+    switch_via_settings('jihun')
     ids = state_ids(page)
     check('지훈으로 전환', ids['kp'] == 'jihun' and ids['st'] == 'jihun' and '지훈' in ids['hud'], ids)
-    page.click('.ks-btn.parent-btn[data-id="daon"]'); page.wait_for_timeout(300)
+    switch_via_settings('daon')
     assert_daon(page, '지훈→다온 재전환')
 
     # 새로고침해도 부모 대시보드로 돌아오고 아이 선택이 어긋나지 않는지

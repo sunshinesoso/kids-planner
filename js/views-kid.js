@@ -155,68 +155,261 @@
     }).join('');
   }
 
+  /* ---------------- 홈 (RPG 디자인 v1.6.0) ----------------
+     preview-rpg/에서 승인된 시안을 라이브 데이터로 그린다.
+     수치·버튼 동작은 모두 기존 Store/KP 액션을 그대로 쓴다. */
+
+  function khMenuBar() {
+    var items = [
+      { t: '홈', ic: 'nav-home', on: true, act: ' data-act="go" data-view="home"' },
+      { t: '학습월드', ic: 'nav-learn', act: ' data-act="goLearn" data-tab="sheet" data-view="learn"' },
+      { t: '미션', ic: 'nav-mission', act: ' data-act="go" data-view="missions"' },
+      { t: '일정', ic: 'nav-sched', act: ' data-act="go" data-view="schedule"' },
+      { t: '교재', ic: 'nav-book', act: ' data-act="go" data-view="books"' },
+      { t: '보상상점', ic: 'nav-shop', act: ' data-act="go" data-view="shop"' }
+    ];
+    return '<nav class="menu">' + items.map(function (x) {
+      return '<button type="button" class="' + (x.on ? 'on' : '') + '"' + x.act + '>' +
+        '<img src="img/' + x.ic + '.png" alt=""><span>' + x.t + '</span></button>';
+    }).join('') + '</nav>';
+  }
+
+  function khMissionRow(id, mm) {
+    var st = S.missionState(id, mm.id);
+    var state = st ? st.state : '';
+    var action = '';
+    if (state === 'done') action = '';
+    else if (state === 'pending') action = '<span class="st">승인 대기</span>';
+    else if (mm.id === 'hanja') action = '<button type="button" class="mini" data-act="goHj" data-tab="today">한자 탐험</button>';
+    else if (mm.id === 'vocab') action = '<button type="button" class="mini" data-act="goLearn" data-tab="vocab" data-view="learn">학습하기</button>';
+    else action = '<button type="button" class="mini" data-act="askMission" data-id="' + mm.id + '">완료</button>';
+    return '<div class="mrow ' + (state === 'done' ? 'done' : state === 'pending' ? 'wait' : '') + '">' +
+      '<span class="chk"></span>' +
+      '<span class="mt">' + esc(mm.title) + '</span>' +
+      '<span class="pill p">+' + mm.p + 'P</span><span class="pill x">+' + mm.xp + 'XP</span>' +
+      action +
+      '</div>';
+  }
+
+  function khScheduleRow(id, b, nowMin) {
+    var stt = b.missionId ? S.missionState(id, b.missionId) : null;
+    var doneB = stt && stt.state === 'done';
+    var waitB = stt && stt.state === 'pending';
+    var p = (b.time || '').split(':'), e = (b.end || '').split(':');
+    var sMin = p.length === 2 ? Number(p[0]) * 60 + Number(p[1]) : null;
+    var eMin = e.length === 2 ? Number(e[0]) * 60 + Number(e[1]) : null;
+    var isNow = !doneB && sMin !== null && (eMin !== null ? (nowMin >= sMin && nowMin < eMin) : (nowMin >= sMin && nowMin < sMin + 60));
+    var mm = b.missionId ? S.mission(id, b.missionId) : null;
+    var badge = '';
+    if (doneB) badge = '<span class="badge">완료</span>';
+    else if (waitB) badge = '<span class="badge wait">대기</span>';
+    else if (isNow) badge = '<span class="badge gold">지금</span>';
+    else if (mm) badge = '<span class="badge sky">' + mm.p + 'P</span>';
+    return '<div class="srow ' + (doneB ? 'done ' : '') + (waitB ? 'wait ' : '') + (isNow ? 'now' : '') + '">' +
+      '<span class="dot"></span><span class="t">' + esc(b.time) + '</span><span class="n">' + esc(b.title) + '</span>' + badge +
+      '</div>';
+  }
+
+  function khLearnRow(icon, name, cur, total, label) {
+    var p = total ? pct(cur, total) : 0;
+    return '<div class="lrow">' +
+      '<img class="li" src="img/ic-' + icon + '.png" alt="">' +
+      '<div class="lt"><span class="nm">' + esc(name) + '</span><span class="bar"><i style="width:' + p + '%"></i></span></div>' +
+      '<b>' + label + '</b></div>';
+  }
+
   KP.views.kidHome = function () {
     var id = KP.activeChild(), c = S.child(id), m = S.meta(id);
-    var missions = S.missions(id), done = S.doneCount(id);
-    var left = missions.length - done;
-    var gl = S.gameLeft(id);
-    var need = S.xpNeed(c);
-    var dow = U.todayDow();
-    var semToday = KP.schedMode() === 'semester';
-    var routine = KP.schedDay(id, dow).filter(function (b) { return b.time; });
-    var nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+    var missions = S.missions(id), done = S.doneCount(id), total = missions.length;
+    var need = S.xpNeed(c), xpPct = pct(c.xp, need);
+    var isGirl = id === 'daon';
+    var preview = KP.session.role === 'parent';
+    var unread = S.unread(id).length;
 
-    var rows = missions.slice(0, 5).map(function (mm) { return missionRow(id, mm); }).join('');
-    var notif = notifBanner(id);
+    /* 오늘의 일정 */
+    var semToday = KP.schedMode() === 'semester';
+    var routine = KP.schedDay(id, U.todayDow()).filter(function (b) { return b.time; });
+    var nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+    var schedDone = routine.filter(function (b) {
+      var stt = b.missionId ? S.missionState(id, b.missionId) : null;
+      return stt && stt.state === 'done';
+    }).length;
+    var schedRows = routine.map(function (b) { return khScheduleRow(id, b, nowMin); }).join('');
+
+    /* 오늘의 미션 */
+    var missionRows = missions.map(function (mm) { return khMissionRow(id, mm); }).join('');
+    var mPct = total ? pct(done, total) : 0;
+    var bonusGiven = S.bonusGiven(id);
+    var bonusP = S.state.settings.bonus.p;
+
+    /* 이번 주 학습 현황 */
+    var hq = S.hjQuests(id);
+    var v = S.vocabToday(id);
+    var vpd = S.state.settings.vocabPerDay[id] || (id === 'jihun' ? 10 : 3);
+    var wsd = S.state.settings.worksheetPerDay[id] || 5;
+    var mathToday = S.state.attempts.filter(function (a) {
+      return a.childId === id && a.day === S.today() && a.subject === 'math';
+    }).length;
+    var readMin = 0;
+    routine.forEach(function (b) {
+      if (b.missionId !== 'read') return;
+      var stt = S.missionState(id, 'read');
+      if (!(stt && stt.state === 'done')) return;
+      var mm2 = String(b.title || '').match(/(\d+)\s*분/);
+      readMin += mm2 ? Number(mm2[1]) : 20;
+    });
+    var wk = S.weekStats(id), streak = S.streak(id);
+    var engLabel = v.done ? (v.score + ' / ' + v.words.length) : ('0 / ' + v.words.length);
 
     return '' +
-      (notif ? notif + '<div style="height:12px"></div>' : '') +
-      '<div class="hero">' +
-        '<div class="hv">' +
-          '<div class="hwho">' +
-            '<span class="hwho-av"><img src="' + m.avatar + '" alt=""></span>' +
-            '<span class="hwho-lv">LV.' + c.level + '</span>' +
-            '<b class="hwho-n">' + esc(m.name) + '</b>' +
-            '<span class="hwho-g">' + m.grade + '</span>' +
-            (KP.canEditName(id) ? '<button class="hwho-edit" data-act="editName" data-id="' + id + '" title="별명 바꾸기" aria-label="별명 바꾸기">✏️</button>' : '') +
-            '<span class="hwho-p">' + won(c.p) + '<small>P</small></span>' +
-          '</div>' +
-          '<div class="hxp"><div class="bar gold"><i style="width:' + pct(c.xp, need) + '%"></i></div><em>' + c.xp + ' / ' + need + ' XP</em></div>' +
-          '<div class="hi">' + U.greeting() + '!</div>' +
-          '<h2>' + (left > 0 ? '오늘 미션 ' + left + '개가 남았어요' : '오늘 미션을 모두 끝냈어요! 🎉') + '</h2>' +
-          '<p>' + (left > 0 ? '하나씩 클리어하고 포인트를 모아 봐요.' : '보너스까지 챙겼다면 최고예요. 내일도 화이팅!') + '</p>' +
-          '<div class="hstat">' +
-            '<span>게임시간 <b>' + gl + '분</b></span>' +
-            '<span>연속 달성 <b>' + S.streak(id) + '일</b></span>' +
+    '<div class="kh">' +
+      '<section class="stage">' +
+        '<div class="top">' +
+          '<a class="logo" href="#" data-act="go" data-view="home" aria-label="Kids Planner"><img src="img/logo.png" alt="Kids Planner"></a>' +
+          khMenuBar() +
+          '<div class="ktop">' +
+            '<button type="button" class="icobtn" data-act="go" data-view="notifications" aria-label="알림">' +
+              '<img src="img/ic-bell.png" alt="">' + (unread ? '<i></i>' : '') +
+            '</button>' +
+            '<button type="button" class="icobtn" data-act="kidSettings" aria-label="설정"><img src="img/ic-gear.png" alt=""></button>' +
           '</div>' +
         '</div>' +
-        '<div class="himg"><img src="' + m.hero + '" alt=""></div>' +
+        '<div class="hero">' +
+          '<img class="hchar' + (isGirl ? ' girl' : '') + '" src="img/hero-' + (isGirl ? 'girl' : 'boy') + '.png" data-act="go" data-view="character" title="내 캐릭터 보기" alt="' + esc(m.name) + ' 캐릭터">' +
+          '<div class="plate">' +
+            '<div class="nm">' + esc(m.name) + '<i>👑</i></div>' +
+            '<div class="sub">' + esc(String(m.grade).replace(/^초(\d)$/, '초등 $1학년')) + '</div>' +
+            '<div class="lv">Lv.' + c.level + '</div>' +
+            (KP.canEditName(id) ? '<button type="button" class="edit" data-act="editName" data-id="' + id + '" title="별명 바꾸기" aria-label="별명 바꾸기">✏️</button>' : '') +
+          '</div>' +
+          '<div class="xp">' +
+            '<span class="lb">경험치</span>' +
+            '<span class="col">' +
+              '<span class="track"><i style="width:' + xpPct + '%"></i></span>' +
+              '<span class="num">' + won(c.xp) + ' / ' + won(need) + ' <b>(' + xpPct + '%)</b></span>' +
+            '</span>' +
+          '</div>' +
+          '<div class="pts">' +
+            '<div class="row" title="포인트(P)"><img class="c" src="img/coin.png" alt="포인트"><b>' + won(c.p) + '</b>' +
+              '<button type="button" class="plus" data-act="go" data-view="shop" aria-label="보상 상점 가기">+</button></div>' +
+            '<div class="row" title="경험치(XP)"><img class="g" src="img/ic-gem.png" alt="경험치"><b>' + won(c.xp) + '</b>' +
+              '<button type="button" class="plus" data-act="go" data-view="growth" aria-label="나의 성장 보기">+</button></div>' +
+          '</div>' +
+        '</div>' +
+      '</section>' +
+
+      '<div class="khcards">' +
+        '<section class="row3">' +
+
+          /* 오늘의 일정 */
+          '<article class="panel p-sched">' +
+            '<div class="head">' +
+              '<img class="ttl" src="img/title-sched.png" alt="오늘의 일정">' +
+              '<button type="button" class="stepper" data-act="go" data-view="schedule" title="일정 전체 보기">‹ ' + U.dayLabel(S.today()) + ' ›</button>' +
+            '</div>' +
+            '<div class="slist">' +
+              (routine.length ? schedRows :
+                '<div class="srow"><span class="n">' + (semToday ? '오늘은 학교 수업이 없어요. 푹 쉬어요!' : '오늘은 일정이 없어요. 푹 쉬어요!') + '</span></div>') +
+            '</div>' +
+            '<div class="sfoot">' +
+              '<span>오늘 일정 ' + schedDone + ' / ' + routine.length + '</span>' +
+              '<div class="sbar"><i style="width:' + pct(schedDone, routine.length) + '%"></i></div>' +
+            '</div>' +
+          '</article>' +
+
+          /* 오늘의 미션 */
+          '<article class="panel p-mission wood">' +
+            '<div class="mhead">' +
+              '<div class="ctitle wood"><span class="cx">오늘의 미션</span><img class="ci" src="img/ic-target.png" alt=""></div>' +
+              '<div class="mprog">' +
+                '<span class="lbl">전체 진행률 <b>' + done + ' / ' + total + '</b></span>' +
+                '<div class="pbar"><i style="width:' + mPct + '%"></i></div>' +
+                '<span class="pct">' + mPct + '%</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="mbody">' +
+              '<div class="mlist">' + (missionRows || '<div class="mrow"><span class="mt">오늘 미션이 아직 없어요</span></div>') + '</div>' +
+              '<div class="mbar"><i></i></div>' +
+              '<aside class="bonus">' +
+                '<img src="img/chest.png" alt="보물상자">' +
+                (bonusGiven ? '<b>오늘 보너스<br>받았어요!</b><span class="ppill">+' + bonusP + 'P</span>'
+                            : '<b>모두 완료하면<br>추가 보상!</b><span class="ppill">+' + bonusP + 'P</span>') +
+              '</aside>' +
+            '</div>' +
+          '</article>' +
+
+          /* 이번 주 학습 현황 */
+          '<article class="panel p-learn">' +
+            '<div class="head">' +
+              '<div class="ctitle"><span class="cx">이번 주 학습 현황</span><img class="ci" src="img/ic-bars.png" alt=""></div>' +
+            '</div>' +
+            '<div class="llist">' +
+              khLearnRow('hanja', '한자 탐험', hq.done, hq.total, hq.done + ' / ' + hq.total) +
+              khLearnRow('abc', '영어 탐험', v.done ? v.score : 0, v.words.length, engLabel) +
+              khLearnRow('math', '수학 학습지', mathToday, wsd, mathToday + ' / ' + wsd) +
+              khLearnRow('reading', '책 읽기', readMin, Math.max(readMin, 45), readMin + '분') +
+            '</div>' +
+            '<div class="lfoot">이번 주 미션 ' + wk.pct + '% · 연속 ' + streak + '일</div>' +
+          '</article>' +
+        '</section>' +
+
+        /* 탐험월드 3 + 초록 4버튼 */
+        '<section class="row4">' +
+          '<button type="button" class="world" data-act="goHj" data-tab="home">' +
+            '<img class="sc" src="img/world-hanja.jpg" alt="한자 탐험월드"><span class="tag">한자 탐험월드</span><i class="go"></i></button>' +
+          '<button type="button" class="world" data-act="goLearn" data-tab="vocab" data-view="learn">' +
+            '<img class="sc" src="img/world-english.jpg" alt="영어 탐험월드"><span class="tag">영어 탐험월드</span><i class="go"></i></button>' +
+          '<button type="button" class="world" data-act="goMath">' +
+            '<img class="sc" src="img/world-math.jpg" alt="수학 탐험월드"><span class="tag">수학 탐험월드</span><i class="go"></i></button>' +
+          '<div class="quad">' +
+            '<button type="button" class="q" data-act="go" data-view="books"><img src="img/ic-textbooks.png" alt=""><span>교재 관리</span></button>' +
+            '<button type="button" class="q" data-act="go" data-view="growth"><img src="img/ic-chart.png" alt=""><span>학습 기록</span></button>' +
+            '<button type="button" class="q" data-act="go" data-view="shop"><img src="img/ic-chest2.png" alt=""><span>보상 상점</span></button>' +
+            '<button type="button" class="q" data-act="go" data-view="game"><img src="img/ic-pad2.png" alt=""><span>게임 시간</span></button>' +
+          '</div>' +
+        '</section>' +
       '</div>' +
-      '<div style="height:14px"></div>' +
-      secSign('🧭', '메뉴', '하고 싶은 걸 골라요') +
-      kidMenuCards(id) +
-      '<div class="split khome" style="margin-top:16px">' +
-        '<div>' +
-          '<div class="kr-panel">' +
-            '<div class="kr-ph"><span class="kr-ic">🎯</span><b>오늘의 미션</b><span class="kr-pill">' + done + ' / ' + missions.length + ' 완료</span></div>' +
-            '<div class="kr-in">' +
-              '<div class="mlist">' + rows + '</div>' +
-              '<div style="margin-top:10px">' + bonusCard(id) + '</div>' +
-            '</div>' +
-          '</div>' +
-        '</div>' +
-        '<div>' +
-          '<div class="kr-panel">' +
-            '<div class="kr-ph"><span class="kr-ic">📅</span><b>오늘의 일정</b><span class="kr-pill">' + (semToday ? '학기 중' : '방학') + ' · ' + routine.length + '개</span></div>' +
-            '<div class="kr-in kday">' +
-            (routine.length ? '<div class="sched-day">' + daySchedule(id, routine, semToday, nowMin) + '</div>' :
-              '<div class="empty"><div class="em">🌤</div>' + (semToday ? '오늘은 학교 수업이 없어요. 푹 쉬어요!' : '오늘은 일정이 없어요. 푹 쉬어요!') + '</div>') +
-            '<button class="btn ghost sm wide" data-act="go" data-view="schedule">일정 전체 보기 →</button>' +
-            '</div>' +
-          '</div>' +
-        '</div>' +
-      '</div>';
+
+      (preview ? '<div class="kh-preview"><span>부모 미리보기 · ' + esc(m.name) + '</span>' +
+        '<button type="button" data-act="backToParent">부모 화면으로</button></div>' : '') +
+      '<div class="khground"></div>' +
+    '</div>';
   };
+
+  /* 미션 목록 스크롤바를 시안처럼 직접 그린다 (렌더 후 호출) */
+  KP.khAfter = function () {
+    document.querySelectorAll('.kh .mlist').forEach(function (list) {
+      var bar = list.parentElement.querySelector('.mbar');
+      if (!bar) return;
+      var thumb = bar.querySelector('i');
+      function measure() {
+        var h = list.clientHeight, sh = list.scrollHeight;
+        if (sh <= h + 1) { bar.style.display = 'none'; return null; }
+        bar.style.display = 'block';
+        var th = Math.max(30, Math.round(h * h / sh));
+        var top = Math.round((list.scrollTop / (sh - h)) * (h - th));
+        thumb.style.height = th + 'px';
+        thumb.style.top = top + 'px';
+        return { h: h, th: th };
+      }
+      list.addEventListener('scroll', measure, { passive: true });
+      if (window.ResizeObserver) new ResizeObserver(measure).observe(list);
+      measure();
+      var dragging = false;
+      function seek(ev) {
+        var mm = measure(); if (!mm) return;
+        var rect = bar.getBoundingClientRect();
+        var y = ev.clientY - rect.top - mm.th / 2;
+        var max = mm.h - mm.th;
+        y = Math.max(0, Math.min(max, y));
+        list.scrollTop = (y / max) * (list.scrollHeight - mm.h);
+      }
+      bar.addEventListener('pointerdown', function (ev) { dragging = true; bar.setPointerCapture(ev.pointerId); seek(ev); ev.preventDefault(); });
+      bar.addEventListener('pointermove', function (ev) { if (dragging) seek(ev); });
+      bar.addEventListener('pointerup', function () { dragging = false; });
+    });
+  };
+
 
   /* ---------------- 일정 ---------------- */
   KP.views.kidSchedule = function () {

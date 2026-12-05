@@ -139,6 +139,7 @@
     window.scrollTo(0, 0);
     startTimer();
     try { if (KP.hjAfter) KP.hjAfter(); } catch (e) {}
+    try { if (KP.khAfter) KP.khAfter(); } catch (e) {}
   };
 
   /* ---------------- 클라우드 상태 표시 ---------------- */
@@ -534,7 +535,7 @@
       '<span class="sf-chip gold">' + won(S.child(id).p) + ' P</span></div>';
 
     var content = '';
-    var VIEW_ALIAS = { home: 'kidHome', schedule: 'kidSchedule', missions: 'kidMissions', learn: 'kidLearn', hanja: 'hjMain', shop: 'kidShop', character: 'kidCharacter', game: 'kidGame', growth: 'kidGrowth', books: 'kidBooks' };
+    var VIEW_ALIAS = { home: 'kidHome', schedule: 'kidSchedule', missions: 'kidMissions', learn: 'kidLearn', hanja: 'hjMain', shop: 'kidShop', character: 'kidCharacter', game: 'kidGame', growth: 'kidGrowth', books: 'kidBooks', notifications: 'kidNotifications' };
     var fn = KP.views[VIEW_ALIAS[view] || view];
     if (typeof fn === 'function') content = fn();
     else content = '<div class="empty"><div class="em">🧭</div>화면을 찾지 못했어요</div>';
@@ -542,6 +543,20 @@
     var mobileNav = isParent ?
       [['pdash', '📊', '대시보드'], ['papprove', '✅', '승인'], ['pmission', '🎯', '미션'], ['pschedule', '📅', '일정'], ['plearn', '📚', '학습'], ['phanja', '🈶', '한자'], ['psettings', '⚙️', '설정']] :
       [['home', '🏠', '홈'], ['schedule', '📅', '일정'], ['missions', '📋', '미션'], ['learn', '📚', '학습'], ['hanja', '🈶', '한자'], ['shop', '🛒', '상점']];
+    var tabbarHTML = '<nav class="tabbar">' + mobileNav.map(function (n) {
+      var on = n[0] === view;
+      return '<button class="' + (on ? 'on' : '') + '" data-act="go" data-view="' + n[0] + '"><span class="ic">' + n[1] + '</span>' + n[2] + '</button>';
+    }).join('') + '</nav>';
+
+    /* 아이 홈은 승인된 RPG 시안대로 사이드바·상단바 없이 화면 전체를 쓴다.
+       모바일 하단 탭은 그대로 남겨 다른 화면으로 쉽게 돌아갈 수 있게 한다. */
+    if (kidHome) {
+      return '<div class="app khapp">' +
+        '<div class="main">' +
+          '<div class="page khpage">' + content + '</div>' +
+          tabbarHTML +
+        '</div></div>';
+    }
 
     /* 한자 탐험 월드는 화면을 꽉 채워 보여 줌 (부모 미리보기 때는 사이드 메뉴 유지) */
     return '<div class="app' + (!isParent && view !== 'hanja' ? ' kidworld' : '') + (!isParent && view === 'hanja' && !preview ? ' hjfull' : '') + '">' +
@@ -549,7 +564,7 @@
         (kidHome ? '' : '<div class="snav">' + sideNav + '</div>') +
         '<div class="side-foot">' + footChips +
           '<button class="logout" data-act="logout">↩ 로그아웃</button>' +
-          '<div class="logout" style="font-size:10px;opacity:.7">우리 아이 플래너 v1.5.0</div>' +
+          '<div class="logout" style="font-size:10px;opacity:.7">우리 아이 플래너 v1.6.0</div>' +
         '</div>' +
       '</aside>' +
       '<div class="main">' +
@@ -561,15 +576,12 @@
         '<div class="page' + (!isParent && view === 'hanja' ? ' hjpage' : '') + '">' +
           (!isParent && view !== 'home' && view !== 'hanja' ? '<div class="homeback"><button class="btn ghost sm" data-act="go" data-view="home">← 홈으로</button></div>' : '') +
           content + '</div>' +
-        '<nav class="tabbar">' + mobileNav.map(function (n) {
-          var on = n[0] === view;
-          return '<button class="' + (on ? 'on' : '') + '" data-act="go" data-view="' + n[0] + '"><span class="ic">' + n[1] + '</span>' + n[2] + '</button>';
-        }).join('') + '</nav>' +
+        tabbarHTML +
       '</div></div>';
   }
 
   /* ---------------- 이동 ---------------- */
-  var KID_VIEWS = ['home', 'schedule', 'missions', 'learn', 'hanja', 'shop', 'character', 'game', 'growth', 'books'];
+  var KID_VIEWS = ['home', 'schedule', 'missions', 'learn', 'hanja', 'shop', 'character', 'game', 'growth', 'books', 'notifications'];
   KP.go = function (view) {
     /* 아이는 자기 화면 안에서만 이동 */
     if (KP.ui.mode === 'kid' && !roleIsParent() && KID_VIEWS.indexOf(view) < 0) return;
@@ -583,6 +595,28 @@
     KP.session = { role: null, childId: null };
     KP.ui.mode = 'auth'; KP.ui.view = 'home'; KP.quiz = null;
     KP.render();
+  };
+
+  /* ---------------- 아이 홈 설정 (사이드바 없이도 설정·로그아웃 가능) ---------------- */
+  KP.openKidSettings = function () {
+    var id = KP.activeChild();
+    var m = S.meta(id), c = S.child(id);
+    if (!m || !c) return;
+    var isParentSession = KP.session.role === 'parent';
+    var body = '<div style="display:flex;align-items:center;gap:10px">' +
+      '<img src="' + m.avatar + '" alt="" style="height:44px">' +
+      '<div><b style="font-size:15px">' + esc(m.name) + '</b>' +
+      '<div class="hint">LV.' + c.level + ' · ' + won(c.p) + 'P · ' + esc(m.grade) + '</div></div></div>' +
+      '<div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">' +
+        '<button class="btn wide" data-act="goClose" data-view="character">🧑‍🎨 내 캐릭터 보기</button>' +
+        '<button class="btn wide" data-act="editName" data-id="' + id + '">✏️ 별명 바꾸기</button>' +
+        (isParentSession ?
+          '<button class="btn wide" data-act="pickKidScreen">👧 다른 아이 화면 보기</button>' +
+          '<button class="btn gold wide" data-act="backToParent">← 부모 화면으로</button>' : '') +
+        '<button class="btn ghost wide" data-act="logout">↩ 로그아웃</button>' +
+      '</div>' +
+      '<div class="hint" style="margin-top:12px">우리 아이 플래너 v1.6.0 · 가족 코드 <b>' + esc(cloudCode()) + '</b></div>';
+    U.modal({ title: '⚙️ 설정', body: body, footer: '<button class="btn ghost" data-act="closeModal">닫기</button>' });
   };
 
   /* ---------------- 아이 별명 바꾸기 ---------------- */
@@ -621,6 +655,7 @@
     backToParent: function () { KP.backToParent(); },
     logout: function () { KP.logout(); },
     go: function (d) { KP.go(d.view); },
+    goClose: function (d) { U.closeModal(); KP.go(d.view); },
     pgo: function (d) {
       if (!roleIsParent()) return;
       KP.ui.mode = 'parent'; KP.ui.view = d.view; KP.render();
@@ -792,6 +827,11 @@
     saveGemini: function () { KP.saveGemini(); },
     aiGenerate: function () { KP.generateAI(); },
     editName: function (d) { KP.openNameEdit(d.id || KP.session.childId); },
+    kidSettings: function () { KP.openKidSettings(); },
+    goMath: function () {
+      KP.ui.learnTab = 'sheet'; KP.ui.studySubject = 'math'; KP.quiz = null;
+      KP.ui.view = 'learn'; KP.render();
+    },
     openImport: function () { KP.openImport(); },
     doImport: function () { KP.doImport(); },
     saveKidName: function (d) {

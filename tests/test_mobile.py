@@ -64,10 +64,10 @@ def flows(page, base):
     shot(page, 'm18-kid-picker.png')
     page.click('.modal [data-act="parentToKid"][data-id="daon"]'); page.wait_for_timeout(400)
     check('폰에서 둘째 화면 열림', page.evaluate("KP.ui.mode") == 'kid' and page.evaluate("KP.ui.childId") == 'daon')
-    check('둘째 홈 내용 보임', '오늘 미션' in page.inner_text('.page'))
+    check('둘째 홈 내용 보임', '오늘의 미션' in page.inner_text('.page'))
     check('둘째 화면 넘침 없음', overflow(page) <= 0, overflow(page))
     shot(page, 'm19-daon.png')
-    page.click('.topbar [data-act="backToParent"]'); page.wait_for_timeout(300)
+    page.click('.kh-preview [data-act="backToParent"]'); page.wait_for_timeout(300)
     check('폰에서 부모 화면 복귀', page.evaluate("KP.ui.mode") == 'parent')
 
     # 폰 영단어 발음 버튼

@@ -25,7 +25,8 @@ def login(page, ident, pw):
 def logout(page):
     for sel in ('.side [data-act="logout"]', '.topbar [data-act="logout"]'):
         if page.is_visible(sel):
-            page.click(sel); break
+            page.click(sel); page.wait_for_timeout(400); return
+    page.evaluate("KP.logout()")
     page.wait_for_timeout(400)
 
 with sync_playwright() as p:
@@ -55,7 +56,11 @@ with sync_playwright() as p:
     login(page, 'jihun', '1234')
     check('첫째 로그인 → 첫째 홈 직행', page.evaluate("KP.ui.mode") == 'kid' and page.evaluate("KP.ui.childId") == 'jihun')
     check('첫째 홈에 부모 버튼 없음', page.query_selector('[data-act="pickParent"]') is None)
-    check('첫째 화면에 오늘 미션', '오늘 미션' in page.inner_text('.page'))
+    check('첫째 화면에 오늘의 미션', '오늘의 미션' in page.inner_text('.page'))
+    check('첫째 홈 RPG 메뉴 6개', page.locator('.kh .menu button').count() == 6)
+    check('첫째 홈 아이 전환 스위치 없음', page.locator('.kswitch').count() == 0 and page.locator('[data-act="switchToKid"]').count() == 0)
+    check('첫째 홈 초록 4버튼', page.locator('.kh .q').count() == 4)
+    check('첫째 홈 탐험월드 3개', page.locator('.kh .world').count() == 3)
     page.screenshot(path=os.path.join(SHOTS, 'live-03-jihun.png'), full_page=True)
     page.evaluate("KP.viewAsKid('daon')"); page.wait_for_timeout(200)
     check('첫째가 둘째 화면 차단', page.evaluate("KP.ui.childId") == 'jihun')
@@ -97,7 +102,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(1800)
     check('서비스워커 등록', page.evaluate("navigator.serviceWorker.getRegistrations().then(r=>r.length)") >= 1)
     cached = page.evaluate("caches.keys()")
-    check('새 캐시 버전(v1.4.8) 적용', any('v1.4.8' in k for k in cached), cached)
+    check('새 캐시 버전(v1.6.0) 적용', any('v1.6.0' in k for k in cached), cached)
     ctx.close()
 
     # ---------- 모바일 ----------

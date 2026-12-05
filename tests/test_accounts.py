@@ -34,7 +34,10 @@ def logout(page):
     for sel in ('.side [data-act="logout"]', '.topbar [data-act="logout"]'):
         if page.is_visible(sel):
             page.click(sel)
-            break
+            page.wait_for_timeout(250)
+            return
+    # 아이 홈은 사이드바가 없으므로 설정 모달 대신 앱 API로 로그아웃
+    page.evaluate("KP.logout()")
     page.wait_for_timeout(250)
 
 def desktop(page, base):
@@ -76,10 +79,10 @@ def desktop(page, base):
     login(page, 'jihun', '2222')
     check('첫째 로그인 → 첫째 홈', page.evaluate("KP.ui.mode") == 'kid' and page.evaluate("KP.ui.childId") == 'jihun',
           (page.evaluate("KP.ui.mode"), page.evaluate("KP.ui.childId")))
-    check('첫째 화면에 지훈 표시', '지훈' in page.inner_text('.topbar'))
-    check('아이 화면에 부모 전환 버튼 없음', page.query_selector('.side [data-act="pickParent"]') is None)
-    check('아이 화면에 다른 아이 전환 버튼 없음', page.query_selector('.side [data-act="switchToKid"]') is None)
-    check('내 계정 표시', '내 계정' in page.inner_text('.side'))
+    check('첫째 화면에 지훈 표시', '지훈' in page.inner_text('.kh .plate'))
+    check('아이 화면에 부모 전환 버튼 없음', page.query_selector('[data-act="pickParent"]') is None)
+    check('아이 화면에 다른 아이 전환 버튼 없음', page.query_selector('.ks-btn, [data-act="switchToKid"]') is None)
+    check('아이 홈에 내 이름·학년 표시', '지훈' in page.inner_text('.kh .plate') and '학년' in page.inner_text('.kh .plate'))
     page.screenshot(path=os.path.join(SHOTS, 'acct-04-jihun-home.png'), full_page=False)
 
     # 다른 아이/부모로 넘어가기 시도 → 막힘
@@ -101,8 +104,8 @@ def desktop(page, base):
     # ---------- 3. 둘째 로그인 → 둘째 홈 직행 ----------
     login(page, 'daon', '3333')
     check('둘째 로그인 → 둘째 홈', page.evaluate("KP.ui.mode") == 'kid' and page.evaluate("KP.ui.childId") == 'daon')
-    check('둘째 화면에 다온 표시', '다온' in page.inner_text('.topbar'))
-    check('둘째도 부모 버튼 없음', page.query_selector('.side [data-act="pickParent"]') is None)
+    check('둘째 화면에 다온 표시', '다온' in page.inner_text('.kh .plate'))
+    check('둘째도 부모 버튼 없음', page.query_selector('[data-act="pickParent"]') is None)
     page.screenshot(path=os.path.join(SHOTS, 'acct-05-daon-home.png'), full_page=False)
     logout(page)
 
@@ -121,9 +124,9 @@ def desktop(page, base):
     # 자녀 화면 미리보기 → 복귀
     page.click('[data-act="parentToKid"][data-id="daon"]'); page.wait_for_timeout(250)
     check('부모가 둘째 화면 미리보기', page.evaluate("KP.ui.mode") == 'kid' and page.evaluate("KP.ui.childId") == 'daon')
-    check('미리보기 표시', '미리보기' in page.inner_text('.topbar'))
-    check('미리보기에서 부모 복귀 버튼', page.is_visible('.side [data-act="backToParent"]'))
-    page.click('.side [data-act="backToParent"]'); page.wait_for_timeout(250)
+    check('미리보기 표시', '미리보기' in page.inner_text('.kh-preview'))
+    check('미리보기에서 부모 복귀 버튼', page.is_visible('.kh-preview [data-act="backToParent"]'))
+    page.click('.kh-preview [data-act="backToParent"]'); page.wait_for_timeout(250)
     check('부모 화면 복귀', page.evaluate("KP.ui.mode") == 'parent' and page.evaluate("KP.ui.view") == 'pdash')
 
     # ---------- 5. 계정 관리: 둘째 비밀번호 변경 ----------

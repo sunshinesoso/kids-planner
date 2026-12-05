@@ -53,7 +53,7 @@ with sync_playwright() as p:
     check('배포된 획 데이터', page.evaluate("window.HJ_STROKES && Object.keys(HJ_STROKES).length") >= 490,
           page.evaluate("window.HJ_STROKES && Object.keys(HJ_STROKES).length"))
     sw = page.evaluate("fetch('sw.js?v=1').then(r=>r.text()).then(t=>t.slice(0,300))")
-    check('sw.js 캐시 v1.4.8', 'kids-planner-v1.4.8' in sw, sw[:120])
+    check('sw.js 캐시 v1.6.0', 'kids-planner-v1.6.0' in sw, sw[:120])
 
     setup_accounts(page)
     login(page, 'jihun')

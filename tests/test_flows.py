@@ -53,7 +53,7 @@ def flows(page, base):
     page.click('[data-act="askMission"][data-id="read"]'); page.wait_for_timeout(250)
     s = st(page)
     check('미션 완료 요청 생성', len(s['requests']) == 1 and s['requests'][0]['status'] == 'pending')
-    check('아이 화면 승인 대기 표시', page.is_visible('.status-tag.wait'))
+    check('아이 화면 승인 대기 표시', page.is_visible('.kh .mrow.wait'))
     to_account(page, 'nayeong_family'); page.wait_for_timeout(300)
     check('부모 대시보드 진입', 'pdash' == page.evaluate('KP.ui.view'))
     page.click('[data-view="papprove"]:visible'); page.wait_for_timeout(250)

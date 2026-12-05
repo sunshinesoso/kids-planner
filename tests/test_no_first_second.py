@@ -47,21 +47,27 @@ def header_ids(page):
         top: (document.querySelector('.topbar .tb-t') || {}).textContent || '',
         brand: (document.querySelector('.side-brand .sb-s') || {}).textContent || '',
         acct: (document.querySelector('.ks-acct b') || {}).textContent || '',
-        hero: (document.querySelector('.hwho-n') || {}).textContent || ''
+        hero: (document.querySelector('.kh .plate .nm') || {}).textContent || ''
     })""")
 
 
 def walk_kid(page, kid_id, kid_name, where):
     """한 아이 화면의 모든 화면을 돌며 첫째/둘째 미노출 확인"""
     ids = header_ids(page)
-    check(f'{where} 상단바 이름만', ids['top'].strip().startswith(kid_name) and '미리보기' not in ids['top'], ids['top'])
-    check(f'{where} 사이드 계정 이름만', ids['acct'].strip() == kid_name, repr(ids['acct']))
-    check(f'{where} 사이드 브랜드 부제', ids['brand'].strip() == kid_name + ' 계정', repr(ids['brand']))
-    check(f'{where} 홈 배너 이름만', ids['hero'].strip() == kid_name, repr(ids['hero']))
+    check(f'{where} 홈 이름판 이름만', ids['hero'].strip().startswith(kid_name), repr(ids['hero']))
     no_banned(page, where + ' 홈')
     page.screenshot(path=os.path.join(SHOTS, f'nfs-{kid_id}-{where}-home.png'), full_page=True)
 
-    # 하위 화면 (사이드 메뉴는 홈에서 숨겨지므로 go()로 이동)
+    # 하위 화면 (아이 홈은 사이드바가 없으므로 일정 화면에서 상단바·사이드를 확인)
+    page.evaluate("window.KP.go('schedule')")
+    page.wait_for_timeout(320)
+    ids2 = header_ids(page)
+    check(f'{where} 상단바 이름만', ids2['top'].strip().startswith(kid_name) and '미리보기' not in ids2['top'], ids2['top'])
+    check(f'{where} 사이드 계정 이름만', ids2['acct'].strip() == kid_name, repr(ids2['acct']))
+    check(f'{where} 사이드 브랜드 부제', ids2['brand'].strip() == kid_name + ' 계정', repr(ids2['brand']))
+    page.evaluate("window.KP.go('home')")
+    page.wait_for_timeout(250)
+
     for v in KID_VIEWS[1:]:
         page.evaluate(f"window.KP.go('{v}')")
         page.wait_for_timeout(320)
