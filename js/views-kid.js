@@ -275,6 +275,10 @@
           '</div>' +
         '</div>' +
         '<div class="hero">' +
+          '<div class="pets" aria-hidden="true">' +
+            '<img class="dog" src="img/pet-dog.png" alt="">' +
+            '<img class="duck" src="img/pet-duck.png" alt="">' +
+          '</div>' +
           '<img class="hchar' + (isGirl ? ' girl' : '') + '" src="img/hero-' + (isGirl ? 'girl' : 'boy') + '.png" data-act="go" data-view="character" title="내 캐릭터 보기" alt="' + esc(m.name) + ' 캐릭터">' +
           '<div class="plate">' +
             '<div class="nm">' + esc(m.name) + '<i>👑</i></div>' +

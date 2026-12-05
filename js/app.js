@@ -565,7 +565,7 @@
         (kidHome ? '' : '<div class="snav">' + sideNav + '</div>') +
         '<div class="side-foot">' + footChips +
           '<button class="logout" data-act="logout">↩ 로그아웃</button>' +
-          '<div class="logout" style="font-size:10px;opacity:.7">우리 아이 플래너 v1.7.1</div>' +
+          '<div class="logout" style="font-size:10px;opacity:.7">우리 아이 플래너 v1.7.2</div>' +
         '</div>' +
       '</aside>' +
       '<div class="main">' +
@@ -616,7 +616,7 @@
           '<button class="btn gold wide" data-act="backToParent">← 부모 화면으로</button>' : '') +
         '<button class="btn ghost wide" data-act="logout">↩ 로그아웃</button>' +
       '</div>' +
-      '<div class="hint" style="margin-top:12px">우리 아이 플래너 v1.7.1 · 가족 코드 <b>' + esc(cloudCode()) + '</b></div>';
+      '<div class="hint" style="margin-top:12px">우리 아이 플래너 v1.7.2 · 가족 코드 <b>' + esc(cloudCode()) + '</b></div>';
     U.modal({ title: '⚙️ 설정', body: body, footer: '<button class="btn ghost" data-act="closeModal">닫기</button>' });
   };
 

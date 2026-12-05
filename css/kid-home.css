@@ -16,7 +16,7 @@
 /* ---------- 루트 ----------
    배경: 사용자가 준 픽셀아트 풍경을 페이지 전체에 깔고(위), 그 아래는 같은 그림의
    잔디 미러 타일로 이어 붙인다 → 카드 뒤까지 풍경이 끊기지 않고 이음매도 없다. */
-.kh{position:relative;min-height:100vh;padding-bottom:clamp(64px,9vw,132px);
+.kh{position:relative;min-height:100vh;padding-bottom:calc(8.43vw + 46px);
   font-family:'Jua','Noto Sans CJK KR','Malgun Gothic',system-ui,sans-serif;
   color:#1b3358;font-size:15px;line-height:1.35;-webkit-font-smoothing:antialiased;
   background-color:#8ecdf1;
@@ -27,8 +27,9 @@
 .kh b,.kh strong{font-weight:400}
 .kh button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit;padding:0}
 .kh img{display:block;max-width:100%}
-/* 화면 맨 아래 석조 바닥 띠 */
-.kh .khground{content:"";position:fixed;left:0;right:0;bottom:0;height:clamp(42px,8.43vw,122px);z-index:1;pointer-events:none;
+/* 화면 맨 아래 석조 바닥 띠 — 카드가 아니라 페이지 맨 아래에 붙는다(카드에 가리지 않게).
+   높이는 그림의 원래 픽셀 크기(200% 폭)와 같아서 위아래로 잘리거나 겹치지 않는다. */
+.kh .khground{content:"";position:absolute;left:0;right:0;bottom:0;height:8.43vw;z-index:1;pointer-events:none;
   background:url("../img/bg-page-path.jpg") center bottom/200% auto repeat-x}
 
 /* ================================================================
@@ -78,6 +79,14 @@
 
 /* ---------- 캐릭터·명판·경험치·포인트 ---------- */
 .kh .hero{position:absolute;inset:0;display:block;z-index:4;pointer-events:none;padding:0;border:0;border-radius:0;background:none;box-shadow:none;min-height:0;overflow:visible}
+
+/* ---------- 집 앞 강아지·오리 (장식 — 클릭·스크린리더 대상 아님) ---------- */
+.kh .pets{position:absolute;inset:0;z-index:0;pointer-events:none}
+.kh .pets img{position:absolute;width:auto;max-width:none;pointer-events:none;user-select:none;-webkit-user-drag:none;
+  image-rendering:pixelated;filter:drop-shadow(0 2px 2px rgba(8,30,20,.35))}
+/* PC: 집 현관 계단 앞 잔디 — 배경이 100% 폭이라 집 위치가 폭 비율을 그대로 따른다 */
+.kh .pets .dog{left:73.4%;bottom:1vw;height:5vw}
+.kh .pets .duck{left:78.7%;bottom:.8vw;height:3.85vw}
 .kh .hchar{position:absolute;left:12px;bottom:-2px;height:158px;width:auto;z-index:2;pointer-events:auto;cursor:pointer;
   -webkit-mask-image:linear-gradient(180deg,#000 92%,rgba(0,0,0,0) 100%);
   mask-image:linear-gradient(180deg,#000 92%,rgba(0,0,0,0) 100%);
@@ -308,6 +317,11 @@
 /* ================================================================
    태블릿 / 모바일
    ================================================================ */
+/* P/XP 박스가 집 계단을 가리지 않게: 왼쪽 끝을 집 계단 오른끝(약 82%) + 8px 로 둔다 */
+@media (max-width:1280px){
+  .kh .pts{right:14px;width:calc(18vw - 22px)}
+}
+
 @media (max-width:1180px){
   .kh .top{flex-wrap:nowrap}
   .kh .logo img{height:48px}
@@ -344,12 +358,17 @@
   .kh .plate{left:166px;width:186px;height:110px;bottom:34px}
   .kh .plate .nm{font-size:26px}
   .kh .xp{left:360px;width:300px;height:56px;bottom:40px}
-  .kh .pts{width:186px;height:90px;right:16px}
+  .kh .pts{height:90px}
+  .kh .pts img{width:22px;height:22px;flex:0 0 22px}
+  .kh .pts b{font-size:17px}
+  .kh .pts .plus{width:22px;height:22px;font-size:13px}
+  .kh .pets .dog{left:71%;height:4.9vw}
+  .kh .pets .duck{left:76.2%;height:3.8vw}
   .kh .world .tag{font-size:min(22px,4vw)}
 }
 
 @media (max-width:980px){
-  .kh{padding-bottom:78px}
+  .kh{padding-bottom:calc(max(8.43vw,46px) + 40px)}
 }
 @media (max-width:900px){
   .kh .stage{height:430px;background:transparent}
@@ -367,6 +386,7 @@
   .kh .menu button img{height:20px}
   .kh .ktop{margin-left:auto;gap:5px;padding-top:1px}
   .kh .icobtn img{height:30px}
+  .kh .khground{height:max(8.43vw,46px);background-size:auto 100%}
 
   .kh .hchar{height:106px;left:-8px;bottom:40px}
   .kh .hchar.girl{height:120px;left:0}
@@ -376,6 +396,9 @@
   .kh .plate .sub{font-size:11px;margin-top:2px}
   .kh .plate .lv{font-size:12px;padding:0 9px 1px;border-radius:6px;border-width:1.5px}
   .kh .xp{left:8px;right:8px;bottom:8px;width:auto;height:46px;padding:0 13px;gap:7px}
+  /* 집이 배경에서 60px 내려가므로(위 20px) 그만큼 더 내려서 집 앞 잔디에 세운다 */
+  .kh .pets .dog{bottom:calc(416px - 31.7vw);height:5vw}
+  .kh .pets .duck{bottom:calc(416px - 31.7vw);height:3.85vw}
   .kh .xp .lb{font-size:10.5px}
   .kh .xp .track{height:13px;border-width:1.5px}
   .kh .xp .num{font-size:9px}
@@ -435,6 +458,9 @@
 
 @media (max-width:420px){
   .kh .stage{height:430px}
+  /* 모바일에서는 집 앞 잔디가 좀혀지므로 이름판·P/XP 박스 위쪽 빈 자리에 나란히 */
+  .kh .pets .dog{left:72.5%;bottom:126px;height:34px}
+  .kh .pets .duck{left:82%;bottom:126px;height:27px}
   .kh .hchar{height:104px;bottom:44px}
   .kh .hchar.girl{left:0}
   .kh .plate{left:100px;width:148px;height:90px}
