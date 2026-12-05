@@ -652,8 +652,8 @@
     switchKid: function (d) { KP.switchKid(d.id); },
     parentToKid: function (d) { KP.parentToKid(d.id); },
     pickKidScreen: function () { KP.pickKidScreen(); },
-    backToParent: function () { KP.backToParent(); },
-    logout: function () { KP.logout(); },
+    backToParent: function () { U.closeModal(); KP.backToParent(); },
+    logout: function () { U.closeModal(); KP.logout(); },
     go: function (d) { KP.go(d.view); },
     goClose: function (d) { U.closeModal(); KP.go(d.view); },
     pgo: function (d) {
