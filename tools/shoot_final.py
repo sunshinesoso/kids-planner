@@ -29,7 +29,7 @@ SEED = """() => {
 }"""
 
 SEED_DAON = SEED.replace("'jihun'", "'daon'").replace("c.level = 12; c.xp = 1020; c.p = 2430;",
-                                                     "c.level = 6; c.xp = 1224; c.p = 1180;")
+                                                     "c.level = 6; c.xp = 414; c.p = 1180;")
 
 
 def shot(page, name, full=True):

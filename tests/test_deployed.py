@@ -10,6 +10,17 @@ R = []
 def check(name, cond, extra=''):
     R.append(bool(cond)); print(('PASS  ' if cond else 'FAIL  ') + name + (('  [' + str(extra) + ']') if extra and not cond else ''))
 
+def install_fake_firebase(page):
+    """배포 사이트여도 실제 가족 데이터(soso-kids)를 건드리지 않도록 Firebase SDK를 가짜로 물린다.
+       (계정 생성·로그인 화면을 검증하기 위해 서버에 가족이 없는 상태로 만든다)"""
+    fake = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fake-firebase')
+    def handler(route):
+        name = 'app.js' if route.request.url.endswith('firebase-app.js') else 'firestore.js'
+        route.fulfill(status=200, content_type='application/javascript',
+                      body=open(os.path.join(fake, name), encoding='utf-8').read())
+    page.route('https://www.gstatic.com/firebasejs/**', handler)
+
+
 def watch(page, tag=''):
     page.on('console', lambda m: errors.append(tag + '[console.error] ' + m.text) if m.type == 'error' else None)
     page.on('pageerror', lambda e: errors.append(tag + '[pageerror] ' + str(e)))
@@ -34,7 +45,7 @@ with sync_playwright() as p:
 
     # ---------- 데스크톱 ----------
     ctx = b.new_context(viewport={'width': 1440, 'height': 950})
-    page = ctx.new_page(); watch(page)
+    page = ctx.new_page(); watch(page); install_fake_firebase(page)
     page.goto(URL, wait_until='load'); page.wait_for_timeout(2500)
     check('배포 사이트 접속', page.title() == '우리 아이 플래너', page.title())
     if not page.is_visible('#suId') and page.is_visible('[data-act="authShowSetup"]'):
@@ -108,7 +119,7 @@ with sync_playwright() as p:
     # ---------- 모바일 ----------
     ctx2 = b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True,
                          user_agent='Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Mobile Safari/537.36')
-    m = ctx2.new_page(); watch(m, '[m]')
+    m = ctx2.new_page(); watch(m, '[m]'); install_fake_firebase(m)
     m.goto(URL, wait_until='load'); m.wait_for_timeout(2500)
     if not m.is_visible('#suId') and m.is_visible('[data-act="authShowSetup"]'):
         m.click('[data-act="authShowSetup"]'); m.wait_for_timeout(400)
