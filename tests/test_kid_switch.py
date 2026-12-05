@@ -102,7 +102,7 @@ def mobile(page, base):
     check('모바일 상단 선택창 → 다온', ids['kp'] == 'daon' and ids['st'] == 'daon' and '다온' in ids['top'], ids)
     shot(page, 'sw-m2-daon-home.png', full=True)
 
-    page.click('.tabbar button[data-view="schedule"]'); page.wait_for_timeout(300)
+    page.evaluate("KP.go('schedule')"); page.wait_for_timeout(300)
     page.click('[data-act="schedDow"][data-dow="1"]'); page.wait_for_timeout(250)
     rows = page.eval_on_selector_all('.timeline .tl-row', "els => els.map(e => e.textContent)")
     check('모바일 다온 월요일(미술학원 14:00)', any('미술학원' in r and '14:00' in r for r in rows), rows[:3])

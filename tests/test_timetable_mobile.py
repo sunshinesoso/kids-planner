@@ -25,7 +25,7 @@ def flows(page, base):
     page.wait_for_timeout(350)
 
     # 일정 탭 (모바일 하단탭)
-    page.click('.tabbar button[data-view="schedule"]'); page.wait_for_timeout(300)
+    page.evaluate("KP.go('schedule')"); page.wait_for_timeout(300)
     page.click('[data-act="schedDow"][data-dow="2"]'); page.wait_for_timeout(250)
     rows = page.eval_on_selector_all('.timeline .tl-row', """els => els.map(e => (e.querySelector('.tt').textContent||'') + ' ' + (e.querySelector('.tl-t').textContent||''))""")
     check('모바일 지훈 화요일 10블록(영어 방과후 포함)', len(rows) == 10, rows)
@@ -36,7 +36,7 @@ def flows(page, base):
     shot(page, 'tt-m1-schedule.png', full=True)
 
     # 학습 → 분수 문제
-    page.click('.tabbar button[data-view="learn"]'); page.wait_for_timeout(250)
+    page.evaluate("KP.go('learn')"); page.wait_for_timeout(250)
     page.click('[data-act="startQuiz"][data-mode="worksheet"][data-subject="math"][data-unit="m2"]')
     page.wait_for_timeout(300)
     # m2는 소수 문제 → 분수가 없을 수 있어 m1로 다시
@@ -58,7 +58,7 @@ def flows(page, base):
     # 부모 일정 관리
     to_account(page, 'nayeong_family')
     page.wait_for_timeout(300)
-    page.click('.tabbar button[data-view="pschedule"]'); page.wait_for_timeout(300)
+    page.evaluate("KP.ui.view='pschedule'; KP.render()"); page.wait_for_timeout(300)
     over3 = page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')
     check('가로 넘침 없음(부모 일정)', over3 <= 1, over3)
     check('부모 일정 학기 중', '학기 중' in page.inner_text('.page'), '')

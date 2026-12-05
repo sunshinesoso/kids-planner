@@ -525,12 +525,86 @@
       this.state.notifications.unshift({ id: uid('nt'), childId: childId, text: text, at: nowIso(), read: false });
       if (this.state.notifications.length > 80) this.state.notifications.length = 80;
     },
-    notifyParent: function (text) {
-      this.state.notifications.unshift({ id: uid('nt'), childId: 'parent', text: text, at: nowIso(), read: false });
+    notifyParent: function (text, opts) {
+      var n = { id: uid('nt'), childId: 'parent', text: text, at: nowIso(), read: false };
+      if (opts) {
+        if (opts.kind) n.kind = opts.kind;
+        if (opts.refId) n.refId = opts.refId;
+        if (opts.childId) n.forChild = opts.childId;
+      }
+      this.state.notifications.unshift(n);
       if (this.state.notifications.length > 80) this.state.notifications.length = 80;
+      return n;
     },
     parentAlerts: function () {
       return this.state.notifications.filter(function (n) { return n.childId === 'parent'; });
+    },
+    parentUnread: function () {
+      return this.state.notifications.filter(function (n) { return n.childId === 'parent' && !n.read; });
+    },
+    markParentRead: function () {
+      this.state.notifications.forEach(function (n) { if (n.childId === 'parent') n.read = true; });
+      this.save({ cloud: false });
+    },
+
+    /* ---- 학습지 80% 이상 자동 지급 기록 ----
+       승인 대기(pending)가 아니라 status:'auto' 기록으로 남기고, 부모 알림만 보낸다. */
+    recordAutoStudy: function (childId, info) {
+      var child = this.state.children[childId] || {};
+      var percent = Math.round(Number(info.accuracy != null ? info.accuracy : info.percent) || 0);
+      var stage = Math.max(1, Math.min(5, Number(info.stage) || 1));
+      var stageName = info.stageName || (window.DATA && DATA.stageName ? DATA.stageName(stage) : '');
+      var unitName = String(info.unitName || '');
+      var subjectName = String(info.subjectName || '');
+      var total = Number(info.total) || 0;
+      var correct = Number(info.correct) || 0;
+      var detail = unitName + ' · ' + stage + '단계 ' + stageName + ' · ' + total + '문제 중 ' + correct + '문제(' + percent + '%)';
+      var req = {
+        id: uid('req'), childId: childId, type: 'study',
+        title: '학습지 완료 · ' + subjectName,
+        detail: detail,
+        subject: info.subjectId || '', unit: info.unitId || '',
+        subjectName: subjectName, unitName: unitName,
+        stage: stage, stageName: stageName,
+        total: total, correct: correct, accuracy: percent,
+        p: Math.max(0, Number(info.p) || 0), xp: Math.max(0, Number(info.xp) || 0),
+        auto: true, status: 'auto', readAt: '',
+        createdAt: nowIso(), day: this.today()
+      };
+      this.state.requests.unshift(req);
+      /* 자동 기록은 최근 80건만 남긴다(승인 기록은 그대로) */
+      var autos = this.state.requests.filter(function (r) { return r && r.auto; });
+      if (autos.length > 80) {
+        var keep = {};
+        autos.slice(0, 80).forEach(function (r) { keep[r.id] = 1; });
+        this.state.requests = this.state.requests.filter(function (r) { return !r.auto || keep[r.id]; });
+      }
+      var label = child.name || (this.meta(childId) || {}).name || childId;
+      this.notifyParent(
+        '자동 지급 · ' + label + ' · ' + subjectName + ' 「' + unitName + '」 · ' + stage + '단계 ' + stageName +
+        ' · ' + percent + '% · +' + req.p + 'P +' + req.xp + 'XP 자동 지급 (승인 필요 없음)',
+        { kind: 'autoStudy', refId: req.id, childId: childId }
+      );
+      this.save();
+      return req;
+    },
+    autoGrants: function (day) {
+      return this.state.requests.filter(function (r) {
+        return r && r.auto && r.status === 'auto' && (!day || r.day === day);
+      });
+    },
+    autoUnread: function () {
+      return this.autoGrants().filter(function (r) { return !r.readAt; });
+    },
+    markAutoRead: function () {
+      var at = nowIso();
+      var n = 0;
+      this.state.requests.forEach(function (r) {
+        if (r && r.auto && r.status === 'auto' && !r.readAt) { r.readAt = at; n++; }
+      });
+      this.markParentRead();
+      if (n) this.save({ cloud: false });
+      return n;
     },
 
     /* ---- 장착 ---- */

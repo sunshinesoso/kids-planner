@@ -129,7 +129,7 @@ with sync_playwright() as p:
     login(m, 'dn01', '1234')
     check('모바일: 둘째 로그인', m.evaluate("KP.ui.childId") == 'daon')
     check('모바일: 별명 연필 버튼', m.is_visible('[data-act="editName"]'))
-    check('모바일: 하단탭', m.is_visible('.tabbar'))
+    check('모바일: 하단탭 없음', m.locator('.tabbar').count() == 0)
     check('모바일: 부모 버튼 없음', m.query_selector('[data-act="pickParent"]') is None)
     check('모바일: 넘침 없음', m.evaluate("document.documentElement.scrollWidth - window.innerWidth") <= 0)
     m.screenshot(path=os.path.join(SHOTS, 'live-07-mobile.png'))

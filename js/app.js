@@ -499,6 +499,7 @@
     var id = KP.ui.childId;
     var kidHome = !isParent && view === 'home';   /* 아이 홈에서는 사이드 메뉴 대신 홈 카드 */
     var pending = S.pending().length;
+    var pUnread = isParent ? S.autoUnread().length : 0;
     var sideNav = nav.map(function (n) {
       var on = n[0] === view;
       var cnt = n[0] === 'papprove' && pending ? '<span class="cnt">' + pending + '</span>' : '';
@@ -541,12 +542,12 @@
     else content = '<div class="empty"><div class="em">🧭</div>화면을 찾지 못했어요</div>';
 
     var mobileNav = isParent ?
-      [['pdash', '📊', '대시보드'], ['papprove', '✅', '승인'], ['pmission', '🎯', '미션'], ['pschedule', '📅', '일정'], ['plearn', '📚', '학습'], ['phanja', '🈶', '한자'], ['psettings', '⚙️', '설정']] :
-      [['home', '🏠', '홈'], ['schedule', '📅', '일정'], ['missions', '📋', '미션'], ['learn', '📚', '학습'], ['hanja', '🈶', '한자'], ['shop', '🛒', '상점']];
-    var tabbarHTML = '<nav class="tabbar">' + mobileNav.map(function (n) {
+      [['pdash', '📊', '대시보드'], ['papprove', '✅', '승인'], ['pmission', '🎯', '미션'], ['pschedule', '📅', '일정'], ['plearn', '📚', '학습'], ['phanja', '🈶', '한자'], ['psettings', '⚙️', '설정']] : [];
+    /* 아이 화면은 상단 6메뉴·홈 카드로 모두 이동하므로 하단 탭을 두지 않는다 */
+    var tabbarHTML = isParent ? '<nav class="tabbar">' + mobileNav.map(function (n) {
       var on = n[0] === view;
       return '<button class="' + (on ? 'on' : '') + '" data-act="go" data-view="' + n[0] + '"><span class="ic">' + n[1] + '</span>' + n[2] + '</button>';
-    }).join('') + '</nav>';
+    }).join('') + '</nav>' : '';
 
     /* 아이 홈은 승인된 RPG 시안대로 사이드바·상단바 없이 화면 전체를 쓴다.
        모바일 하단 탭은 그대로 남겨 다른 화면으로 쉽게 돌아갈 수 있게 한다. */
@@ -564,12 +565,12 @@
         (kidHome ? '' : '<div class="snav">' + sideNav + '</div>') +
         '<div class="side-foot">' + footChips +
           '<button class="logout" data-act="logout">↩ 로그아웃</button>' +
-          '<div class="logout" style="font-size:10px;opacity:.7">우리 아이 플래너 v1.7.0</div>' +
+          '<div class="logout" style="font-size:10px;opacity:.7">우리 아이 플래너 v1.7.1</div>' +
         '</div>' +
       '</aside>' +
       '<div class="main">' +
         '<div class="topbar"><div class="tb-t">' + (isParent ? '부모 관리' : esc(S.meta(id).name) + (preview ? ' · 미리보기' : '')) + '</div>' +
-          '<div class="tb-r">' + (isParent ? '<span class="tb-chip">승인 ' + pending + '</span><button class="btn xs gold" data-act="pickKidScreen">아이 화면</button><button class="btn xs ghost" data-act="logout">로그아웃</button>' :
+          '<div class="tb-r">' + (isParent ? '<button class="btn xs notifbtn" data-act="pgo" data-view="pnotif" aria-label="알림">🔔' + (pUnread ? '<b class="nbadge">' + pUnread + '</b>' : '') + '</button><span class="tb-chip">승인 ' + pending + '</span><button class="btn xs gold" data-act="pickKidScreen">아이 화면</button><button class="btn xs ghost" data-act="logout">로그아웃</button>' :
             '<span class="tb-chip">LV.' + S.child(id).level + '</span><span class="tb-chip">' + won(S.child(id).p) + 'P</span>' +
             (preview ? '<button class="btn xs" data-act="backToParent">부모 화면</button>' : '<button class="btn xs ghost" data-act="logout">로그아웃</button>')) +
           '</div></div>' +
@@ -615,7 +616,7 @@
           '<button class="btn gold wide" data-act="backToParent">← 부모 화면으로</button>' : '') +
         '<button class="btn ghost wide" data-act="logout">↩ 로그아웃</button>' +
       '</div>' +
-      '<div class="hint" style="margin-top:12px">우리 아이 플래너 v1.7.0 · 가족 코드 <b>' + esc(cloudCode()) + '</b></div>';
+      '<div class="hint" style="margin-top:12px">우리 아이 플래너 v1.7.1 · 가족 코드 <b>' + esc(cloudCode()) + '</b></div>';
     U.modal({ title: '⚙️ 설정', body: body, footer: '<button class="btn ghost" data-act="closeModal">닫기</button>' });
   };
 
@@ -784,6 +785,11 @@
       KP.render();
     },
     approveTab: function (d) { KP.ui.approveTab = d.tab; KP.render(); },
+    pmarkNotif: function () {
+      var n = S.markAutoRead();
+      U.toast(n ? n + '건 확인했어요' : '확인할 알림이 없어요');
+      KP.render();
+    },
     blkAdd: function () {
       var id = KP.ui.pchild, dow = schedDow();
       var arr = schedDay(id, dow);

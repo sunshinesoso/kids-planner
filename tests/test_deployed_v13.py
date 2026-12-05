@@ -126,7 +126,7 @@ with sync_playwright() as p:
     m.click('.modal [data-act="parentToKid"][data-id="daon"]'); m.wait_for_timeout(450)
     ids2 = m.evaluate("({kp: KP.ui.childId, st: Store.state.ui.childId, top:(document.querySelector('.topbar .tb-t')||{}).textContent})")
     check('모바일 배포: 둘째 다온 화면', ids2['kp'] == 'daon' and ids2['st'] == 'daon' and '다온' in ids2['top'], ids2)
-    m.click('.tabbar button[data-view="schedule"]'); m.wait_for_timeout(350)
+    m.evaluate("KP.go('schedule')"); m.wait_for_timeout(350)
     m.click('[data-act="schedDow"][data-dow="3"]'); m.wait_for_timeout(250)
     dm = m.eval_on_selector_all('.timeline .tl-row', "e => e.map(x => x.textContent)")
     check('모바일 배포: 다온 수요일 요리부', any('요리' in x for x in dm), dm[:3])

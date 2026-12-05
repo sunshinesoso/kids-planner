@@ -17,7 +17,8 @@ def flows(page, base):
     create_accounts(page)
     shot(page, 'm1-login.png')
     login_as(page, 'daon'); page.wait_for_timeout(300)
-    check('모바일 하단 탭바 표시', page.is_visible('.tabbar'))
+    check('아이 화면 하단 탭 없음', page.locator('.tabbar').count() == 0)
+    check('상단 메뉴 6개로 이동', page.locator('.kh .menu button').count() == 6)
     shot(page, 'm2-home.png')
     check('홈 가로 넘침 없음', overflow(page) <= 0, overflow(page))
 

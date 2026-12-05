@@ -161,7 +161,7 @@ def mobile(page, base):
     check('모바일: 로그인 화면', page.is_visible('#loginId'))
     login(page, 'dn01', '3333')
     check('모바일: 둘째 로그인 → 둘째 홈', page.evaluate("KP.ui.mode") == 'kid' and page.evaluate("KP.ui.childId") == 'daon')
-    check('모바일: 하단탭 보임', page.is_visible('.tabbar'))
+    check('모바일: 하단탭 없음(상단 메뉴로 이동)', page.locator('.tabbar').count() == 0)
     check('모바일: 부모 버튼 없음', page.query_selector('[data-act="pickParent"]') is None)
     check('모바일: 가로 넘침 없음(아이 홈)', page.evaluate("document.documentElement.scrollWidth - window.innerWidth") <= 0)
     page.screenshot(path=os.path.join(SHOTS, 'acct-m2-daon-home.png'))

@@ -275,7 +275,7 @@ def mobile(page, base):
     page.click('[data-act="doLogin"]')
     page.wait_for_timeout(2400)
     check('[모바일·새 기기] 둘째 로그인', page.evaluate("KP.session.role") == 'daon')
-    check('[모바일·새 기기] 아이 홈', page.is_visible('.tabbar'))
+    check('[모바일·새 기기] 아이 홈', page.locator('.kh .menu button').count() == 6)
     check('[모바일·새 기기] 가로 넘침 없음(홈)', page.evaluate("document.documentElement.scrollWidth - window.innerWidth") <= 0)
     shot(page, 'cloud-m2-kid-home.png')
 

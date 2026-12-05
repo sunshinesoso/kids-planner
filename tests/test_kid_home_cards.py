@@ -153,7 +153,7 @@ def flows(page, base, tag, mobile=False):
     check('상단 메뉴 6개 화면 안', inside(page, '.kh .menu button'))
     check('초록 4버튼 화면 안', inside(page, '.kh .q'))
     if mobile:
-        check('모바일 하단 탭바 유지', page.is_visible('.tabbar'))
+        check('모바일 하단 탭 없음', page.locator('.tabbar').count() == 0)
         order = page.evaluate("""() => {
           const q = s => [...document.querySelectorAll(s)][0].getBoundingClientRect().top;
           return [q('.kh .p-mission'), q('.kh .p-sched'), q('.kh .p-learn')]; }""")

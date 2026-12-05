@@ -543,7 +543,7 @@
           '<div class="uc-f"><button class="btn sm" data-act="startQuiz" data-mode="worksheet" data-subject="' + sid + '" data-unit="' + esc(u.id) + '">' + Math.min(S.state.settings.worksheetPerDay[id] || 5, u.questions.length) + '문제 풀기</button></div>' +
           '</div>';
       }).join('') + '</div>' +
-      '<div class="hint" style="margin-top:12px">세트를 끝내면 +' + S.state.settings.studyReward[id].p + 'P 승인 요청이 부모님께 가고, 정답률 80%를 넘으면 경험치가 바로 들어와요. 같은 단원에서 80%를 3번 넘기면 난이도가 한 단계 올라가요!</div>';
+      '<div class="hint" style="margin-top:12px">정답률 80%를 넘으면 포인트·경험치가 바로 들어와요. 80%가 안 되면 보상 없이 오답노트로 복습해요. 같은 단원에서 80%를 3번 넘기면 난이도가 한 단계 올라가요!</div>';
   }
 
   function vocabTab(id) {
@@ -769,11 +769,13 @@
       var attempt = S.recordAttempt(q.childId, q.subject, q.unit, q.answers);
       var ratio = attempt.total ? attempt.correct / attempt.total : 0;
       var played = q.stage || S.progressOf(q.childId, q.unit).stage;
-      var xpGiven = 0;
+      var reward = S.state.settings.studyReward[q.childId] || { p: 0, xp: 0 };
       if (ratio >= 0.8) {
-        /* 80% 이상이면 경험치를 바로 지급 (부모 승인과 무관) */
-        xpGiven = S.xpForStage(q.childId, played);
-        S.addLedger(q.childId, { p: 0, xp: xpGiven, kind: 'study', note: '학습지 80% 달성 · ' + stageLabel(played) });
+        /* 80% 이상이면 포인트·경험치를 함께 바로 지급 — 부모 승인 요청은 만들지 않는다 */
+        var pGiven = Math.max(0, Number(reward.p) || 0);
+        var xpGiven = S.xpForStage(q.childId, played);
+        S.addLedger(q.childId, { p: pGiven, xp: xpGiven, kind: 'study', note: '학습지 80% 달성 · ' + stageLabel(played) });
+        q.pGranted = pGiven;
         q.xpGranted = xpGiven;
         var up = S.recordHighRun(q.childId, q.unit);
         q.highRuns = up.highRuns;
@@ -781,16 +783,18 @@
           q.stageUp = up.stage;
           U.toast('난이도가 ' + stageLabel(up.stage) + '으로 올라갔어요!');
         }
+        /* 부모 승인 없이 지급했다는 기록을 status:'auto'로 남기고 부모에게 알림만 보낸다 */
+        q.request = S.recordAutoStudy(q.childId, {
+          subjectId: q.subject, subjectName: attempt.subjectName,
+          unitId: q.unit, unitName: attempt.unitName,
+          total: attempt.total, correct: attempt.correct, accuracy: Math.round(ratio * 100),
+          stage: played, stageName: D.stageName(played),
+          p: pGiven, xp: xpGiven
+        });
       }
       q.progressStage = S.progressOf(q.childId, q.unit).stage;
       q.highRuns = q.highRuns || S.progressOf(q.childId, q.unit).highRuns;
-      /* 승인 요청은 포인트만 — 경험치는 위에서 이미 지급되어 xp 0 */
-      var req = S.requestStudy(q.childId, {
-        subjectId: q.subject, subjectName: attempt.subjectName, unitId: q.unit,
-        unitName: attempt.unitName, total: attempt.total, correct: attempt.correct,
-        xp: 0, note: xpGiven ? '경험치 +' + xpGiven + '은 이미 지급' : ''
-      });
-      q.request = req;
+      /* 기록(attempts)·원장(ledger)에는 그대로 남고, 승인 요청(pending)은 만들지 않는다 */
     } else if (q.mode === 'vocab') {
       S.saveVocabResult(q.childId, correct, q.questions.length);
       if (!S.missionState(q.childId, 'vocab')) S.requestMission(q.childId, 'vocab');
@@ -860,21 +864,21 @@
             : '<button class="btn ghost wide" disabled>보기를 고르면 바로 채점돼요</button>') +
         '</div>' +
       '</div>' +
-      '<div class="hint" style="text-align:center;margin-top:10px">' + (q.mode === 'worksheet' ? '80% 넘으면 경험치를 바로 받아요 · 세트를 끝내면 +' + q.reward.p + 'P 승인 요청' : q.mode === 'vocab' || q.mode === 'hanja' ? '끝내면 오늘의 ' + (q.mode === 'vocab' ? '영단어' : '한자') + ' 미션 완료 요청이 자동으로 만들어져요' : '맞히면 오답노트에서 지워져요') + '</div>';
+      '<div class="hint" style="text-align:center;margin-top:10px">' + (q.mode === 'worksheet' ? '80% 넘으면 포인트·경험치를 바로 받아요' : q.mode === 'vocab' || q.mode === 'hanja' ? '끝내면 오늘의 ' + (q.mode === 'vocab' ? '영단어' : '한자') + ' 미션 완료 요청이 자동으로 만들어져요' : '맞히면 오답노트에서 지워져요') + '</div>';
   }
 
   function quizResult(q) {
     var p = pct(q.correct, q.questions.length);
     var title = p === 100 ? '완벽해요! 🏆' : p >= 80 ? '아주 잘했어요! 🎉' : p >= 60 ? '좋아요, 조금만 더! 💪' : '괜찮아요, 오답노트로 복습해요 🌱';
     var xpBadge = (q.mode === 'worksheet' && q.xpGranted)
-      ? '<div class="xp-badge"><span class="b-ic">⚡</span><div class="bt"><b>경험치 +' + q.xpGranted + ' 바로 지급!</b>' +
+      ? '<div class="xp-badge"><span class="b-ic">⚡</span><div class="bt"><b>포인트 +' + won(q.pGranted || 0) + 'P · 경험치 +' + q.xpGranted + ' 바로 지급!</b>' +
         '<span>정답률 80%를 넘겨서 바로 받았어요</span></div></div>' : '';
     var stageUp = (q.mode === 'worksheet' && q.stageUp)
       ? '<div class="stage-up"><span class="su-ic">🚀</span><div><b>난이도가 ' + stageLabel(q.stageUp) + '으로 올라갔어요!</b>' +
         '<span>같은 단원에서 80%를 3번 넘겼어요</span></div></div>' : '';
     var below80 = (q.mode === 'worksheet' && !q.xpGranted)
-      ? '<div class="notice" style="width:100%;text-align:left"><div>⚡ 80% 넘으면 경험치를 바로 받아요</div>' +
-        '<div>이번엔 ' + p + '% · 한 문제만 더 맞히면 ' + S.xpForStage(q.childId, q.progressStage || q.stage || 1) + ' XP!</div></div>' : '';
+      ? '<div class="notice" style="width:100%;text-align:left"><div>⚡ 80% 넘으면 포인트·경험치를 바로 받아요</div>' +
+        '<div>이번엔 ' + p + '% · 한 문제만 더 맞히면 +' + won((S.state.settings.studyReward[q.childId] || {}).p || 0) + 'P · ' + S.xpForStage(q.childId, q.progressStage || q.stage || 1) + ' XP!</div></div>' : '';
     var upNext = (q.mode === 'worksheet' && q.xpGranted && !q.stageUp)
       ? '<div class="hint" style="width:100%">같은 단원 80% ' + (q.highRuns || 0) + '회 · 3회마다 난이도가 한 단계 올라가요</div>' : '';
     return '<div class="page-head" style="margin-bottom:12px"><div class="ph-t"><div class="eyebrow">채점 결과' + (q.mode === 'worksheet' ? ' · ' + stageLabel(q.stage || 1) : '') + '</div><div class="h1" style="font-size:22px">' + esc(q.title) + '</div></div></div>' +
@@ -883,7 +887,6 @@
         '<h3>' + title + '</h3>' +
         '<p>' + q.questions.length + '문제 중 <b>' + q.correct + '문제</b> 정답</p>' +
         xpBadge + stageUp + below80 + upNext +
-        (q.mode === 'worksheet' ? '<div class="bonus-card" style="width:100%;text-align:left"><img src="sprites/chest.svg" alt=""><div class="bt"><b>+' + q.reward.p + 'P 승인 요청</b><span>부모님이 확인하면 포인트가 들어와요</span></div></div>' : '') +
         (q.mode === 'vocab' || q.mode === 'hanja' ? '<div class="notice" style="width:100%;text-align:left"><div>✅ 오늘의 ' + (q.mode === 'vocab' ? '영단어' : '한자') + ' 미션 완료 요청을 보냈어요</div><div>🔔 부모님 승인을 기다려 주세요</div></div>' : '') +
         (q.mode === 'wrong' ? '<div class="notice" style="width:100%;text-align:left"><div>📝 맞힌 문제는 오답노트에서 지웠어요</div><div>틀린 문제는 다시 남겨 두었어요</div></div>' : '') +
         '<div class="quiz-foot" style="width:100%"><button class="btn ghost" data-act="quizExit">학습 홈</button>' +

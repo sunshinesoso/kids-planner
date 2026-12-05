@@ -101,7 +101,7 @@ with sync_playwright() as p:
     page.goto(URL, wait_until='load'); page.wait_for_timeout(2000)
     setup_accounts(page)
     login(page, 'daon'); page.wait_for_timeout(400)
-    page.click('.tabbar button[data-view="hanja"]'); page.wait_for_timeout(500)
+    page.evaluate("KP.go('hanja')"); page.wait_for_timeout(500)
     check('모바일 한자 홈', page.is_visible('.hjx'))
     check('모바일 바로가기 8개', page.eval_on_selector_all('.hj-sc', 'e=>e.length') == 8)
     check('모바일 부모 카드 없음', '부모 대시보드' not in page.inner_text('.page'))

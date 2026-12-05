@@ -16,10 +16,10 @@ def overflow(page):
 def flows(page, base):
     create_accounts(page)
     login_as(page, 'daon'); page.wait_for_timeout(400)
-    check('폰 하단 탭에 한자', page.is_visible('.tabbar button[data-view="hanja"]'))
+    check('폰 상단 메뉴로 한자 이동', page.locator('.kh .menu button').count() == 6)
     shot(page, 'hjm01-home.png')
 
-    page.click('.tabbar button[data-view="hanja"]'); page.wait_for_timeout(500)
+    page.evaluate("KP.go('hanja')"); page.wait_for_timeout(500)
     check('폰 한자 홈', page.is_visible('.hjx'))
     check('폰 프로필 카드', page.is_visible('.hj-prof'))
     check('폰 바로가기 8개', page.eval_on_selector_all('.hj-sc', 'e=>e.length') == 8)

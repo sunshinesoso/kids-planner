@@ -84,7 +84,13 @@ def flows(page, base):
     s = st(page)
     check('학습지 시도 기록', len(s['attempts']) == 1 and s['attempts'][0]['total'] == 5)
     check('오답노트 자동 저장', len(s['wrongNotes']) == 1 and s['wrongNotes'][0]['count'] == 1)
-    check('학습지 보상 요청 생성', any(r['type'] == 'study' for r in s['requests']))
+    check('학습지 80% → 포인트 즉시 지급', s['children']['jihun']['p'] == 30 + 50, s['children']['jihun']['p'])
+    check('학습지 80% → 경험치 즉시 지급', s['children']['jihun']['xp'] == 10 + 20, s['children']['jihun']['xp'])
+    check('학습지 원장에 P·XP 함께 기록',
+          s['ledger'][0]['kind'] == 'study' and s['ledger'][0]['p'] == 50 and s['ledger'][0]['xp'] == 20, s['ledger'][0])
+    check('학습지 승인 요청(pending)은 만들지 않음',
+          not any(r['type'] == 'study' and r['status'] == 'pending' for r in s['requests']), s['requests'][:2])
+    check('학습지 자동 지급 기록(auto) 1건', len([r for r in s['requests'] if r.get('status') == 'auto']) == 1, s['requests'][:2])
 
     # 오답노트 화면
     page.click('[data-act="quizExit"]'); page.wait_for_timeout(200)
@@ -129,11 +135,12 @@ def flows(page, base):
     s = st(page)
     check('게임 30분 가격 수정', [i for i in s['shop'] if i['id'] == 'game30'][0]['price'] == 100)
     shot(page, 'p6-prices.png')
-    # 승인 대기 모두 승인 (학습지·영단어·한자)
+    # 승인 대기 모두 승인 (영단어·한자 미션 요청 — 학습지 80% 보상은 이미 자동 지급됨)
     nav(page, 'papprove')
     page.click('[data-act="approveAll"]'); page.wait_for_timeout(400)
     s = st(page)
-    check('일괄 승인 처리', all(r['status'] == 'approved' for r in s['requests'] if r['type'] in ('study', 'mission')))
+    check('일괄 승인 처리', all(r['status'] == 'approved' for r in s['requests'] if r['type'] in ('study', 'mission') and not r.get('auto')))
+    check('학습지 요청은 승인 목록에 없음', not any(r['type'] == 'study' and r['status'] == 'pending' for r in s['requests']), s['requests'][:2])
     check('학습지 보상 반영', s['children']['jihun']['p'] == 30 + 50 + 30 + 20, s['children']['jihun']['p'])
 
     page.evaluate("KP.parentToKid('jihun')"); page.wait_for_timeout(200)

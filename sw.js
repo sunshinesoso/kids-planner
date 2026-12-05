@@ -1,5 +1,5 @@
 /* 우리 아이 플래너 — 오프라인 캐시 (PWA) */
-const CACHE = 'kids-planner-v1.7.0';
+const CACHE = 'kids-planner-v1.7.1';
 const CORE = [
   './',
   './index.html',
@@ -64,9 +64,10 @@ const CORE = [
   './img/world-math.jpg',
   './img/world-frame.png',
   './img/world-go.png',
-  './img/ground.jpg',
-  './img/bg-hero-pc.jpg',
-  './img/bg-hero-mb.jpg',
+  './img/bg-page.jpg',
+  './img/bg-page-field.jpg',
+  './img/bg-page-grass.jpg',
+  './img/bg-page-path.jpg',
   './img/hero-boy.png',
   './img/hero-girl.png',
   './icons/icon-192.png',

@@ -1,6 +1,6 @@
-"""5단계 문제 은행 · 자동 경험치 테스트
+"""5단계 문제 은행 · 자동 포인트/경험치 테스트
 
-① 80% 이상이면 경험치 즉시 지급 + 승인 요청 xp 0
+① 80% 이상이면 포인트(P)·경험치(XP)를 함께 즉시 지급하고 부모 승인 요청을 만들지 않음
 ② 80% 미만이면 지급 없음
 ③ 같은 단원 80% 3회 → 단계 상승, 다음 세트는 경험치가 늘어남
 ④ 단계별로 문제가 다르게 출제됨 (문제은행 5단계 + 변형 문제)
@@ -53,8 +53,18 @@ def play(page, wrong=0):
         page.wait_for_timeout(60)
 
 
-def xp_rows(s):
-    return [l for l in s['ledger'] if l['kind'] == 'study' and l['p'] == 0 and l['xp'] > 0]
+def study_rows(s):
+    """kind='study' 원장 — 새 규칙에서는 P와 XP가 함께 찍힌다"""
+    return [l for l in s['ledger'] if l['kind'] == 'study']
+
+
+def study_reqs(s):
+    """부모 승인을 기다리는 학습지 요청 — 자동 지급(status:'auto')은 제외"""
+    return [r for r in s['requests'] if r['type'] == 'study' and r['status'] == 'pending']
+
+
+def auto_reqs(s):
+    return [r for r in s['requests'] if r.get('status') == 'auto']
 
 
 def flows(page, base):
@@ -77,21 +87,24 @@ def flows(page, base):
     check('숫자 변형 문제가 섞여 나옴', q1['gen'] >= 1, q1['gen'])
     check('문제 칩에 단계 표시', '1단계' in page.inner_text('.q-meta'), page.inner_text('.q-meta')[:120])
 
-    # ---------- ① 100% → 경험치 즉시 지급 ----------
+    # ---------- ① 100% → 포인트·경험치 즉시 지급 ----------
     play(page)
     page.wait_for_timeout(250)
     s = st(page)
-    rows = xp_rows(s)
-    check('① 80% 이상 → 경험치 원장 기록', len(rows) == 1 and rows[0]['xp'] > 0, rows)
+    rows = study_rows(s)
+    check('① 80% 이상 → 원장에 P·XP 함께 기록',
+          len(rows) == 1 and rows[0]['p'] == 50 and rows[0]['xp'] == 20, rows)
     check('① 지급 XP = 기본 20 (1단계)', rows and rows[0]['xp'] == 20, rows and rows[0]['xp'])
-    check('① 포인트는 지급하지 않음', rows and rows[0]['p'] == 0)
-    req = [r for r in s['requests'] if r['type'] == 'study'][0]
-    check('① 승인 요청 xp 는 0', req['xp'] == 0, req['xp'])
-    check('① 요청에 "이미 지급" 표시', '이미 지급' in req['detail'], req['detail'])
-    check('① 요청 포인트는 그대로 50', req['p'] == 50, req['p'])
+    check('① 지급 P = 학습지 1세트 포인트 50', rows and rows[0]['p'] == 50, rows and rows[0]['p'])
+    check('① 아이 포인트에 바로 반영', s['children']['jihun']['p'] == 50, s['children']['jihun']['p'])
+    check('① 경험치에 바로 반영', s['children']['jihun']['xp'] == 20, s['children']['jihun']['xp'])
+    check('① 승인 요청을 만들지 않음', len(study_reqs(s)) == 0, study_reqs(s))
+    check('① 자동 지급 기록 1건', len(auto_reqs(s)) == 1, auto_reqs(s))
+    check('① 승인 대기 전체 0건', len([r for r in s['requests'] if r['status'] == 'pending']) == 0, s['requests'])
     res = page.inner_text('.quiz-result')
-    check('① 결과 화면 경험치 배지', '경험치 +20 바로 지급' in res, res[:300])
-    check('① 결과 화면에 승인 요청은 포인트만', '+50P 승인 요청' in res and 'XP 승인' not in res, res[-200:])
+    check('① 결과 화면에 P·XP 즉시 지급 배지',
+          '포인트 +50P · 경험치 +20 바로 지급' in res, res[:400])
+    check('① 결과 화면에 승인 요청 카드 없음', '승인 요청' not in res, res[-300:])
     s = st(page)
     check('① 진행 상태 highRuns 1 · stage 1', s['progress']['jihun']['m1'] == {'highRuns': 1, 'stage': 1},
           s['progress']['jihun']['m1'])
@@ -103,12 +116,14 @@ def flows(page, base):
     play(page, wrong=2)          # 3/5 = 60%
     page.wait_for_timeout(250)
     s2 = st(page)
-    check('② 80% 미만이면 경험치 없음', len(xp_rows(s2)) == len(rows), xp_rows(s2))
+    check('② 80% 미만이면 원장에 추가 없음', len(study_rows(s2)) == len(rows), study_rows(s2))
+    check('② 80% 미만이면 포인트 그대로', s2['children']['jihun']['p'] == 50, s2['children']['jihun']['p'])
+    check('② 80% 미만이면 승인 요청도 없음', len(study_reqs(s2)) == 0, study_reqs(s2))
     check('② 80% 미만이면 highRuns 그대로', s2['progress']['jihun']['m1']['highRuns'] == 1,
           s2['progress']['jihun']['m1'])
     res2 = page.inner_text('.quiz-result')
-    check('② 80% 미만 안내 문구', '80% 넘으면 경험치를 바로 받아요' in res2, res2[:300])
-    check('② 80% 미만엔 배지 없음', '경험치 +' not in res2.split('80% 넘으면')[0] or '바로 지급' not in res2, res2[:200])
+    check('② 80% 미만 안내 문구', '80% 넘으면 포인트·경험치를 바로 받아요' in res2, res2[:300])
+    check('② 80% 미만엔 배지 없음', '바로 지급!' not in res2, res2[:200])
 
     # ---------- ③ 3회 달성 → 단계 상승 ----------
     page.evaluate("() => { Store.state.progress.jihun.m1 = {highRuns: 2, stage: 1}; Store.save(); }")
@@ -120,7 +135,7 @@ def flows(page, base):
     s3 = st(page)
     pr = s3['progress']['jihun']['m1']
     check('③ 3회째에 단계 상승', pr['highRuns'] == 3 and pr['stage'] == 2, pr)
-    check('③ 세트 경험치는 그 단계 기준(1단계 20)', xp_rows(s3)[0]['xp'] == 20, xp_rows(s3)[0])
+    check('③ 세트 경험치는 그 단계 기준(1단계 20)', study_rows(s3)[0]['xp'] == 20, study_rows(s3)[0])
     res3 = page.inner_text('.quiz-result')
     check('③ 단계 상승 알림 표시', '난이도가 2단계 · 개념·기본' in res3 and '올라갔어요' in res3, res3[:400])
 
@@ -132,7 +147,7 @@ def flows(page, base):
     play(page)
     page.wait_for_timeout(250)
     s4 = st(page)
-    check('③ 2단계 경험치는 23 (20 × 1.15)', xp_rows(s4)[0]['xp'] == 23, xp_rows(s4)[0])
+    check('③ 2단계 경험치는 23 (20 × 1.15)', study_rows(s4)[0]['xp'] == 23, study_rows(s4)[0])
 
     # ---------- ④-2 5단계 출제 ----------
     page.evaluate("() => { Store.state.progress.jihun.m1 = {highRuns: 12, stage: 5}; Store.save(); }")
@@ -213,11 +228,12 @@ def flows(page, base):
     page.wait_for_timeout(250)
     body = page.inner_text('.page')
     check('⑥ 부모 학습 관리에 단계·80% 횟수', '단계 ·' in body and '80%' in body, body[:200])
+    check('⑥ 부모 학습 관리에 자동 지급 안내', '부모 승인 없이' in body, body[:300])
     check('⑥ 부모 화면에 변형 문제 표시', '변형' in body, body[:200])
 
 
 errs = run(flows)
-print('\n=== 5단계 · 자동 경험치 테스트 ===')
+print('\n=== 5단계 · 자동 포인트/경험치 테스트 ===')
 ok = 0
 for c, name, extra in R:
     print(('PASS  ' if c else 'FAIL  ') + name + (('   [' + str(extra) + ']') if extra and not c else ''))

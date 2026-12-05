@@ -37,6 +37,8 @@
       });
     });
     var alerts = S.parentAlerts().slice(0, 4);
+    var autoToday = S.autoGrants(S.today());
+    var autoUnread = S.autoUnread().length;
     var rej = S.state.notifications.filter(function (n) { return n.childId !== 'parent'; }).slice(0, 3);
     var studyToday = S.state.attempts.filter(function (a) { return a.day === S.today(); }).reduce(function (n, a) { return n + a.total; }, 0);
 
@@ -44,8 +46,20 @@
       '<div class="page-head"><div class="ph-t"><div class="eyebrow">부모 대시보드</div><div class="h1">' + U.greeting() + ', 나영님</div>' +
       '<div class="sub">두 아이의 오늘 미션과 포인트를 한눈에 확인하세요.</div></div>' +
       '<div class="ph-a"><span class="chip">' + U.dayLabel(S.today()) + '</span>' +
+      '<button class="btn sm" data-act="pgo" data-view="pnotif">🔔 알림' + (autoUnread ? ' <b class="nbadge">' + autoUnread + '</b>' : '') + '</button>' +
       '<button class="btn sm" data-act="pgo" data-view="papprove">승인 ' + pending.length + '건 확인</button></div></div>' +
       '<div class="kid-cards">' + kidCard('jihun') + kidCard('daon') + '</div>' +
+      (autoToday.length ? '<div class="card pad" style="margin-top:14px;background:linear-gradient(180deg,#fffbe9,#fff);border-color:#f0d179">' +
+        '<div style="display:flex;align-items:center;gap:8px"><span style="font-size:18px">⚡</span><b style="font-size:13.5px;color:#a8770c">오늘 자동 지급 ' + autoToday.length + '건</b>' +
+        '<span class="sp"></span><button class="btn sm gold" data-act="pgo" data-view="pnotif">알림 보기</button></div>' +
+        autoToday.slice(0, 3).map(function (r) {
+          var mm = S.meta(r.childId);
+          return '<div class="ledger-row"><span>📚</span><span class="ld-t">' + esc((mm && mm.name) || r.childId) + ' · ' + esc(r.subjectName || '') +
+            ' 「' + esc(r.unitName || '') + '」 · ' + (r.stage || 1) + '단계 ' + esc(r.stageName || '') + ' · ' + (r.accuracy || 0) + '%' +
+            ' <span class="tag-soft">승인 필요 없음</span></span>' +
+            '<span class="plus">+' + won(r.p) + 'P +' + r.xp + 'XP</span></div>';
+        }).join('') +
+      '</div>' : '') +
       (pending.length ? '<div class="card pad" style="margin-top:14px;background:linear-gradient(180deg,#fff8ea,#fff);border-color:#f2e2bc">' +
         '<div style="display:flex;align-items:center;gap:8px"><span style="font-size:18px">🔔</span><b style="font-size:13.5px;color:#a8770c">승인 대기 ' + pending.length + '건</b>' +
         '<span class="sp"></span><button class="btn sm gold" data-act="pgo" data-view="papprove">바로 확인</button></div>' +
@@ -83,7 +97,7 @@
           }).join('') +
           '<button class="btn ghost wide sm" style="margin-top:8px" data-act="parentToKid" data-id="jihun">첫째 화면 보기</button>' +
           '<button class="btn ghost wide sm" style="margin-top:6px" data-act="parentToKid" data-id="daon">둘째 화면 보기</button>' +
-          '<div class="notice" style="margin-top:12px"><div>💡 미션·교환은 부모 승인 후 P·XP가 지급돼요</div><div>📱 폰에서도 같은 주소로 열면 데이터가 이어져요</div></div>' +
+          '<div class="notice" style="margin-top:12px"><div>💡 미션·교환은 부모 승인 후 P·XP가 지급돼요</div><div>⚡ 학습지 정답률 80%는 승인 없이 P·XP가 바로 지급돼요</div><div>📱 폰에서도 같은 주소로 열면 데이터가 이어져요</div></div>' +
         '</div>' +
       '</div>';
   };
@@ -110,11 +124,11 @@
   KP.views.papprove = function () {
     var tab = KP.ui.approveTab || 'pending';
     var pending = S.pending();
-    var history = S.state.requests.filter(function (r) { return r.status !== 'pending'; }).slice(0, 40);
+    var history = S.state.requests.filter(function (r) { return r.status !== 'pending' && !r.auto; }).slice(0, 40);
     var list = tab === 'pending' ? pending : history;
     return '' +
       '<div class="page-head"><div class="ph-t"><div class="eyebrow">보상 승인</div><div class="h1">승인할 일 ' + pending.length + '건</div>' +
-      '<div class="sub">승인하면 P·XP가 바로 지급되고, 거절하면 아이 화면에 사유가 보여요.</div></div></div>' +
+      '<div class="sub">승인하면 P·XP가 바로 지급되고, 거절하면 아이 화면에 사유가 보여요. 학습지 80% 달성 보상은 이미 지급되어 여기에 쌓이지 않아요.</div></div></div>' +
       '<div class="seg" style="margin-bottom:12px">' +
         '<button class="' + (tab === 'pending' ? 'on' : '') + '" data-act="approveTab" data-tab="pending">승인 대기 ' + pending.length + '</button>' +
         '<button class="' + (tab === 'history' ? 'on' : '') + '" data-act="approveTab" data-tab="history">처리 기록</button>' +
@@ -125,6 +139,39 @@
           '<div class="card"><div class="empty"><div class="em">✅</div>' + (tab === 'pending' ? '지금은 승인할 요청이 없어요.<br>아이들이 미션을 끝내면 여기에 나타나요.' : '아직 처리한 기록이 없어요.') + '</div></div>') +
       '</div>' +
       '<div class="hint" style="margin-top:12px">거절할 때는 사유를 적어 주세요. 아이가 다음에 어떻게 하면 되는지 알 수 있어요.</div>';
+  };
+
+  /* ---------------- 알림 (학습지 자동 지급) ---------------- */
+  KP.views.pnotif = function () {
+    var autos = S.autoGrants().slice(0, 30);
+    var unread = S.autoUnread().length;
+    var others = S.parentAlerts().filter(function (n) { return n.kind !== 'autoStudy'; }).slice(0, 8);
+    return '' +
+      '<div class="page-head"><div class="ph-t"><div class="eyebrow">알림</div><div class="h1">자동 지급 알림</div>' +
+      '<div class="sub">학습지 정답률 80%를 넘으면 포인트·경험치가 바로 들어가요. 승인할 것은 없고 여기서 확인만 하면 돼요.</div></div>' +
+      '<div class="ph-a">' + (unread ? '<button class="btn sm gold" data-act="pmarkNotif">모두 확인 (' + unread + ')</button>' : '') +
+      '<button class="btn sm ghost" data-act="pgo" data-view="papprove">승인 ' + S.pending().length + '건</button></div></div>' +
+      (autos.length ? '<div style="display:flex;flex-direction:column;gap:8px">' + autos.map(function (r) {
+        var mm = S.meta(r.childId) || {};
+        return '<div class="req ' + (r.readAt ? 'done' : '') + '">' +
+          '<div class="rl">' +
+            '<div class="rt"><span class="who">' + esc((mm.label ? mm.label + ' ' : '') + (mm.name || r.childId)) + '</span>' +
+              '<b>' + esc(r.subjectName) + ' 「' + esc(r.unitName) + '」</b>' +
+              '<span class="when">' + U.hhmm(r.createdAt) + (r.day && r.day !== S.today() ? ' · ' + U.shortDay(r.day) : '') + '</span></div>' +
+            '<div class="rm"><span class="tag-soft">자동 지급</span>' +
+              esc((r.stage || 1) + '단계 ' + (r.stageName || '') + ' · ' + r.total + '문제 중 ' + r.correct + '문제(' + r.accuracy + '%)') +
+              '<span class="pchip">+' + won(r.p) + 'P</span><span class="xchip">+' + r.xp + 'XP</span>' +
+              '<span class="tag-soft">승인 필요 없음</span></div>' +
+          '</div>' +
+          '<div class="rr">' + (r.readAt ? '<span class="status-tag done">확인함</span>' : '<span class="status-tag wait">새 알림</span>') + '</div>' +
+        '</div>';
+      }).join('') + '</div>' :
+        '<div class="card"><div class="empty"><div class="em">⚡</div>아직 자동 지급 알림이 없어요.<br>학습지에서 정답률 80%를 넘기면 바로 지급되고 여기에 보여요.</div></div>') +
+      (others.length ? '<div class="card pad-lg" style="margin-top:16px"><div class="card-h" style="padding:0 0 8px"><h3>게임·기타 알림</h3></div>' +
+        others.map(function (a) {
+          return '<div class="ledger-row"><span>🎮</span><span class="ld-t">' + esc(a.text) + '</span><span class="ld-d">' + U.hhmm(a.at) + '</span></div>';
+        }).join('') + '</div>' : '') +
+      '<div class="hint" style="margin-top:12px">자동 지급 기록은 아이의 학습 기록·포인트 원장에도 그대로 남아 있어요. 미션·상점 교환은 지금처럼 <button class="linkish" data-act="pgo" data-view="papprove">승인</button>에서 처리해요.</div>';
   };
 
   /* ---------------- 일정 관리 ---------------- */
@@ -203,7 +250,7 @@
           '<div class="set-row"><label>학습지 한 세트 문제 수</label><span class="tinput" style="width:110px"><input type="number" min="1" max="20" value="' + S.state.settings.worksheetPerDay[id] + '" data-change="setNum" data-key="worksheetPerDay"><em>문제</em></span></div>' +
           '<div class="set-row"><label>학습지 1세트 포인트</label><span class="tinput" style="width:110px"><input type="number" min="0" step="10" value="' + reward.p + '" data-change="studyReward" data-key="p"><em>P</em></span></div>' +
           '<div class="set-row"><label>학습지 1세트 경험치</label><span class="tinput" style="width:110px"><input type="number" min="0" step="5" value="' + reward.xp + '" data-change="studyReward" data-key="xp"><em>XP</em></span></div>' +
-          '<div class="hint" style="margin-top:8px">바꾸면 아이 화면에 바로 적용돼요. 미션은 <button class="linkish" data-act="pgo" data-view="pmission">미션 관리</button>에서 추가·수정해요.</div>' +
+          '<div class="hint" style="margin-top:8px">바꾸면 아이 화면에 바로 적용돼요. 학습지 정답률 80%를 넘으면 이 포인트·경험치가 <b>부모 승인 없이 바로</b> 지급돼요. 미션은 <button class="linkish" data-act="pgo" data-view="pmission">미션 관리</button>에서 추가·수정해요.</div>' +
         '</div>' +
         '<div class="card pad-lg"><div class="card-h" style="padding:0 0 6px"><h3>AI 새 문제 만들기</h3><span class="sp"></span>' +
           (gemOn ? '<span class="chip" style="background:#e8f8ee;border-color:#c6ecd6;color:#1a8f4c">연결됨</span>' : '<span class="chip" style="background:#f4f4f6;border-color:#e3e3e8;color:#8b8b96">미설정</span>') +
