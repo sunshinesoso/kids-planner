@@ -141,6 +141,12 @@
         Object.keys(d.equipped).forEach(function (k) {
           if (s.children[id].equipped[k] === undefined) s.children[id].equipped[k] = '';
         });
+        /* v1.9.0: 고글을 '모자' 칸에서 '눈(고글)' 칸으로 분리 — 예전에 모자 칸에 있던 고글을 옮긴다
+           (왕관과 고글을 함께 쓸 수 있게) */
+        if (s.children[id].equipped.hat === 'goggles') {
+          if (!s.children[id].equipped.eyes) s.children[id].equipped.eyes = 'goggles';
+          s.children[id].equipped.hat = '';
+        }
         /* 다이아(D) — v1.8.0 에서 추가. 예전 저장본은 0 에서 시작 */
         if (typeof s.children[id].d !== 'number' || !isFinite(s.children[id].d)) s.children[id].d = 0;
         if (!s.children[id].dGiven || typeof s.children[id].dGiven !== 'object') s.children[id].dGiven = {};
