@@ -63,7 +63,7 @@ with sync_playwright() as p:
     check('배포 사이트 접속', page.title() == '우리 아이 플래너', page.title())
 
     sw = page.evaluate("fetch('sw.js').then(r => r.text())")
-    check('캐시 버전 v1.7.0', "kids-planner-v1.7.0" in sw, sw[:80])
+    check('캐시 버전 v1.9.0', "kids-planner-v1.9.0" in sw, sw[:80])
     check('gen.js 배포됨', page.evaluate("typeof KP.gen === 'object' && typeof KP.gen.make === 'function'"))
     bank = page.evaluate("""() => {
       const out = {};
