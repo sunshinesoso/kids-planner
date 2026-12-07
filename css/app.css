@@ -978,3 +978,7 @@ details.adv[open] > summary::before{content:"▾ "}
   .shop-sec{flex-wrap:wrap;gap:4px 6px}
   .shop-sec .sh-note{flex:1 1 100%;font-size:10.5px}
 }
+
+/* 내 캐릭터 화면 — 공통 렌더러(js/char-renderer.js)가 그린 캐릭터를 상자 높이에 꽉 채운다 */
+.char-holder .adv-char-stage{position:relative;display:block;height:100%;line-height:0}
+.char-holder .adv-char-stage .kp-char{height:100%;display:inline-block}

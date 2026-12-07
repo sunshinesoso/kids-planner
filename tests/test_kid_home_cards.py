@@ -62,7 +62,8 @@ def flows(page, base, tag, mobile=False):
     check('좌측 사이드바 없음', page.locator('.khapp .side').count() == 0)
     check('PC 상단바 없음', mobile or page.locator('.khapp .topbar').count() == 0)
     check('로고 이미지', page.locator('.kh .logo img').count() == 1)
-    check('히어로 캐릭터 파일', 'hero-boy.png' in (page.get_attribute('.kh .hchar', 'src') or ''))
+    check('히어로 캐릭터 파일', page.locator('.kh .adv-hero-bust .kp-char-jihun .kc-body-img').count() == 1 and
+          'char-jihun.png' in (page.get_attribute('.kh .adv-hero-bust .kc-body-img', 'src') or ''))
     check('이름판에 지훈', '지훈' in page.inner_text('.kh .plate'))
     check('경험치 바', page.locator('.kh .xp .track i').count() == 1)
     check('포인트 박스 2줄', page.locator('.kh .pts .row').count() == 2)
@@ -136,7 +137,7 @@ def flows(page, base, tag, mobile=False):
         page.evaluate("KP.go('home')"); page.wait_for_timeout(220)
 
     # 6) 캐릭터 진입 (히어로 이미지) · 설정 모달
-    page.click('.kh .hchar'); page.wait_for_timeout(300)
+    page.click('.kh .adv-hero-bust .kp-char'); page.wait_for_timeout(300)
     check('캐릭터 이미지 → 내 캐릭터', page.evaluate('KP.ui.view') == 'character')
     page.evaluate("KP.go('home')"); page.wait_for_timeout(220)
     page.click('.kh .ktop [data-act="kidSettings"]'); page.wait_for_timeout(250)

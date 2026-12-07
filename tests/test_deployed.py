@@ -56,7 +56,7 @@ with sync_playwright() as p:
     page.click('[data-act="openImport"]'); page.wait_for_timeout(400)
     check('불러오기 모달 입력칸', page.is_visible('#impCode') and page.is_visible('#impConfig'))
     page.click('[data-act="closeModal"]'); page.wait_for_timeout(200)
-    check('부모 → 지훈 → 다온 3단계', page.evaluate("document.querySelectorAll('.auth-steps span').length") == 3)
+    check('부모 → 지훈 → 다온 3단계', page.evaluate("document.querySelectorAll('.adv-steps span').length") == 3)
     fill_step(page, 'nayeong', '1234')
     fill_step(page, 'jihun', '1234')
     fill_step(page, 'daon', '1234')

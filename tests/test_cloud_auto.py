@@ -111,7 +111,7 @@ def desktop(page, base):
     # ---------- 1) 첫 기기 · 빈 서버 → 계정 만들기 ----------
     page.wait_for_selector('#suId', timeout=10000)
     check('[첫 기기] 가족 기록이 없으면 계정 만들기로 안내', page.is_visible('#suId'))
-    check('[첫 기기] 가족 코드가 앱에 내장되어 화면에 보임', 'soso-kids' in page.inner_text('.auth-body'))
+    check('[첫 기기] 가족 코드가 앱에 내장되어 화면에 보임', 'soso-kids' in page.inner_text('.adv-panel'))
     check('[첫 기기] 기본 동기화 상태 칩', page.evaluate("Store.cloud.status") in ('on', 'connecting'))
     shot(page, 'cloud-01-first-setup.png')
 
@@ -191,7 +191,7 @@ def desktop(page, base):
     page.wait_for_timeout(400)
     check('[새 기기] 계정 만들기 대신 로그인 화면', page.query_selector('#suId') is None)
     check('[새 기기] 서버 기록이 있다는 안내', '서버에 가족 기록이 있어요' in page.inner_text('#app'))
-    check('[새 기기] 가족 코드 표시', 'soso-kids' in page.inner_text('.auth-body'))
+    check('[새 기기] 가족 코드 표시', 'soso-kids' in page.inner_text('.adv-panel'))
     shot(page, 'cloud-04-new-device-login.png')
 
     # 틀린 비밀번호 → 서버에서 확인 후 거부

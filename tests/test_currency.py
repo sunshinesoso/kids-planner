@@ -174,9 +174,9 @@ def flows(page, base):
     check('⑥ 히어로 이름판 테두리', home['framed'])
     page.screenshot(path=os.path.join(SHOTS, 'hero-deco-pc.png'), clip={'x': 0, 'y': 0, 'width': 1440, 'height': 490})
     page.evaluate("KP.go('character')"); page.wait_for_timeout(350)
-    ch = page.evaluate("""() => ({tag: (document.querySelector('.char-holder .title-tag') || {}).textContent || '',
+    ch = page.evaluate("""() => ({tag: (document.querySelector('.char-holder .kc-title') || {}).textContent || '',
         framed: !!document.querySelector('.char-holder.framed'),
-        hat: !!document.querySelector('.eq.hat img')})""")
+        hat: !!document.querySelector('.char-holder .kc-hat img')})""")
     check('⑥ 캐릭터에 칭호', '용감한 탐험가' in ch['tag'], ch)
     check('⑥ 캐릭터에 테두리', ch['framed'])
     check('⑥ 캐릭터에 모자', ch['hat'])

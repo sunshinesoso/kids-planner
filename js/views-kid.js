@@ -231,6 +231,9 @@
     var missions = S.missions(id), done = S.doneCount(id), total = missions.length;
     var need = S.xpNeed(c), xpPct = pct(c.xp, need);
     var isGirl = id === 'daon';
+    /* 장착한 펫 — 상체 클립 밖 발치에 따로 세우고, 있으면 이름판을 그만큼 민다(has-pet) */
+    var heroPet = (KP.char && KP.char.item) ? KP.char.item(KP.char.equipped(id).pet) : null;
+    if (heroPet && !heroPet.icon) heroPet = null;
     var preview = KP.session.role === 'parent';
     var unread = S.unread(id).length;
 
@@ -270,7 +273,7 @@
     var engLabel = v.done ? (v.score + ' / ' + v.words.length) : ('0 / ' + v.words.length);
 
     return '' +
-    '<div class="kh">' +
+    '<div class="kh' + (id === 'daon' ? ' kid-daon' : '') + (heroPet ? ' has-pet' : '') + '">' +
       '<section class="stage">' +
         '<div class="top">' +
           '<a class="logo" href="#" data-act="go" data-view="home" aria-label="Kids Planner"><img src="img/logo.png" alt="Kids Planner"></a>' +
@@ -287,7 +290,13 @@
             '<img class="dog" src="img/pet-dog.png" alt="">' +
             '<img class="duck" src="img/pet-duck.png" alt="">' +
           '</div>' +
-          '<img class="hchar' + (isGirl ? ' girl' : '') + '" src="img/hero-' + (isGirl ? 'girl' : 'boy') + '.png" data-act="go" data-view="character" title="내 캐릭터 보기" alt="' + esc(m.name) + ' 캐릭터">' +
+          '<span class="adv-hero-bust">' +
+            ((KP.char && KP.char.render)
+              ? KP.char.render(id, { act: 'go', view: 'character', showTitle: false, noPet: true,
+                  label: (m.name + ' 캐릭터 보기'), alt: (m.name + ' 캐릭터') })
+              : '<img class="hchar' + (isGirl ? ' girl' : '') + '" src="img/hero-' + (isGirl ? 'girl' : 'boy') + '.png" data-act="go" data-view="character" title="내 캐릭터 보기" alt="' + esc(m.name) + ' 캐릭터">') +
+          '</span>' +
+          (heroPet ? '<img class="adv-hero-pet" src="' + heroPet.icon + '" alt="" aria-hidden="true">' : '') +
           '<div class="plate' + (c.equipped && c.equipped.frame ? ' framed' : '') + '">' +
             '<div class="nm">' + esc(m.name) + '<i>👑</i></div>' +
             '<div class="sub">' + esc(String(m.grade).replace(/^초(\d)$/, '초등 $1학년')) + '</div>' +
@@ -940,7 +949,7 @@
   /* 코인(P) = 자주 모이는 활동 보상 → 게임시간·장비 · 다이아(D) = 어려운 걸 해냈을 때 → 꾸미기·칭호 */
   var SHOP_GROUP = {
     game: 'game', weapon: 'gear', armor: 'gear',
-    hat: 'deco', outfit: 'deco', title: 'deco', frame: 'deco'
+    hat: 'deco', eyes: 'deco', outfit: 'deco', title: 'deco', frame: 'deco'
   };
   function shopBtn(it, c) {
     var owned = it.kind === 'item' && c.inventory.indexOf(it.id) >= 0;
@@ -1051,36 +1060,11 @@
     KP.render();
   };
 
-  /* ---------------- 캐릭터 ---------------- */
-  function equippedOverlay(c) {
-    var eq = c.equipped, out = '';
-    function itemOf(id) { return S.state.shop.filter(function (i) { return i.id === id; })[0]; }
-    if (eq.cape) {
-      var cape = itemOf(eq.cape);
-      if (cape) out += '<div class="eq cape ' + (eq.cape === 'wings' ? 'wings' : 'cloth') + '"><img src="' + cape.icon + '" alt=""></div>';
-    }
-    if (eq.armor) {
-      var ar = itemOf(eq.armor);
-      if (ar) out += '<div class="eq armor"><img src="' + ar.icon + '" alt=""></div>';
-    }
-    if (eq.hat && !(c.id === 'daon' && eq.hat === 'crown')) {
-      var hat = itemOf(eq.hat);
-      if (hat) out += '<div class="eq hat ' + (eq.hat === 'bunny' ? 'bunny' : eq.hat === 'goggles' ? 'goggles' : '') + '"><img src="' + hat.icon + '" alt=""></div>';
-    }
-    if (eq.weapon) {
-      var wp = itemOf(eq.weapon);
-      if (wp) out += '<div class="eq weapon ' + eq.weapon + '"><img src="' + wp.icon + '" alt=""></div>';
-    }
-    if (eq.pet) {
-      var pet = itemOf(eq.pet);
-      if (pet) out += '<div class="eq pet"><img src="' + pet.icon + '" alt=""></div>';
-    }
-    return out;
-  }
-
+  /* ---------------- 캐릭터 ----------------
+     꾸미기 그림은 공통 렌더러(js/char-renderer.js)가 그린다 — 로그인·히어로와 같은 모양. */
   KP.views.kidCharacter = function () {
     var id = KP.activeChild(), c = S.child(id), m = S.meta(id);
-    var slots = [['hat', '모자'], ['outfit', '옷 색'], ['title', '칭호'], ['frame', '테두리'],
+    var slots = [['hat', '모자'], ['eyes', '고글'], ['outfit', '옷 색'], ['title', '칭호'], ['frame', '테두리'],
                  ['weapon', '무기'], ['armor', '갑옷'], ['cape', '망토·날개'], ['pet', '펫']];
     var equippedCount = Object.keys(c.equipped).filter(function (k) { return c.equipped[k]; }).length;
     return '' +
@@ -1093,9 +1077,11 @@
           '<div class="stage-tag">잔디 언덕 · ' + m.name + '의 무대</div>' +
           '<div class="stage-lv"><span class="lv">LV.' + c.level + '</span><span class="chip">' + m.grade + '</span></div>' +
           '<div class="char-holder' + ((c.equipped && c.equipped.frame) ? ' framed' : '') + '">' +
-            '<img class="hero-img" src="' + m.hero + '" alt=""' + (khItem(c.equipped && c.equipped.outfit).tint ? ' style="filter:' + khItem(c.equipped && c.equipped.outfit).tint + '"' : '') + '>' +
-            (khItem(c.equipped && c.equipped.title).title ? '<span class="title-tag">🏅 ' + esc(khItem(c.equipped && c.equipped.title).title) + '</span>' : '') +
-            equippedOverlay(c) + '</div>' +
+            '<span class="adv-char-stage">' +
+              ((KP.char && KP.char.render)
+                ? KP.char.render(id, { showTitle: true, alt: (m.name + ' 캐릭터') })
+                : '<img class="hero-img" src="' + m.hero + '" alt="">') +
+            '</span></div>' +
         '</div>' +
         '<div style="display:flex;flex-direction:column;gap:12px">' +
           '<div class="card pad"><div class="card-h" style="padding:0 0 8px"><h3>부위별 장착</h3><span class="sp"></span><span class="hint">탭해서 장착/해제</span></div>' +

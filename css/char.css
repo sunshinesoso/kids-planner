@@ -1,0 +1,78 @@
+/* ============================================================
+   공통 캐릭터 렌더러 스타일 — KP.char.render() 가 그리는 조각들
+   어느 화면에 놓아도 같은 모양이 되도록 여기서만 모양을 정한다.
+   ============================================================ */
+
+/* 상자: 높이만 정하면 원본 그림 비율대로 너비가 따라온다 */
+.kp-char{
+  position:relative; display:inline-block; height:260px; vertical-align:bottom;
+  width:auto; line-height:0; isolation:isolate;
+}
+.kp-char-jihun{aspect-ratio:590 / 900}
+.kp-char-daon{aspect-ratio:628 / 900}
+.kp-char[data-act]{cursor:pointer}
+.kp-char[data-act]:focus-visible{outline:3px solid #ffd257;outline-offset:4px;border-radius:10px}
+
+.kp-char .kc-body{position:absolute;inset:0;z-index:2;display:block}
+.kp-char .kc-body-img{height:100%;width:100%;object-fit:contain;object-position:center bottom;
+  image-rendering:auto;user-select:none;-webkit-user-drag:none}
+.kp-char .kc-outfit-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;
+  user-select:none;-webkit-user-drag:none;pointer-events:none}
+
+/* 꾸미기 조각 공통 */
+.kp-char .kc-layer{position:absolute;z-index:3;pointer-events:none;display:block}
+.kp-char .kc-layer img{display:block;width:100%;height:auto;image-rendering:pixelated;
+  filter:drop-shadow(0 3px 2px rgba(10,26,18,.28))}
+.kp-char .kc-armor img,.kp-char .kc-cape img{width:100%;height:100%;object-fit:contain}
+.kp-char .kc-weapon img,.kp-char .kc-pet img{width:auto;height:100%;object-fit:contain}
+
+/* 모자 — 머리 위 */
+.kp-char .kc-hat{transform:translateX(-50%);z-index:6;filter:drop-shadow(0 2px 2px rgba(10,26,18,.35))}
+.kp-char .kc-hat img{filter:none}
+/* 토끼 머리띠는 귀가 길어서 조금 위로 */
+.kp-char .kc-hat-bunny{transform:translateX(-50%) translateY(-4%)}
+/* 무지개 왕관은 위로 살짝 */
+.kp-char .kc-hat-diaHat{transform:translateX(-50%) translateY(-12%)}
+
+/* 고글 — 눈 위 */
+.kp-char .kc-eyes{transform:translateX(-50%);z-index:6}
+
+/* 옷 색은 본체 그림에 필터로 — render() 가 인라인 filter 로 넣는다 */
+
+/* 갑옷 — 가슴 */
+.kp-char .kc-armor{transform:translateX(-50%);z-index:4;opacity:.97}
+
+/* 망토·날개 — 몸 뒤 */
+.kp-char .kc-cape{transform:translateX(-50%);z-index:1;opacity:.95}
+.kp-char .kc-cape-wings,.kp-char .kc-cape-cloudWings{opacity:.9}
+
+/* 무기 — 오른손 근처 */
+.kp-char .kc-weapon{transform:translate(-50%,0) rotate(8deg);z-index:5}
+/* 지훈이는 그림을 좌우 반전해 왼손에 쥐므로 기울기도 반대로 */
+.kp-char-jihun .kc-weapon{transform:translate(-50%,0) rotate(-8deg)}
+
+/* 펫 — 발치 옆 */
+.kp-char .kc-pet{z-index:7}
+.kp-char .kc-pet img{filter:drop-shadow(0 4px 3px rgba(10,26,18,.3))}
+
+/* 칭호 — 머리 위 금색 띠 */
+.kp-char .kc-title{position:absolute;z-index:8;transform:translate(-50%,-100%);white-space:nowrap;
+  font-size:12px;line-height:1.5;font-weight:900;color:#5a3a00;letter-spacing:-.2px;padding:2px 9px 3px;border-radius:999px;
+  background:linear-gradient(180deg,#fff3c4,#ffcd4a);border:1.5px solid #a87400;
+  box-shadow:inset 0 1px 0 #fff8dc,0 2px 0 rgba(80,50,0,.35)}
+
+/* 무지개 테두리 — 캐릭터 뒤로 번지는 빛 + 반짝이 */
+.kp-char .kc-spark{position:absolute;inset:0;z-index:8;pointer-events:none;
+  background:
+    radial-gradient(circle at 12% 16%,#fff 0 1.6px,transparent 2px),
+    radial-gradient(circle at 86% 28%,#fff6b0 0 2px,transparent 2.4px),
+    radial-gradient(circle at 78% 78%,#d8f7ff 0 1.8px,transparent 2.2px),
+    radial-gradient(circle at 22% 66%,#ffe6f6 0 1.4px,transparent 1.8px);
+  opacity:.9;animation:kcp-twinkle 2.4s ease-in-out infinite alternate}
+
+@keyframes kcp-glow{from{opacity:.42;transform:scale(.97)}to{opacity:.66;transform:scale(1.02)}}
+@keyframes kcp-twinkle{from{opacity:.25}to{opacity:1}}
+
+@media (prefers-reduced-motion: reduce){
+  .kp-char .kc-spark{animation:none}
+}

@@ -47,7 +47,7 @@
   function defaultChild(id) {
     return {
       id: id, p: 0, xp: 0, d: 0, level: 1,
-      inventory: [], equipped: { hat: '', weapon: '', armor: '', cape: '', pet: '', outfit: '', title: '', frame: '' },
+      inventory: [], equipped: { hat: '', eyes: '', weapon: '', armor: '', cape: '', pet: '', outfit: '', title: '', frame: '' },
       dGiven: {},
       game: { granted: 0, sessions: [], running: null },
       vocab: { pos: 0 }, hanja: { pos: 0 }, hanja2: hjDefault(),

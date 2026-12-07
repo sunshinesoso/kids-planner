@@ -44,8 +44,8 @@ def desktop(page, base):
     # ---------- 1. 첫 실행 온보딩 ----------
     page.screenshot(path=os.path.join(SHOTS, 'acct-01-setup-parent.png'))
     check('첫 실행: 계정 만들기 화면', page.is_visible('#suId'))
-    check('첫 단계는 부모 계정', '부모' in page.inner_text('.auth-body'))
-    check('단계 표시 3개', page.evaluate("document.querySelectorAll('.auth-steps span').length") == 3)
+    check('첫 단계는 부모 계정', '부모' in page.inner_text('.adv-panel'))
+    check('단계 표시 3개', page.evaluate("document.querySelectorAll('.adv-steps span').length") == 3)
 
     # 중복 아이디 거부
     page.fill('#suId', 'nayeong'); page.fill('#suPw', '1111'); page.fill('#suPw2', '1111')
@@ -60,7 +60,7 @@ def desktop(page, base):
     # 정상 입력
     page.fill('#suPw', '2222'); page.fill('#suPw2', '2222')
     page.click('[data-act="setupNext"]'); page.wait_for_timeout(250)
-    check('두 번째 단계는 둘째 다온', '다온' in page.inner_text('.auth-body'))
+    check('두 번째 단계는 둘째 다온', '다온' in page.inner_text('.adv-panel'))
     page.screenshot(path=os.path.join(SHOTS, 'acct-02-setup-step2.png'))
     fill_step(page, 'daon', '3333')
 
@@ -184,8 +184,8 @@ def migration(page, base):
         }));
       }""")
     page.reload(wait_until='networkidle'); page.wait_for_timeout(400)
-    check('기존 계정: 부모는 유지, 첫째부터 설정', page.is_visible('#suId') and '지훈' in page.inner_text('.auth-body'))
-    check('기존 계정: 단계 2개', page.evaluate("document.querySelectorAll('.auth-steps span').length") == 2)
+    check('기존 계정: 부모는 유지, 첫째부터 설정', page.is_visible('#suId') and '지훈' in page.inner_text('.adv-panel'))
+    check('기존 계정: 단계 2개', page.evaluate("document.querySelectorAll('.adv-steps span').length") == 2)
     s = st(page)
     check('기존 가족 아이디가 부모 계정으로 이관', (s.get('accounts') or {}).get('parent', {}).get('id') == 'old_family')
     fill_step(page, 'jh11', '2222')

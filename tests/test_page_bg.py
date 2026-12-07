@@ -170,7 +170,7 @@ def flows_pc(page, base):
         check('상단 메뉴 %s → %s' % (label, view), page.evaluate('KP.ui.view') == view,
               page.evaluate('KP.ui.view'))
         page.evaluate("KP.go('home')"); page.wait_for_timeout(180)
-    for sel, view, name in [('.kh .hchar', 'character', '캐릭터'),
+    for sel, view, name in [('.kh .adv-hero-bust .kp-char', 'character', '캐릭터'),
                             ('.kh .q:has-text("학습 기록")', 'growth', '학습 기록'),
                             ('.kh .q:has-text("게임 시간")', 'game', '게임 시간'),
                             ('.kh .ktop [data-act="go"][data-view="notifications"]', 'notifications', '알림'),

@@ -125,7 +125,7 @@
     if (!app) return;
     stopTimer();
     try {
-      if (KP.ui.mode === 'auth') { app.innerHTML = authScreen(); }
+      if (KP.ui.mode === 'auth') { app.innerHTML = authScreen(); bindAuth(); }
       else {
         /* 아이 계정은 자기 화면에만 머무름 */
         if (KP.ui.mode === 'kid' && KP.session.role && KP.session.role !== 'parent') {
@@ -177,25 +177,63 @@
     }
   };
 
-  /* ---------------- 로그인 / 계정 만들기 ---------------- */
-  function authShell(inner) {
-    return '<div class="auth-screen"><div class="auth-card">' +
-      '<div class="auth-hero"><div class="auth-sign"><div class="cloudlogo">우리 아이 <span>플래너</span></div></div></div>' +
-      '<div class="auth-body">' + cloudLine() + inner +
-        '<div style="margin-top:16px;border-top:1px dashed #e2d8fa;padding-top:12px">' +
-          '<button class="btn ghost" style="width:100%" data-act="openImport">📥 다른 가족 코드로 불러오기</button>' +
-          '<div class="auth-note" style="margin-top:8px;text-align:center;line-height:1.6">☁️ 가족 코드 <b>' + esc(cloudCode()) + '</b>와 Firebase 설정은 앱에 이미 들어 있어요.<br>아이디·비밀번호만 넣으면 다른 기기의 기록이 그대로 따라와요.</div>' +
-        '</div>' +
-      '</div></div></div>';
+  /* ---------------- 로그인 / 계정 만들기 ----------------
+     새 디자인(모험의 시작): 배경 사진 위에 나무 간판·돌기둥 랜턴 카드를 얹고,
+     왼쪽 지훈이·오른쪽 다온이가 로그인 창을 마주 본다. 두 아이는 공통 캐릭터 렌더러
+     (js/char-renderer.js)로 그려서 상점에서 산 꾸미기가 로그인 화면에도 그대로 보인다. */
+  var AIC = {
+    user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c1.4-3.6 4.2-5.2 7.5-5.2s6.1 1.6 7.5 5.2"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><circle cx="12" cy="15.5" r="1.4" fill="currentColor" stroke="none"/></svg>',
+    eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3.2"/></svg>',
+    eyeOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4l16 16"/><path d="M9.6 6.4A9.9 9.9 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3.3 4"/><path d="M6.2 8.2A16.6 16.6 0 0 0 2.5 12S6 18 12 18c1 0 1.9-.2 2.7-.5"/><path d="M9.9 9.9a3.2 3.2 0 0 0 4.3 4.3"/></svg>',
+    key: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="8" r="4"/><path d="M11 11l8.5 8.5M16.5 16.5 19 14M14 14l2-2"/></svg>',
+    shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3.2 20 6v5.4c0 4.6-3.3 7.7-8 9.4-4.7-1.7-8-4.8-8-9.4V6l8-2.8Z"/><circle cx="12" cy="10.6" r="2.1"/><path d="M8.6 16.4c.7-1.7 1.9-2.5 3.4-2.5s2.7.8 3.4 2.5"/></svg>'
+  };
+
+  /* 공통 캐릭터 렌더러가 없으면(구 캐시) 예전 그림으로 대신한다 */
+  function charHTML(id, opts) {
+    if (KP.char && typeof KP.char.render === 'function') return KP.char.render(id, opts || {});
+    return '<img src="img/hero-' + (id === 'daon' ? 'girl' : 'boy') + '.png" alt="" style="height:' +
+      ((opts && opts.h) || 260) + 'px">';
+  }
+  function petOr(id, fallback, cls) {
+    var eq = KP.char ? KP.char.equipped(id) : {};
+    var pet = KP.char ? KP.char.item(eq.pet) : null;
+    if (pet && pet.icon) return '<img class="' + cls + ' adv-pet" src="' + pet.icon + '" alt="">';
+    return '<img class="' + cls + '" src="' + fallback + '" alt="">';
   }
 
-  function probeScreen() {
-    return authShell(
-      '<div class="cloud-check"><div class="cc-ic">☁️</div>' +
-      '<div class="auth-h" style="margin-top:2px">가족 데이터를 확인하고 있어요</div>' +
-      '<div class="auth-note">서버(soso-home)에 저장된 가족 기록이 있는지 먼저 살펴봐요.<br>기록이 있으면 계정을 새로 만들지 않고 바로 로그인해요.</div>' +
-      '<div class="cc-bar"><i></i></div></div>'
-    );
+  function advShell(inner) {
+    return '<div class="adv-auth">' +
+      '<div class="adv-scene">' +
+        '<div class="adv-side adv-left" aria-hidden="true"><div class="adv-group">' +
+          '<img class="adv-chest" src="img/chest.png" alt="">' +
+          '<div class="adv-kid">' + charHTML('jihun', { showTitle: false, noPet: true, alt: '지훈 캐릭터' }) + '</div>' +
+          petOr('jihun', 'img/pet-dog.png', 'adv-dog') +
+        '</div></div>' +
+        '<div class="adv-center">' +
+          '<a class="adv-logo" href="#" data-act="advReload" aria-label="Kids Planner"><img src="img/logo.png" alt="Kids Planner"></a>' +
+          '<div class="adv-banner"><b>우리 아이의 학습 모험 월드</b></div>' +
+          '<div class="adv-card">' +
+            '<span class="adv-pillar l" aria-hidden="true"><i class="adv-lantern"><b class="rf"></b><b class="bs"></b></i></span>' +
+            '<span class="adv-pillar r" aria-hidden="true"><i class="adv-lantern"><b class="rf"></b><b class="bs"></b></i></span>' +
+            '<div class="adv-panel" data-auth-body>' + inner + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="adv-side adv-right" aria-hidden="true"><div class="adv-group">' +
+          '<div class="adv-kid">' + charHTML('daon', { showTitle: false, noPet: true, alt: '다온 캐릭터' }) + '</div>' +
+          petOr('daon', 'img/pet-duck.png', 'adv-duck') +
+        '</div></div>' +
+        '<div class="adv-ground" aria-hidden="true"></div>' +
+      '</div></div>';
+  }
+
+  function advSyncLine() {
+    var info = cloudChipInfo();
+    var on = info.state === 'on' || info.state === 'warn';
+    return '<div class="adv-sync"><span class="dot' + (on ? '' : ' off') + '"></span>' + esc(info.text) +
+      '<code>' + esc(cloudCode()) + '</code><span style="color:#c2ad8b">·</span>' +
+      '<button type="button" class="adv-import" data-act="openImport">다른 가족 코드로 불러오기</button></div>';
   }
 
   function authScreen() {
@@ -203,7 +241,7 @@
     if (!missing.length) return loginScreen();
     if (KP.ui.authView === 'setup') return setupScreen();
     if (KP.ui.authView === 'login') return loginScreen();
-    /* 부모·류 계정이 있으면 로그인 화면 + 만들기 안내(둘째만 빠진 경우) */
+    /* 부모·첫째 계정이 있으면 로그인 화면 + 만들기 안내(둘째만 빠진 경우) */
     if (missing.indexOf('parent') < 0 && missing.indexOf('jihun') < 0) return loginScreen();
     if (KP.ui.authProbe === 'checking') return probeScreen();
     if (KP.ui.authProbe === 'none') { KP.ui.authView = 'setup'; return setupScreen(); }
@@ -211,36 +249,63 @@
     return loginScreen();
   }
 
+  function probeScreen() {
+    return advShell(
+      '<div class="adv-title"><span class="crown" aria-hidden="true">☁️</span>가족 기록을 찾는 중…</div>' +
+      '<div class="adv-sub">서버(soso-home)에 저장된 가족 기록이 있는지 살펴봐요</div>' +
+      '<div class="adv-progress"><div class="adv-cc">☁️</div><div class="adv-bar"><i></i></div>' +
+      '<div class="adv-note">기록이 있으면 계정을 새로 만들지 않고 바로 로그인해요</div></div>' +
+      advSyncLine()
+    );
+  }
+
   function loginScreen() {
-    var banner = '';
+    var probeNote = '';
     if (KP.ui.authProbe === 'found') {
-      banner = '<div class="auth-note" style="text-align:left;background:#eafaf0;border:1px solid #c6ecd6;border-radius:10px;padding:9px 11px">☁️ 서버에 가족 기록이 있어요' +
+      probeNote = '<div class="adv-note good">☁️ 서버에 가족 기록이 있어요' +
         (KP.ui.remoteAccounts ? ' (계정 ' + KP.ui.remoteAccounts + '개)' : '') +
-        '. 아이디·비밀번호를 넣으면 이 기기로 자동으로 내려와요.</div>';
+        ' · 아이디를 넣으면 이 기기로 내려와요</div>';
     } else if (KP.ui.authProbe === 'error') {
       var perr = String(KP.ui.probeError || '');
       var isRule = /규칙|permission/i.test(perr);
-      banner = '<div class="auth-note" style="text-align:left;background:#fff8ea;border:1px solid #f2e2bc;border-radius:10px;padding:9px 11px">☁️ 서버에 연결하지 못했어요' +
+      probeNote = '<div class="adv-note warn">☁️ 서버에 연결하지 못했어요' +
         (perr ? ' · ' + esc(perr.replace(' 아래 규칙을 콘솔에 게시해 주세요.', '')) : '') + '<br>' +
-        (isRule ? '부모 기기에서 <b>설정 → 기기 간 자동 동기화</b>의 규칙을 게시하면 이 기기도 바로 연결돼요.<br>' : '') +
-        '이미 계정이 있다면 그대로 로그인해 보세요.</div>';
+        (isRule ? '보호자 기기에서 설정 → 기기 간 자동 동기화의 규칙을 게시하면 바로 연결돼요.<br>' : '') +
+        '이미 계정이 있으면 그대로 로그인해 보세요.</div>';
     }
-    return authShell(
-      '<div class="auth-h">로그인</div>' + banner +
-      (function () {
-        var miss = S.accountsMissing().filter(function (w) { return w !== 'parent'; });
-        if (!miss.length) return '';
-        return '<div class="auth-note" style="text-align:left;background:#fff8ea;border:1px solid #f2e2bc;border-radius:10px;padding:9px 11px">⚠️ 이 기기에 아직 없는 계정: <b>' + miss.map(function (w) { return esc(S.meta(w).name); }).join(' · ') + '</b><br>그 계정은 로그인되지 않아요. 부모 계정으로 들어가 <b>설정 → 계정 관리</b>에서 아이디·비밀번호를 정해 만들면 바로 들어갈 수 있어요.</div>';
-      })() +
-      '<div class="auth-note" style="text-align:left;background:#f4efff;border:1px solid #e2d8fa;border-radius:10px;padding:9px 11px">' +
-        '부모·아이 계정이 따로 있어요. 아이디와 비밀번호를 넣으면 그 화면으로 바로 들어가요.<br>' +
-        '<b>부모</b>는 승인·관리 · <b>' + esc(S.meta('jihun').name + '·' + S.meta('daon').name) + '</b>은 자기 화면만 볼 수 있어요.</div>' +
-      '<div class="field"><label>아이디</label><input class="input" id="loginId" autocomplete="username" placeholder="아이디"></div>' +
-      '<div class="field"><label>비밀번호</label><input class="input" id="loginPw" type="password" autocomplete="current-password" placeholder="비밀번호"></div>' +
-      '<div id="loginErr"></div>' +
-      '<button class="btn wide" data-act="doLogin">로그인</button>' +
-      '<div class="auth-note">비밀번호를 잊었어요? 부모 계정으로 들어가 설정 → 계정 관리에서 다시 정할 수 있어요.</div>' +
-      '<div style="text-align:center;margin-top:6px"><button class="linkish" data-act="authShowSetup">＋ ' + (S.accountsMissing().length ? '빠진 계정 만들기' : '이 기기에서 새 가족 계정 만들기') + '</button></div>'
+    var miss = S.accountsMissing().filter(function (w) { return w !== 'parent'; });
+    var missNote = miss.length
+      ? '<div class="adv-note warn">⚠️ 이 기기에 아직 없는 계정: <b>' + miss.map(function (w) {
+          return esc(S.meta(w).name);
+        }).join(' · ') + '</b> — 보호자 계정으로 들어가 설정 → 계정 관리에서 만들 수 있어요</div>'
+      : '';
+
+    return advShell('' +
+      '<div class="adv-title"><span class="crown" aria-hidden="true">👑</span>모험을 시작할까요?<span class="crown" aria-hidden="true">👑</span></div>' +
+      '<div class="adv-sub">공부하고, 미션을 완료하고, 보상을 모아봐요!</div>' +
+      '<div class="adv-form" role="form" aria-label="로그인">' +
+        '<div class="adv-input">' + AIC.user +
+          '<input id="loginId" autocomplete="username" placeholder="아이디를 입력하세요" aria-label="아이디">' +
+        '</div>' +
+        '<div class="adv-input">' + AIC.lock +
+          '<input id="loginPw" type="password" autocomplete="current-password" placeholder="비밀번호를 입력하세요" aria-label="비밀번호">' +
+          '<button type="button" class="adv-eye" id="advEye" aria-label="비밀번호 보기" aria-pressed="false">' + AIC.eye + '</button>' +
+        '</div>' +
+        '<div id="loginErr" role="alert"></div>' +
+        '<button type="button" class="adv-go" data-act="doLogin"><span class="tri" aria-hidden="true"></span>모험 시작하기</button>' +
+      '</div>' +
+      '<div class="adv-links">' +
+        '<button type="button" data-act="advFindId">아이 계정 찾기</button><span>|</span>' +
+        '<button type="button" data-act="advFindPw">비밀번호 찾기</button>' +
+      '</div>' +
+      '<div class="adv-two">' +
+        '<button type="button" class="adv-btn yellow" data-act="advCreate">' + AIC.key +
+          (S.accountsMissing().length ? '빠진 계정 만들기' : '계정 만들기') + '</button>' +
+        '<button type="button" class="adv-btn blue" data-act="advParentLogin">' + AIC.shield + '보호자 로그인</button>' +
+      '</div>' +
+      '<div class="adv-note" id="advHint">아이와 보호자 계정이 따로 있어요 · 보호자는 승인·관리 · <b>' +
+        esc(S.meta('jihun').name + '·' + S.meta('daon').name) + '</b>는 자기 화면만 볼 수 있어요</div>' +
+      probeNote + missNote + advSyncLine()
     );
   }
 
@@ -249,6 +314,7 @@
     if (KP.ui.setupStep >= roles.length) KP.ui.setupStep = 0;
     var step = KP.ui.setupStep || 0;
     var role = roles[step];
+    if (!role) return loginScreen();
     var info = roleInfo(role);
     var draft = (KP.ui.setup && KP.ui.setup[role]) || {};
     var existing = S.account(role);
@@ -256,25 +322,53 @@
     var fresh = roles.length === 3 && step === 0;
     var steps = roles.map(function (r, i) {
       var cls = i < step ? 'done' : i === step ? 'on' : '';
-      return '<span class="' + cls + '">' + (i + 1) + '. ' + roleInfo(r).short + '</span>';
+      return '<span class="' + cls + '">' + (i + 1) + '. ' + esc(roleInfo(r).short) + '</span>';
     }).join('');
-    return authShell(
-      '<div class="auth-steps">' + steps + '</div>' +
-      (KP.ui.authProbe === 'found' ? '<div style="text-align:right;margin-top:-4px"><button class="linkish" data-act="authShowLogin">← 서버에 있는 계정으로 로그인</button></div>' : '') +
-      '<div class="auth-h">' + (fresh ? '가족 계정 3개 만들기' : '계정 만들기') + '</div>' +
-      '<div class="auth-note" style="text-align:left">' +
-        (fresh ? '부모·첫째·둘째 계정을 차례로 만들어요. ' : '') +
-        info.icon + ' <b>' + esc(info.label) + '</b> 계정의 아이디와 비밀번호를 정해 주세요.</div>' +
-      '<div class="field"><label>' + esc(info.label) + ' 아이디</label><input class="input" id="suId" value="' + esc(sugId) + '" placeholder="영문·숫자 4자 이상" autocomplete="off"></div>' +
-      '<div class="field"><label>비밀번호</label><input class="input" id="suPw" type="password" value="' + esc(draft.pw || '') + '" placeholder="4자 이상" autocomplete="new-password"></div>' +
-      '<div class="field"><label>비밀번호 확인</label><input class="input" id="suPw2" type="password" value="' + esc(draft.pw || '') + '" placeholder="한 번 더" autocomplete="new-password"></div>' +
-      '<div id="suErr"></div>' +
-      '<div class="btnrow">' +
-        (step > 0 ? '<button class="btn ghost" data-act="setupBack">이전</button>' : '') +
-        '<button class="btn green" style="flex:1" data-act="setupNext">' + (step === roles.length - 1 ? '계정 만들기 완료' : '다음') + '</button>' +
+
+    return advShell('' +
+      '<div class="adv-title"><span class="crown" aria-hidden="true">👑</span>' + (fresh ? '가족 계정 만들기' : '계정 만들기') + '</div>' +
+      '<div class="adv-sub">' + esc(info.label) + ' 계정의 아이디와 비밀번호를 정해 주세요</div>' +
+      '<div class="adv-steps">' + steps + '</div>' +
+      '<div class="adv-form">' +
+        '<div class="adv-field"><label for="suId">' + esc(info.label) + ' 아이디</label>' +
+          '<div class="adv-input">' + AIC.user +
+            '<input id="suId" value="' + esc(sugId) + '" placeholder="영문·숫자 4자 이상" autocomplete="off">' +
+          '</div></div>' +
+        '<div class="adv-field"><label for="suPw">비밀번호</label>' +
+          '<div class="adv-input">' + AIC.lock +
+            '<input id="suPw" type="password" value="' + esc(draft.pw || '') + '" placeholder="4자 이상" autocomplete="new-password">' +
+          '</div></div>' +
+        '<div class="adv-field"><label for="suPw2">비밀번호 확인</label>' +
+          '<div class="adv-input">' + AIC.lock +
+            '<input id="suPw2" type="password" value="' + esc(draft.pw || '') + '" placeholder="한 번 더" autocomplete="new-password">' +
+          '</div></div>' +
+        '<div id="suErr" role="alert"></div>' +
+        '<div class="adv-two">' +
+          (step > 0 ? '<button type="button" class="adv-btn yellow" data-act="setupBack">← 이전</button>' : '') +
+          '<button type="button" class="adv-btn blue" data-act="setupNext" style="grid-column:' + (step > 0 ? 'auto' : '1 / -1') + '">' +
+            (step === roles.length - 1 ? '계정 만들기 완료' : '다음') + '</button>' +
+        '</div>' +
       '</div>' +
-      '<div class="auth-note">아이디는 서로 겹치지 않게 정해 주세요. 비밀번호는 해시로만 저장돼요.</div>'
+      '<div class="adv-links"><button type="button" data-act="authShowLogin">← 이미 계정이 있어요 (로그인)</button></div>' +
+      '<div class="adv-note">아이디는 서로 겹치지 않게 정해 주세요 · 비밀번호는 해시로만 저장돼요</div>' +
+      advSyncLine()
     );
+  }
+
+  /* 비밀번호 보기 토글 — 로그인 화면을 그릴 때마다 다시 붙인다 */
+  function bindAuth() {
+    var eye = document.getElementById('advEye');
+    var pw = document.getElementById('loginPw');
+    if (!eye || !pw || eye.getAttribute('data-bound') === '1') return;
+    eye.setAttribute('data-bound', '1');
+    eye.addEventListener('click', function () {
+      var on = pw.type === 'password';
+      pw.type = on ? 'text' : 'password';
+      eye.classList.toggle('on', on);
+      eye.setAttribute('aria-pressed', on ? 'true' : 'false');
+      eye.innerHTML = on ? AIC.eyeOff : AIC.eye;
+      pw.focus();
+    });
   }
 
   function setupDraftSave(role) {
@@ -376,7 +470,7 @@
     function busy(on, label) {
       if (!btn) return;
       btn.disabled = !!on;
-      btn.textContent = on ? (label || '확인 중…') : '로그인';
+      btn.textContent = on ? (label || '확인 중…') : '모험 시작하기';
     }
     if (!id || !pw) return fail('아이디와 비밀번호를 입력해 주세요.');
     busy(true);
@@ -648,6 +742,52 @@
     setupNext: function () { KP.setupNext(); },
     setupBack: function () { KP.setupBack(); },
     doLogin: function () { KP.doLogin(); },
+    advReload: function () { KP.ui.authView = 'login'; KP.render(); },
+    advCreate: function () {
+      if (S.accountsMissing().length) { KP.ui.authView = 'setup'; KP.ui.setupStep = 0; KP.render(); return; }
+      U.modal({
+        title: '👨‍👩‍👧‍👦 계정 만들기',
+        body: '<div class="hint" style="line-height:1.7">이 기기에는 부모·' + esc(S.meta('jihun').name + '·' + S.meta('daon').name) +
+          ' 계정 3개가 이미 있어요.<br>빠진 계정이 있으면 <b>보호자 계정으로 로그인 → 설정 → 계정 관리</b>에서 아이디와 비밀번호를 새로 정할 수 있어요.</div>',
+        footer: '<button class="btn ghost" data-act="closeModal">닫기</button><button class="btn" data-act="advParentLogin">보호자 로그인</button>'
+      });
+    },
+    advParentLogin: function () {
+      var hint = document.getElementById('advHint');
+      if (hint) {
+        hint.className = 'adv-note good';
+        hint.innerHTML = '🛡️ <b>보호자 계정</b> 아이디와 비밀번호를 넣으면 승인·관리 화면으로 들어가요';
+      }
+      var id = document.getElementById('loginId');
+      if (id) id.focus();
+    },
+    advFindId: function () {
+      var rows = ['parent', 'jihun', 'daon'].map(function (w) {
+        var a = S.account(w);
+        var m = S.meta(w);
+        var name = w === 'parent' ? '보호자' : m.name;
+        return '<div class="acct-row"><b style="min-width:64px">' + esc(name) + '</b>' +
+          (a ? '<span style="font-weight:900;color:#3b2a66">' + esc(a.id) + '</span>'
+             : '<span class="hint">이 기기에는 아직 없어요</span>') + '</div>';
+      }).join('');
+      U.modal({
+        title: '🔎 이 기기에 있는 계정',
+        body: rows + '<div class="hint" style="margin-top:10px;line-height:1.6">비밀번호는 보여 줄 수 없어요. 아이디가 기억나지 않으면 보호자 계정으로 들어가 <b>설정 → 계정 관리</b>에서 확인해 주세요.</div>',
+        footer: '<button class="btn ghost" data-act="closeModal">닫기</button>'
+      });
+    },
+    advFindPw: function () {
+      U.modal({
+        title: '🔑 비밀번호를 잊었어요',
+        body: '<div class="hint" style="line-height:1.75">' +
+          '① <b>보호자 계정</b>으로 들어가면 <b>설정 → 계정 관리</b>에서 아이 계정의 비밀번호를 새로 정할 수 있어요.<br>' +
+          '② 아이 비밀번호만 잊었다면 보호자 계정으로 위 방법을 쓰면 돼요.<br>' +
+          '③ 보호자 비밀번호까지 잊었다면 이 기기에서는 다시 정할 수 없어요. 가족 기록은 서버에 그대로 남아 있어요.</div>' +
+          '<div class="notice"><div>☁️ 기록은 지워지지 않아요 — 다시 들어오면 학습 기록·포인트가 그대로예요</div></div>',
+        footer: '<button class="btn ghost" data-act="closeModal">닫기</button>' +
+          '<button class="btn" data-act="openImport">다른 가족 코드로 불러오기</button>'
+      });
+    },
     switchToKid: function (d) { KP.viewAsKid(d.id); },
     pickParent: function () { KP.pickParent(); },
     switchKid: function (d) { KP.switchKid(d.id); },
