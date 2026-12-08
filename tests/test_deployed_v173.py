@@ -35,7 +35,7 @@ with sync_playwright() as p:
         page.goto(URL, wait_until='load'); page.wait_for_timeout(700)
         sw = page.evaluate("() => fetch('sw.js?cb=' + Date.now()).then(r => r.text())")
         if tag == 'pc':
-            check('배포 sw.js 캐시 v1.9.0', "'kids-planner-v1.9.0'" in sw, sw[:80])
+            check('배포 sw.js 캐시 v1.10.0', "'kids-planner-v1.10.0'" in sw, sw[:80])
         if page.is_visible('[data-act="authShowSetup"]'):
             page.click('[data-act="authShowSetup"]'); page.wait_for_timeout(400)
         for ident in ('nayeong', 'jihun', 'daon'):

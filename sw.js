@@ -1,5 +1,5 @@
 /* 우리 아이 플래너 — 오프라인 캐시 (PWA) */
-const CACHE = 'kids-planner-v1.9.0';
+const CACHE = 'kids-planner-v1.10.0';
 const CORE = [
   './',
   './index.html',
@@ -8,6 +8,7 @@ const CORE = [
   './css/kid-rpg.css',
   './css/kid-home.css',
   './css/hanja.css',
+  './css/hj-world.css',
   './css/char.css',
   './css/login.css',
   './fonts/Jua-Regular.subset.woff2',
@@ -23,11 +24,20 @@ const CORE = [
   './js/hanja-writer.js',
   './js/views-kid.js',
   './js/views-hanja.js',
+  './js/hj-world.js',
   './js/views-parent.js',
   './js/char-renderer.js',
   './js/app.js',
   './img/boy.png',
   './img/hj-world.svg',
+  './img/hj/bg-world.jpg',
+  './img/hj/bg-brick.jpg',
+  './img/hj/fg-grass.webp',
+  './img/hj/fg-torch.webp',
+  './img/hj/banner-title.webp',
+  './img/hj/card-today.webp',
+  './img/hj/card-main.webp',
+  './img/hj/card-more.webp',
   './img/girl.png',
   './img/login_scene.jpg',
   './img/stage_clean.jpg',

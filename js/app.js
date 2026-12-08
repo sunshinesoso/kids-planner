@@ -652,6 +652,16 @@
           tabbarHTML +
         '</div></div>';
     }
+    /* 한자 탐험월드 홈 — 2026-12-08 시안처럼 로고·6메뉴·종/설정을 화면 안에 직접 그리므로
+       사이드바와 앱 상단바 없이 화면 전체를 쓴다 (부모 미리보기에서는 기존 셸 유지). */
+    var hjFull = !isParent && view === 'hanja';
+    if (hjFull) {
+      return '<div class="app hjfullapp">' +
+        '<div class="main">' +
+          '<div class="page hjfullpage">' + content + '</div>' +
+          tabbarHTML +
+        '</div></div>';
+    }
 
     /* 한자 탐험 월드는 화면을 꽉 채워 보여 줌 (부모 미리보기 때는 사이드 메뉴 유지) */
     return '<div class="app' + (!isParent && view !== 'hanja' ? ' kidworld' : '') + (!isParent && view === 'hanja' && !preview ? ' hjfull' : '') + '">' +
@@ -659,7 +669,7 @@
         (kidHome ? '' : '<div class="snav">' + sideNav + '</div>') +
         '<div class="side-foot">' + footChips +
           '<button class="logout" data-act="logout">↩ 로그아웃</button>' +
-          '<div class="logout" style="font-size:10px;opacity:.7">우리 아이 플래너 v1.8.1</div>' +
+          '<div class="logout" style="font-size:10px;opacity:.7">우리 아이 플래너 v1.10.0</div>' +
         '</div>' +
       '</aside>' +
       '<div class="main">' +
@@ -710,7 +720,7 @@
           '<button class="btn gold wide" data-act="backToParent">← 부모 화면으로</button>' : '') +
         '<button class="btn ghost wide" data-act="logout">↩ 로그아웃</button>' +
       '</div>' +
-      '<div class="hint" style="margin-top:12px">우리 아이 플래너 v1.8.1 · 가족 코드 <b>' + esc(cloudCode()) + '</b></div>';
+      '<div class="hint" style="margin-top:12px">우리 아이 플래너 v1.10.0 · 가족 코드 <b>' + esc(cloudCode()) + '</b></div>';
     U.modal({ title: '⚙️ 설정', body: body, footer: '<button class="btn ghost" data-act="closeModal">닫기</button>' });
   };
 

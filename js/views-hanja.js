@@ -111,6 +111,8 @@
       return '<div class="hjworld">' + worldHead(id) + '<div class="hjw-page">' +
         (KP.ui.hjSub === 'idiom' ? viewIdiom(id) : viewGame(id)) + '</div></div>';
     }
+    /* 한자 홈 — 2026-12-08 시안(이미지 카드 화면)을 그대로 쓴다 */
+    if (tab === 'home' && KP.hjWorld) return KP.hjWorld.view();
     var body = tab === 'level' ? viewLevel(id)
       : tab === 'today' ? viewToday(id)
       : tab === 'write' ? viewWrite(id)
@@ -1167,6 +1169,8 @@
     if (KP.ui.mode === 'kid' || KP.ui.mode === 'parent') {
       if (KP.ui.view !== 'hanja') { KP.hjTrace = null; return; }
     } else { KP.hjTrace = null; return; }
+    /* 새 한자 홈(이미지 카드 화면)의 쓰기 캔버스 */
+    if (KP.hjWorld && KP.hjWorld.after) { try { KP.hjWorld.after(); } catch (e) {} }
     /* 획순 애니메이션 */
     var host = document.querySelector('.hjanim');
     if (host) {
