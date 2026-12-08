@@ -19,24 +19,24 @@ def flows(page, base):
     check('폰 상단 메뉴로 한자 이동', page.locator('.kh .menu button').count() == 6)
     shot(page, 'hjm01-home.png')
 
-    page.evaluate("KP.go('hanja')"); page.wait_for_timeout(500)
-    check('폰 한자 홈', page.is_visible('.hjx'))
-    check('폰 프로필 카드', page.is_visible('.hj-prof'))
-    check('폰 바로가기 8개', page.eval_on_selector_all('.hj-sc', 'e=>e.length') == 8)
+    page.evaluate("KP.go('hanja')"); page.wait_for_timeout(600)
+    check('폰 한자 새 홈', page.is_visible('.hjw2 .screen'))
+    check('폰 상단 메뉴 숨김', not page.is_visible('.hjw2 .menu'))
+    check('폰 하단 탭바', page.eval_on_selector('.hjw2 .mtabbar', 'e=>getComputedStyle(e).position') == 'fixed')
     check('폰 부모 대시보드 없음', '부모 대시보드' not in page.inner_text('.page'))
     check('폰 홈 넘침 없음', overflow(page) <= 0, overflow(page))
-    # 패널 세로 배치 확인
-    tops = page.eval_on_selector_all('.hj-panel', 'els=>els.map(e=>Math.round(e.getBoundingClientRect().top))')
-    check('폰 3단 세로로 쌓임', tops[0] < tops[1] < tops[2], tops)
+    # 카드 세로 배치 확인
+    tops = page.eval_on_selector_all('.hjw2 .mcards > section', 'els=>els.map(e=>Math.round(e.getBoundingClientRect().top))')
+    check('폰 카드 세로로 쌓임', tops[0] < tops[1] < tops[2] < tops[3], tops)
     shot(page, 'hjm02-hjhome.png')
 
     for tab, name in [('level', 'hjm03-level'), ('today', 'hjm04-today'), ('write', 'hjm05-write'),
                       ('review', 'hjm06-review'), ('dex', 'hjm07-dex'), ('exam', 'hjm08-exam')]:
-        page.click('[data-act="hjTab"][data-tab="%s"]' % tab); page.wait_for_timeout(350)
+        page.evaluate("KP.go('hanja'); KP.ui.hjTab='%s'; KP.render()" % tab); page.wait_for_timeout(350)
         check('폰 %s 넘침 없음' % tab, overflow(page) <= 0, overflow(page))
         shot(page, name + '.png')
 
-    page.click('[data-act="hjTab"][data-tab="today"]'); page.wait_for_timeout(300)
+    page.evaluate("KP.go('hanja'); KP.ui.hjTab='today'; KP.render()"); page.wait_for_timeout(300)
     page.click('.hj-tcard'); page.wait_for_timeout(400)
     check('폰 한자 카드 넘침 없음', overflow(page) <= 0, overflow(page))
     shot(page, 'hjm09-char.png')
@@ -51,7 +51,7 @@ def flows(page, base):
     page.wait_for_timeout(150)
     shot(page, 'hjm10-write.png')
 
-    page.click('[data-act="hjTab"][data-tab="exam"]'); page.wait_for_timeout(300)
+    page.evaluate("KP.go('hanja'); KP.ui.hjTab='exam'; KP.render()"); page.wait_for_timeout(300)
     page.click('[data-act="hjStartExam"]'); page.wait_for_timeout(400)
     check('폰 시험 시작', page.is_visible('.quiz-card'))
     check('폰 시험 넘침 없음', overflow(page) <= 0, overflow(page))

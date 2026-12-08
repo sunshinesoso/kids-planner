@@ -33,34 +33,29 @@ def flows(page, base):
     check('획 데이터 500자 중 499', page.evaluate("Object.keys(HJ_STROKES).length") >= 490,
           page.evaluate("Object.keys(HJ_STROKES).length"))
 
-    # 홈
-    page.click('[data-view="hanja"]:visible'); page.wait_for_timeout(500)
-    check('한자 홈 대시보드', page.is_visible('.hjx'))
-    check('3단 패널', page.eval_on_selector_all('.hj-panel', 'els=>els.length') == 3)
-    check('퀘스트 5개', page.eval_on_selector_all('.hj-quest', 'els=>els.length') == 5)
-    check('프로필 카드', page.is_visible('.hj-prof'))
-    check('오늘의 학습 현황 5줄', page.eval_on_selector_all('.hs-row', 'els=>els.length') == 5)
-    check('바로가기 8개', page.eval_on_selector_all('.hj-sc', 'els=>els.length') == 8)
+    # 홈 (2026-12-08 이미지 카드 화면)
+    page.evaluate("KP.go('hanja')"); page.wait_for_timeout(600)
+    check('한자 새 홈', page.is_visible('.hjw2 .screen'))
+    check('카드 3장', page.eval_on_selector_all('.hjw2 .cards > .card', 'els=>els.length') == 3)
+    check('상단 메뉴 6개', page.eval_on_selector_all('.hjw2 .menu .m', 'els=>els.length') == 6)
     check('부모 대시보드 카드 없음', '부모 대시보드' not in page.inner_text('.page'))
-    check('오늘의 한자 학습 카드', page.is_visible('.hjl-char'))
-    check('쓰기 캔버스', page.is_visible('#hjHomeCanvas'))
+    check('히어로 캐릭터', page.is_visible('.hjw2 .hchar .kp-char'))
+    check('오늘의 한자 줄 5개', page.eval_on_selector_all('.hjw2 .ct-row', 'els=>els.length') == 5)
     shot(page, 'hj01-home.png')
     check('PC 홈 넘침 없음', overflow(page) <= 0, overflow(page))
-    # 홈에서 바로 따라쓰기 채점
-    bb = page.query_selector('#hjHomeCanvas').bounding_box()
-    page.mouse.move(bb['x'] + 30, bb['y'] + 30); page.mouse.down()
-    page.mouse.move(bb['x'] + 120, bb['y'] + 120, steps=8); page.mouse.up(); page.wait_for_timeout(80)
-    page.click('[data-act="hjHomeGrade"]'); page.wait_for_timeout(300)
-    check('홈 쓰기 채점', '점' in page.inner_text('#hjHomeScore'), page.inner_text('#hjHomeScore'))
-    shot(page, 'hj01b-home-grade.png')
+    # 2단계 획순 판
+    page.click('.hjw2 .cards .mj-steps .st:nth-child(2)'); page.wait_for_timeout(300)
+    check('획 타일 10개', page.eval_on_selector_all('.hjw2 .cards .tile', 'els=>els.length') == 10)
+    shot(page, 'hj01b-home-stroke.png')
+
     # 사자성어 · 게임 진입
-    page.click('[data-act="hjSub"][data-sub="idiom"]'); page.wait_for_timeout(350)
+    page.evaluate("KP.ACTIONS.hjSub({sub:'idiom'})"); page.wait_for_timeout(350)
     check('사자성어 화면', page.is_visible('.hj-idgrid'))
     page.click('.hj-idcard'); page.wait_for_timeout(300)
     check('사자성어 뜻 보기', page.evaluate("Object.keys(Store.hjState('jihun').idioms).length") >= 1)
     shot(page, 'hj01c-idiom.png')
-    page.click('[data-act="hjSub"][data-sub=""]'); page.wait_for_timeout(350)
-    page.click('[data-act="hjSub"][data-sub="game"]'); page.wait_for_timeout(300)
+    page.evaluate("KP.ACTIONS.hjSub({sub:''})"); page.wait_for_timeout(300)
+    page.evaluate("KP.ACTIONS.hjSub({sub:'game'})"); page.wait_for_timeout(300)
     page.click('[data-act="hjGameStart"]'); page.wait_for_timeout(400)
     check('한자 게임 시작', page.is_visible('#hjGameTime'))
     page.click('[data-act="hjGamePick"][data-i="0"]'); page.wait_for_timeout(200)
@@ -70,13 +65,13 @@ def flows(page, base):
     page.evaluate("KP.ui.hjSub=''; KP.render()"); page.wait_for_timeout(300)
 
     # 급수
-    page.click('[data-act="hjTab"][data-tab="level"]'); page.wait_for_timeout(300)
+    page.evaluate("KP.go('hanja'); KP.ui.hjTab='level'; KP.render()"); page.wait_for_timeout(300)
     shot(page, 'hj02-level.png')
     check('급수 로드맵 7개', page.eval_on_selector_all('.hj-node', 'els=>els.length') == 7)
     check('급수 넘침 없음', overflow(page) <= 0, overflow(page))
 
     # 오늘의 한자
-    page.click('[data-act="hjTab"][data-tab="today"]'); page.wait_for_timeout(300)
+    page.evaluate("KP.go('hanja'); KP.ui.hjTab='today'; KP.render()"); page.wait_for_timeout(300)
     shot(page, 'hj03-today.png')
     n = page.eval_on_selector_all('.hj-tcard', 'els=>els.length')
     check('오늘 한자 5자', n == 5, n)
@@ -102,7 +97,7 @@ def flows(page, base):
     shot(page, 'hj07-write-graded.png')
 
     # 도감 넣기
-    page.click('[data-act="hjTab"][data-tab="today"]'); page.wait_for_timeout(300)
+    page.evaluate("KP.go('hanja'); KP.ui.hjTab='today'; KP.render()"); page.wait_for_timeout(300)
     page.click('[data-act="hjAddToday"]'); page.wait_for_timeout(300)
     check('도감에 5자', page.evaluate("Store.hjCounts('jihun').total") == 5, page.evaluate("Store.hjCounts('jihun').total"))
 
@@ -122,19 +117,19 @@ def flows(page, base):
     page.click('[data-act="hjExitQuiz"]'); page.wait_for_timeout(250)
 
     # 복습 (오늘 배운 한자는 내일부터 → 비어 있음)
-    page.click('[data-act="hjTab"][data-tab="review"]'); page.wait_for_timeout(300)
+    page.evaluate("KP.go('hanja'); KP.ui.hjTab='review'; KP.render()"); page.wait_for_timeout(300)
     shot(page, 'hj10-review.png')
     check('복습 칸 4개', page.eval_on_selector_all('.hj-box', 'els=>els.length') == 4)
 
     # 도감
-    page.click('[data-act="hjTab"][data-tab="dex"]'); page.wait_for_timeout(400)
+    page.evaluate("KP.go('hanja'); KP.ui.hjTab='dex'; KP.render()"); page.wait_for_timeout(400)
     shot(page, 'hj11-dex.png')
     check('도감 타일 있음', page.eval_on_selector_all('.hj-dextile', 'els=>els.length') > 0)
     check('도감 전체 500자', (lambda: (page.click('[data-act="hjDexLv"][data-lv="all"]'), page.wait_for_timeout(400), page.eval_on_selector_all('.hj-dextile', 'els=>els.length'))[-1])() == 500)
     check('도감 넘침 없음', overflow(page) <= 0, overflow(page))
 
     # 모의시험 (미니 10문항)
-    page.click('[data-act="hjTab"][data-tab="exam"]'); page.wait_for_timeout(300)
+    page.evaluate("KP.go('hanja'); KP.ui.hjTab='exam'; KP.render()"); page.wait_for_timeout(300)
     shot(page, 'hj12-exam.png')
     page.click('[data-act="hjStartExam"]'); page.wait_for_timeout(400)
     check('시험 시작', page.is_visible('.quiz-card'))
