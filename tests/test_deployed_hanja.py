@@ -70,9 +70,9 @@ with sync_playwright() as p:
     check('배포 사이트 접속', page.title() == '우리 아이 플래너', page.title())
     check('배포된 한자 데이터 500자', page.evaluate("window.HJ && HJ.order.length") == 500)
     check('배포된 획 데이터', page.evaluate("window.HJ_STROKES && Object.keys(HJ_STROKES).length") >= 490)
-    sw = page.evaluate("fetch('sw.js?v=1').then(r=>r.text()).then(t=>t.slice(0,400))")
+    sw = page.evaluate("fetch('sw.js?v=1').then(r=>r.text())")
     check('sw.js 캐시 v1.10.0', 'kids-planner-v1.10.0' in sw, sw[:120])
-    check('sw.js 에 새 화면 파일', './css/hj-world.css' in sw and './js/hj-world.js' in sw, sw[:200])
+    check('sw.js 에 새 화면 파일', './css/hj-world.css' in sw and './js/hj-world.js' in sw and './img/hj/card-main.webp' in sw)
 
     setup_accounts(page)
     login(page, 'jihun')
