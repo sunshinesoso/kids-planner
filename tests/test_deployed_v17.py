@@ -67,7 +67,7 @@ with sync_playwright() as p:
     check('gen.js 배포됨', page.evaluate("typeof KP.gen === 'object' && typeof KP.gen.make === 'function'"))
     bank = page.evaluate("""() => {
       const out = {};
-      [['jihun',['m1','m2','m3','m4']],['daon',['d-m1','d-m2','d-m3']]].forEach(([cid, units]) => {
+      [['jihun',['m1','m2','m3','m4','m5']],['daon',['d-m1','d-m2','d-m3']]].forEach(([cid, units]) => {
         units.forEach(uid => {
           const u = Store.findUnit(cid, 'math', uid);
           const cnt = {};

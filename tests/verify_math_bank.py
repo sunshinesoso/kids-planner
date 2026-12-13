@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import run, create_accounts, login_as
 
 MATH_UNITS = {
-    'jihun': ['m1', 'm2', 'm3', 'm4'],
+    'jihun': ['m1', 'm2', 'm3', 'm4', 'm5'],
     'daon': ['d-m1', 'd-m2', 'd-m3'],
 }
 STAGE_COUNT = {1: 4, 2: 4, 3: 6, 4: 6, 5: 6}
@@ -175,6 +175,34 @@ put('m4', 22, lambda: '민수')
 put('m4', 23, lambda: '%d가지' % (4 * 8))
 put('m4', 24, lambda: '%dcm²' % (6 * 6 * 6))
 put('m4', 25, lambda: 'C')
+
+# ===== 지훈 · 비와 비율 (m5) =====
+put('m5', 0, lambda: '5 : 8')
+put('m5', 1, lambda: '10')
+put('m5', 2, lambda: str(3 / 5))
+put('m5', 3, lambda: '%d%%' % round(0.45 * 100))
+put('m5', 4, lambda: '%d%%' % round(F(3, 4) * 100))
+put('m5', 5, lambda: sf(F(35, 100)))
+put('m5', 6, lambda: '6 : 15')
+put('m5', 7, lambda: '%d%%' % round(F(6, 20) * 100))
+put('m5', 8, lambda: str(int(25 * F(6, 10))))
+put('m5', 9, lambda: '%d%%' % round(F(18, 25) * 100))
+put('m5', 10, lambda: '%dkm' % (210 // 3))
+put('m5', 11, lambda: '%d원' % int(8000 * F(75, 100)))
+put('m5', 12, lambda: str(12 * 3 // 4))
+put('m5', 13, lambda: '%d포기' % (160 // 40))
+put('m5', 14, lambda: '%d%%' % round(F(30, 30 + 120) * 100))
+put('m5', 15, lambda: '13 : 12')
+put('m5', 16, lambda: '%d원' % int(14000 / F(7, 10)))
+put('m5', 17, lambda: '%d%%' % round(F(250 - 200, 200) * 100))
+put('m5', 18, lambda: '4 : 5')
+put('m5', 19, lambda: '%d표' % int(200 * F(20, 100)))
+put('m5', 20, lambda: '%d원' % (int(10000 * F(14, 10) * F(8, 10)) - 10000))
+put('m5', 21, lambda: '%d%%' % round(F(20, 250) * 100))
+put('m5', 22, lambda: '%d%%' % round(F(24 + 24, 40 + 60) * 100))
+put('m5', 23, lambda: '%dcm²' % (20 * 12))
+put('m5', 24, lambda: '%d명' % int(F(5 * 32, 40 - 32)))
+put('m5', 25, lambda: '%dkm' % int(75 * F(4, 5)))
 
 # ===== 다온 · 9까지의 수 (d-m1) =====
 put('d-m1', 0, lambda: str(5 + 1))

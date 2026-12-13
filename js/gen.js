@@ -258,6 +258,57 @@
       }
     },
 
+    /* ---------- 지훈 · 비와 비율 ---------- */
+    {
+      unit: 'm5', id: 'pct_basic', stage: 1,
+      make: function (rng) {
+        var b = pick(rng, [4, 5, 10, 20, 25, 50]);
+        var a = ri(rng, 1, b - 1);
+        var pct = Math.round(a * 100 / b);
+        return finish(rng,
+          '비 ' + a + ' : ' + b + ' 의 비율을 백분율로 나타내면?', pct + '%',
+          [(pct + 10) + '%', (pct > 10 ? pct - 10 : pct + 5) + '%', (100 - pct) + '%', (a * 10) + '%', (pct + 20) + '%'],
+          a + '/' + b + ' × 100 = ' + pct + '%예요.');
+      }
+    },
+    {
+      unit: 'm5', id: 'find_comp', stage: 2,
+      make: function (rng) {
+        var base = pick(rng, [20, 40, 50, 60, 80, 100]);
+        var pct = pick(rng, [15, 20, 25, 30, 40, 60, 75, 80]);
+        var ans = Math.round(base * pct / 100);
+        return finish(rng,
+          '비율이 ' + dec(pct, 2) + ' 이고 기준량이 ' + base + ' 일 때, 비교하는 양은?', String(ans),
+          [String(ans + 2), String(ans > 3 ? ans - 2 : ans + 4), String(ans + 5), String(base - ans), String(ans + 10)],
+          '비교하는 양 = ' + base + ' × ' + dec(pct, 2) + ' = ' + ans + '이에요.');
+      }
+    },
+    {
+      unit: 'm5', id: 'sale_price', stage: 3,
+      make: function (rng) {
+        var price = ri(rng, 4, 18) * 1000;
+        var pct = pick(rng, [10, 20, 25, 30, 40]);
+        var sale = price * (100 - pct) / 100;
+        return finish(rng,
+          '정가가 ' + price + '원인 물건을 ' + pct + '% 할인해 팔고 있습니다. 할인된 가격은?', sale + '원',
+          [(price * pct / 100) + '원', (sale + 1000) + '원', (sale > 1000 ? sale - 1000 : sale + 500) + '원', (sale + 500) + '원', (sale + 2000) + '원'],
+          pct + '% 할인하면 정가의 ' + (100 - pct) + '%이므로 ' + price + ' × ' + (100 - pct) + '/100 = ' + sale + '원입니다.');
+      }
+    },
+    {
+      unit: 'm5', id: 'salt_pct', stage: 4,
+      make: function (rng) {
+        var total = pick(rng, [100, 200, 250, 400, 500]);
+        var pct = pick(rng, [4, 6, 8, 10, 12, 16, 20]);
+        var salt = Math.round(total * pct / 100);
+        var water = total - salt;
+        return finish(rng,
+          '소금 ' + salt + 'g 을 물 ' + water + 'g 에 완전히 녹였습니다. 소금물의 농도는 몇 %일까요?', pct + '%',
+          [(pct + 2) + '%', (pct > 3 ? pct - 2 : pct + 4) + '%', (pct + 5) + '%', (pct + 8) + '%', Math.round(salt * 100 / water) + '%'],
+          '소금물은 ' + salt + ' + ' + water + ' = ' + total + 'g이에요. ' + salt + '/' + total + ' × 100 = ' + pct + '%입니다.');
+      }
+    },
+
     /* ---------- 다온 · 9까지의 수 ---------- */
     {
       unit: 'd-m1', id: 'count_next', stage: 1,
