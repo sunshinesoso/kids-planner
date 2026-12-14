@@ -431,6 +431,52 @@
           [String(b - a + 1), String(b - a - 1), String(b)],
           b + '에서 ' + a + '를 빼면 ' + (b - a) + '예요.');
       }
+    },
+
+    /* ---------- 다온 · 비교하기 ---------- */
+    {
+      unit: 'd-m4', id: 'cmp_cup', stage: 1,
+      make: function (rng) {
+        var a = ri(rng, 2, 9), b = ri(rng, 2, 9);
+        while (b === a) b = ri(rng, 2, 9);
+        var ans = a > b ? '가 병' : '나 병';
+        var other = a > b ? '나 병' : '가 병';
+        return finish(rng,
+          '똑같은 컵으로 물을 부었더니 가 병에는 ' + a + '컵, 나 병에는 ' + b + '컵이 들어갔어요. 물을 더 많이 담을 수 있는 병은?',
+          ans, [other, '둘이 같다', '알 수 없다'],
+          a + '컵과 ' + b + '컵을 비교하면 ' + Math.max(a, b) + '컵이 들어간 ' + ans + '이 더 많이 담을 수 있어요.');
+      }
+    },
+    {
+      unit: 'd-m4', id: 'cmp_scale_2', stage: 2,
+      make: function (rng) {
+        var n = ri(rng, 2, 9);
+        return finish(rng,
+          '양팔저울 한쪽에는 장난감 1개, 다른 한쪽에는 블록 ' + n + '개를 올렸더니 수평이 되었어요. 장난감 1개와 무게가 같은 블록은 몇 개일까요?',
+          n + '개', [(n + 1) + '개', (n - 1) + '개', (n + 2) + '개'],
+          '양팔저울이 수평을 이루면 양쪽 무게가 같으므로 블록 ' + n + '개와 같아요.');
+      }
+    },
+    {
+      unit: 'd-m4', id: 'cmp_indirect', stage: 3,
+      make: function (rng) {
+        var cols = shuffle(['빨강', '파랑', '노랑', '초록'], rng);
+        var x = cols[0], y = cols[1], z = cols[2];
+        return finish(rng,
+          x + ' 색연필은 ' + y + ' 색연필보다 길고, ' + z + ' 색연필은 ' + y + ' 색연필보다 짧아요. 가장 긴 색연필은?',
+          x, [y, z, '모두 같다'],
+          '길이가 ' + x + ' > ' + y + ' > ' + z + ' 순서이므로 가장 긴 색연필은 ' + x + '이에요.');
+      }
+    },
+    {
+      unit: 'd-m4', id: 'cmp_balance_sub', stage: 4,
+      make: function (rng) {
+        var a = ri(rng, 2, 5), diff = ri(rng, 2, 6), b = a + diff;
+        return finish(rng,
+          '양팔저울 왼쪽에는 동전 ' + a + '개와 지우개 1개, 오른쪽에는 동전 ' + b + '개를 올렸더니 수평이 되었어요. 지우개 1개는 동전 몇 개와 무게가 같을까요?',
+          diff + '개', [(diff + 1) + '개', (diff - 1) + '개', b + '개'],
+          '양쪽에서 동전 ' + a + '개씩 빼면 지우개 1개는 동전 ' + b + ' - ' + a + ' = ' + diff + '개와 무게가 같아요.');
+      }
     }
   ];
 

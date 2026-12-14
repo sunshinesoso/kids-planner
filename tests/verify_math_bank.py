@@ -15,7 +15,7 @@ from harness import run, create_accounts, login_as
 
 MATH_UNITS = {
     'jihun': ['m1', 'm2', 'm3', 'm4', 'm5'],
-    'daon': ['d-m1', 'd-m2', 'd-m3'],
+    'daon': ['d-m1', 'd-m2', 'd-m3', 'd-m4'],
 }
 STAGE_COUNT = {1: 4, 2: 4, 3: 6, 4: 6, 5: 6}
 BRANDS = ['수력충전', '쎈연산', '체크체크', '개념원리', '개념쎈', 'RPM', '라이트쎈',
@@ -289,6 +289,34 @@ put('d-m3', 22, lambda: str(min(set(range(5, 10)) - {a + b + c for a in range(1,
 put('d-m3', 23, lambda: '%d가지' % len({tuple(sorted((a, b))) for a in range(1, 10) for b in range(1, 10) if a != b and a + b == 9}))
 put('d-m3', 24, lambda: str(sum(sorted([1, 2, 3, 4])[-3:])))
 put('d-m3', 25, lambda: str(8 - 3 + 2))
+
+# ===== 다온 · 비교하기 (d-m4) =====
+put('d-m4', 0, lambda: '연필')
+put('d-m4', 1, lambda: '수박')
+put('d-m4', 2, lambda: '운동장')
+put('d-m4', 3, lambda: '큰 냄비')
+put('d-m4', 4, lambda: '더 무겁다')
+put('d-m4', 5, lambda: '더 짧다')
+put('d-m4', 6, lambda: '사과')
+put('d-m4', 7, lambda: '부은 물의 양은 같다')
+put('d-m4', 8, lambda: '기차')
+put('d-m4', 9, lambda: '나 병')
+put('d-m4', 10, lambda: '공책')
+put('d-m4', 11, lambda: '다')
+put('d-m4', 12, lambda: '다')
+put('d-m4', 13, lambda: '6개')
+put('d-m4', 14, lambda: '지우개와 연필의 무게가 달라 저울로 재어 봐야 알 수 있다')
+put('d-m4', 15, lambda: '노랑 - 파랑 - 빨강')
+put('d-m4', 16, lambda: '%d개' % (3 * 4))
+put('d-m4', 17, lambda: '가')
+put('d-m4', 18, lambda: '다')
+put('d-m4', 19, lambda: '지훈')
+put('d-m4', 20, lambda: 'B - A - C')
+put('d-m4', 21, lambda: '%d개' % (3 * 2 + 2))
+put('d-m4', 22, lambda: '물통 A')
+put('d-m4', 23, lambda: '나')
+put('d-m4', 24, lambda: '%d개' % (9 - 4))
+put('d-m4', 25, lambda: '서준')
 
 
 # ---------------- 비교 도우미 ----------------
