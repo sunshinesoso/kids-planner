@@ -120,9 +120,13 @@
         '</div></div></div></div></div>';
   }
 
-  KP.render = function () {
+  KP.render = function (opts) {
     var app = document.getElementById('app');
     if (!app) return;
+    var route = [KP.ui.mode, KP.ui.view, KP.ui.learnTab || '', KP.ui.hjTab || '', KP.ui.hjSub || '', KP.ui.studySubject || ''].join('|');
+    var keep = (opts && opts.keepScroll) || (KP._lastRoute === route);
+    var prevY = keep ? (window.scrollY || document.documentElement.scrollTop || 0) : 0;
+    KP._lastRoute = route;
     stopTimer();
     try {
       if (KP.ui.mode === 'auth') { app.innerHTML = authScreen(); bindAuth(); }
@@ -136,7 +140,7 @@
     } catch (e) {
       app.innerHTML = renderErrorCard(e);
     }
-    window.scrollTo(0, 0);
+    window.scrollTo(0, prevY);
     startTimer();
     try { if (KP.hjAfter) KP.hjAfter(); } catch (e) {}
     try { if (KP.khAfter) KP.khAfter(); } catch (e) {}
