@@ -130,7 +130,7 @@
 
 .hjw2 .ico:hover{transform:translateY(-1px)}
 
-.hjw2 .hero{
+.kidworld .hjw2 .hero, .hjw2 .hero{
   position:relative;
   flex:0 0 182px;
   min-height:0;          
@@ -138,7 +138,12 @@
   align-items:flex-end;
   padding:0 18px 0 28px;
   z-index:10;
+  background:none;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
 }
+.kidworld .hjw2 .hero::before, .kidworld .hjw2 .hero::after{display:none}
 
 .hjw2 .hchar{
   --bust:11.1vw;

@@ -372,10 +372,10 @@
 }
 @media (max-width:900px){
   .kh .stage{height:430px;background:transparent}
-  .kh{background-image:url("../img/bg-page-field.jpg"), linear-gradient(#8ecdf1,#8ecdf1), url("../img/bg-page-grass.jpg");
-    background-size:165% auto, 100% 95px, 100% auto;
-    background-position:right 95px, center top, center 95px;
-    background-repeat:no-repeat, no-repeat, repeat-y}
+  .kh{background-image:url("../img/bg-page-field.jpg"), url("../img/bg-page-grass.jpg");
+    background-size:165% auto, 100% auto;
+    background-position:right top, center 95px;
+    background-repeat:no-repeat, repeat-y}
   .kh .stage::after{background:linear-gradient(180deg,rgba(12,48,86,.14) 0%,rgba(12,48,86,0) 28%)}
 
   .kh .top{flex-wrap:wrap;padding:7px 9px 0;gap:4px}
@@ -450,10 +450,10 @@
 }
 
 @media (min-width:421px) and (max-width:900px){
-  .kh{background-image:url("../img/bg-page-field.jpg"), linear-gradient(#8ecdf1,#8ecdf1), url("../img/bg-page-grass.jpg");
-    background-size:122% auto, 100% 20px, 100% auto;
-    background-position:right -66px, center top, center 20px;
-    background-repeat:no-repeat, no-repeat, repeat-y}
+  .kh{background-image:url("../img/bg-page-field.jpg"), url("../img/bg-page-grass.jpg");
+    background-size:122% auto, 100% auto;
+    background-position:right top, center 20px;
+    background-repeat:no-repeat, repeat-y}
 }
 
 @media (max-width:420px){
