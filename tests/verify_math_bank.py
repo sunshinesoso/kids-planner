@@ -15,7 +15,7 @@ from harness import run, create_accounts, login_as
 
 MATH_UNITS = {
     'jihun': ['m1', 'm2', 'm3', 'm4', 'm5'],
-    'daon': ['d-m1', 'd-m2', 'd-m3', 'd-m4'],
+    'daon': ['d-m1', 'd-m2', 'd-m3', 'd-m4', 'd-m5'],
 }
 STAGE_COUNT = {1: 4, 2: 4, 3: 6, 4: 6, 5: 6}
 BRANDS = ['수력충전', '쎈연산', '체크체크', '개념원리', '개념쎈', 'RPM', '라이트쎈',
@@ -317,6 +317,34 @@ put('d-m4', 22, lambda: '물통 A')
 put('d-m4', 23, lambda: '나')
 put('d-m4', 24, lambda: '%d개' % (9 - 4))
 put('d-m4', 25, lambda: '서준')
+
+# ===== 다온 · 50까지의 수 (d-m5) =====
+put('d-m5', 0, lambda: str(2 * 10 + 3))
+put('d-m5', 1, lambda: str(34 + 1))
+put('d-m5', 2, lambda: '마흔일곱')
+put('d-m5', 3, lambda: str(20 - 1))
+put('d-m5', 4, lambda: str(4 * 10 + 5))
+put('d-m5', 5, lambda: str(3 * 10))
+put('d-m5', 6, lambda: str(max(26, 31)))
+put('d-m5', 7, lambda: str(30 + 1))
+put('d-m5', 8, lambda: '%d개' % (3 * 10 + 12))
+put('d-m5', 9, lambda: '%d, %d' % (max([28, 41, 19, 35]), min([28, 41, 19, 35])))
+put('d-m5', 10, lambda: str(24 + 2))
+put('d-m5', 11, lambda: '%d개' % (50 - (4 * 10 + 8)))
+put('d-m5', 12, lambda: str(20 + 5))
+put('d-m5', 13, lambda: str(39 + 1))
+put('d-m5', 14, lambda: str([n for n in range(31, 36) if n % 10 == 4][0]))
+put('d-m5', 15, lambda: '다온이 %d자루' % (40 - 37))
+put('d-m5', 16, lambda: str(7 * 10 + 4))
+put('d-m5', 17, lambda: '%d주머니, %d개 남음' % (42 // 10, 42 % 10))
+put('d-m5', 18, lambda: '%d개' % len([n for n in [29, 35, 38, 41, 17, 49] if n > 35]))
+put('d-m5', 19, lambda: str([10, 20, 30, 40, 50][2]))
+put('d-m5', 20, lambda: '%d개' % len(range(25, 33)))
+put('d-m5', 21, lambda: str(max(10 * a + b for a in range(1, 5) for b in range(0, 10) if a + b == 7 and 10 * a + b <= 50)))
+put('d-m5', 22, lambda: str([d for d in range(1, 10) if 38 < d * 10 + 5 < 50][0]))
+put('d-m5', 23, lambda: '%d개' % len([n for n in range(31, 40) if n % 2 == 0]))
+put('d-m5', 24, lambda: str(max(10 * a + b for a in [1, 3, 4, 8] for b in [1, 3, 4, 8] if a != b and 10 * a + b < 40)))
+put('d-m5', 25, lambda: str(28 + 4))
 
 
 # ---------------- 비교 도우미 ----------------

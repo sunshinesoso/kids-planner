@@ -477,6 +477,56 @@
           diff + '개', [(diff + 1) + '개', (diff - 1) + '개', b + '개'],
           '양쪽에서 동전 ' + a + '개씩 빼면 지우개 1개는 동전 ' + b + ' - ' + a + ' = ' + diff + '개와 무게가 같아요.');
       }
+    },
+
+    /* ---------- 다온 · 50까지의 수 ---------- */
+    {
+      unit: 'd-m5', id: 'bundle_50', stage: 1,
+      make: function (rng) {
+        var t = ri(rng, 1, 4), o = ri(rng, 1, 9), ans = t * 10 + o;
+        return finish(rng,
+          '10개씩 묶음 ' + t + '개와 낱개 ' + o + '개가 모이면 얼마일까요?',
+          String(ans),
+          [String(o * 10 + t), String(t * 10), String(ans + 1), String(ans - 1), String(ans + 10)],
+          '10개씩 묶음 ' + t + '개는 ' + (t * 10) + ', 낱개 ' + o + '개는 ' + o + '이므로 ' + ans + '이에요.');
+      }
+    },
+    {
+      unit: 'd-m5', id: 'cmp_50', stage: 2,
+      make: function (rng) {
+        var a = ri(rng, 11, 49), b = ri(rng, 11, 49), guard = 0;
+        while (b === a && guard++ < 20) b = ri(rng, 11, 49);
+        var big = Math.max(a, b), small = Math.min(a, b);
+        return finish(rng,
+          a + '과 ' + b + ' 중에서 더 큰 수는 무엇일까요?',
+          String(big),
+          [String(small), String(big + 1), String(small - 1)],
+          big + '이 ' + small + '보다 더 큰 수예요.');
+      }
+    },
+    {
+      unit: 'd-m5', id: 'skip_50', stage: 3,
+      make: function (rng) {
+        var step = pick(rng, [2, 5]);
+        var s = step === 2 ? ri(rng, 10, 38) : ri(rng, 1, 5) * 5;
+        var ans = s + step * 3;
+        return finish(rng,
+          step + '씩 뛰어 세기를 할 때, □ 안에 알맞은 수는? (' + s + ', ' + (s + step) + ', ' + (s + step * 2) + ', □, ' + (s + step * 4) + ')',
+          String(ans),
+          [String(ans + 1), String(ans - 1), String(ans + step), String(ans - step)],
+          step + '씩 커지는 규칙이므로 ' + (s + step * 2) + ' 다음은 ' + ans + '이에요.');
+      }
+    },
+    {
+      unit: 'd-m5', id: 'count_between', stage: 5,
+      make: function (rng) {
+        var a = ri(rng, 15, 38), len = ri(rng, 5, 9), b = a + len - 1;
+        return finish(rng,
+          a + '부터 ' + b + '까지 수를 하나씩 세면 모두 몇 개의 수를 세게 될까요? (' + a + '과 ' + b + '도 포함해요)',
+          len + '개',
+          [(len - 1) + '개', (len + 1) + '개', (len - 2) + '개'],
+          a + '부터 ' + b + '까지 하나씩 세면 ' + len + '개의 수를 세게 돼요.');
+      }
     }
   ];
 
