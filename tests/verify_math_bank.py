@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import run, create_accounts, login_as
 
 MATH_UNITS = {
-    'jihun': ['m1', 'm2', 'm3', 'm4', 'm5'],
+    'jihun': ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'],
     'daon': ['d-m1', 'd-m2', 'd-m3', 'd-m4', 'd-m5'],
 }
 STAGE_COUNT = {1: 4, 2: 4, 3: 6, 4: 6, 5: 6}
@@ -203,6 +203,34 @@ put('m5', 22, lambda: '%d%%' % round(F(24 + 24, 40 + 60) * 100))
 put('m5', 23, lambda: '%dcm²' % (20 * 12))
 put('m5', 24, lambda: '%d명' % int(F(5 * 32, 40 - 32)))
 put('m5', 25, lambda: '%dkm' % int(75 * F(4, 5)))
+
+# ===== 지훈 · 여러 가지 그래프 (m6) =====
+put('m6', 0, lambda: '%d명' % (10 * 3))
+put('m6', 1, lambda: '%d%%' % round(F(35, 100) * 100))
+put('m6', 2, lambda: '360도')
+put('m6', 3, lambda: '100%')
+put('m6', 4, lambda: '%d도' % round(360 * F(25, 100)))
+put('m6', 5, lambda: '%d%%' % round(F(72, 360) * 100))
+put('m6', 6, lambda: '%d권' % (20 // 2))
+put('m6', 7, lambda: '%d%%' % (100 - 40))
+put('m6', 8, lambda: '%d명' % int(200 * F(108, 360)))
+put('m6', 9, lambda: '%d명' % int(50 * F(24, 100)))
+put('m6', 10, lambda: '%d명' % ((2 + 3) * 4))
+put('m6', 11, lambda: '%d도' % round(360 * F(35, 100)))
+put('m6', 12, lambda: '%d도' % round(360 * F(20, 80)))
+put('m6', 13, lambda: 'C')
+put('m6', 14, lambda: '%d명' % int(400 * F(54, 360)))
+put('m6', 15, lambda: '%d명' % int(300 * F(100 - 35 - 25 - 20, 100)))
+put('m6', 16, lambda: '%d명' % int(10 * F(5, 2)))
+put('m6', 17, lambda: '%d명' % int(45 / F(90, 360)))
+put('m6', 18, lambda: '%d%%' % (100 - 28 - 22 - 35))
+put('m6', 19, lambda: '%d명' % (int(60 * F(20, 100)) - int(40 * F(25, 100))))
+put('m6', 20, lambda: '%d%%' % round(F(360 - 120 - 90 - 60, 360) * 100))
+put('m6', 21, lambda: '%d명' % int(20 * F(9, 2)))
+put('m6', 22, lambda: '%d명' % (int(500 * F(108, 360)) - int(500 * F(20, 100))))
+put('m6', 23, lambda: '%d%%' % round(F(64, 200) * 100))
+put('m6', 24, lambda: '원그래프의 중심각이 큰 항목일수록 백분율이 크다')
+put('m6', 25, lambda: '%d명' % (int(400 * F(25, 100)) + int(400 * F(126, 360))))
 
 # ===== 다온 · 9까지의 수 (d-m1) =====
 put('d-m1', 0, lambda: str(5 + 1))

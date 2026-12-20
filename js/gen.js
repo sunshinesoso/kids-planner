@@ -309,6 +309,54 @@
       }
     },
 
+    /* ---------- 지훈 · 여러 가지 그래프 ---------- */
+    {
+      unit: 'm6', id: 'graph_angle', stage: 2,
+      make: function (rng) {
+        var pct = pick(rng, [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 75, 80]);
+        var deg = 360 * pct / 100;
+        return finish(rng,
+          '원그래프에서 전체의 ' + pct + '%를 나타내는 부분의 중심각은 몇 도일까요?', deg + '도',
+          [pct + '도', (360 - deg) + '도', (deg + 18) + '도', Math.round(deg / 2) + '도', (deg * 2) + '도', (deg + 9) + '도'],
+          '원그래프에서 ' + pct + '%의 중심각은 360 × ' + num(pct / 100) + ' = ' + deg + '도예요.');
+      }
+    },
+    {
+      unit: 'm6', id: 'angle_pct', stage: 3,
+      make: function (rng) {
+        var angle = pick(rng, [18, 36, 54, 72, 90, 108, 126, 144, 162, 180, 216, 252, 288, 324]);
+        var pct = angle * 100 / 360;
+        return finish(rng,
+          '원그래프에서 중심각이 ' + angle + '도인 부분은 전체의 몇 %일까요?', pct + '%',
+          [(pct * 2) + '%', Math.round(pct / 2) + '%', (pct + 10) + '%', (pct > 5 ? pct - 5 : pct + 15) + '%', (100 - pct) + '%', (angle / 10) + '%'],
+          angle + ' ÷ 360 × 100 = ' + pct + '%예요.');
+      }
+    },
+    {
+      unit: 'm6', id: 'graph_count', stage: 3,
+      make: function (rng) {
+        var total = pick(rng, [100, 200, 300, 400, 500]);
+        var pct = pick(rng, [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 75]);
+        var ans = total * pct / 100;
+        return finish(rng,
+          '전체 ' + total + '명 중에서 원그래프에 ' + pct + '%로 나타난 항목의 학생은 몇 명일까요?', ans + '명',
+          [(ans + 10) + '명', (ans > 10 ? ans - 10 : ans + 20) + '명', (total - ans) + '명', (ans + 5) + '명', (ans * 2) + '명'],
+          '전체 ' + total + '명의 ' + pct + '%는 ' + total + ' × ' + num(pct / 100) + ' = ' + ans + '명이에요.');
+      }
+    },
+    {
+      unit: 'm6', id: 'graph_picto', stage: 4,
+      make: function (rng) {
+        var unitValue = pick(rng, [2, 4, 10, 20]);
+        var pictures = pick(rng, [1.5, 2, 2.5, 3, 3.5, 4, 4.5]);
+        var ans = unitValue * pictures;
+        return finish(rng,
+          '그림 1개가 ' + unitValue + '명을 나타내는 그림그래프에서 어떤 항목이 그림 ' + num(pictures) + '개로 나타났습니다. 이 항목은 몇 명일까요?', ans + '명',
+          [(ans + unitValue) + '명', (ans - unitValue) + '명', (unitValue * Math.round(pictures)) + '명', (ans + 5) + '명', (ans * 2) + '명'],
+          '그림 1개가 ' + unitValue + '명이므로 ' + unitValue + ' × ' + num(pictures) + ' = ' + ans + '명이에요.');
+      }
+    },
+
     /* ---------- 다온 · 9까지의 수 ---------- */
     {
       unit: 'd-m1', id: 'count_next', stage: 1,
