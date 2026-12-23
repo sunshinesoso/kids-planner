@@ -575,6 +575,57 @@
           [(len - 1) + '개', (len + 1) + '개', (len - 2) + '개'],
           a + '부터 ' + b + '까지 하나씩 세면 ' + len + '개의 수를 세게 돼요.');
       }
+    },
+
+    /* ---------- 지훈 · 직육면체의 부피와 겉넓이 ---------- */
+    {
+      unit: 'm7', id: 'cuboid_vol', stage: 1,
+      make: function (rng) {
+        var a = ri(rng, 2, 9), b = ri(rng, 2, 9), c = ri(rng, 2, 9);
+        var vol = a * b * c, sa = 2 * (a * b + b * c + a * c);
+        return finish(rng,
+          '가로 ' + a + 'cm, 세로 ' + b + 'cm, 높이 ' + c + 'cm인 직육면체의 부피는?',
+          vol + 'cm³',
+          [sa + 'cm²', (a + b + c) + 'cm', (vol * 2) + 'cm³', (a * b + c) + 'cm³'],
+          '부피 = 가로 × 세로 × 높이 = ' + a + ' × ' + b + ' × ' + c + ' = ' + vol + 'cm³입니다.');
+      }
+    },
+    {
+      unit: 'm7', id: 'cuboid_sa', stage: 2,
+      make: function (rng) {
+        var a = ri(rng, 2, 9), b = ri(rng, 2, 9), c = ri(rng, 2, 9);
+        var sa = 2 * (a * b + b * c + a * c), vol = a * b * c;
+        return finish(rng,
+          '가로 ' + a + 'cm, 세로 ' + b + 'cm, 높이 ' + c + 'cm인 직육면체의 겉넓이는?',
+          sa + 'cm²',
+          [vol + 'cm³', (sa / 2) + 'cm²', (4 * (a + b + c)) + 'cm²', (sa + 2) + 'cm²', (sa - 2) + 'cm²'],
+          '겉넓이 = (가로 × 세로 + 가로 × 높이 + 세로 × 높이) × 2 = (' + (a * b) + ' + ' + (a * c) + ' + ' + (b * c) + ') × 2 = ' + sa + 'cm²입니다.');
+      }
+    },
+    {
+      unit: 'm7', id: 'open_box_sa', stage: 3,
+      make: function (rng) {
+        var a = ri(rng, 3, 12), b = ri(rng, 2, 10), c = ri(rng, 2, 9);
+        var open = a * b + 2 * (a * c + b * c), full = 2 * (a * b + a * c + b * c);
+        return finish(rng,
+          '가로 ' + a + 'cm, 세로 ' + b + 'cm, 높이 ' + c + 'cm인 직육면체 모양 상자에서 뚜껑을 뺀 겉넓이는?',
+          open + 'cm²',
+          [full + 'cm²', (a * b * c) + 'cm³', (a * b + a * c + b * c) + 'cm²', (open + 2 * a * b) + 'cm²', (open + a * b) + 'cm²'],
+          '뚜껑이 없으므로 밑면 ' + a + ' × ' + b + ' = ' + (a * b) + 'cm²에 옆면 4개를 더해요. ' + (a * b) + ' + ' + (2 * a * c) + ' + ' + (2 * b * c) + ' = ' + open + 'cm²입니다.');
+      }
+    },
+    {
+      unit: 'm7', id: 'water_height', stage: 4,
+      make: function (rng) {
+        var base = pick(rng, [100, 200, 250, 500]);
+        var liters = ri(rng, 1, 6);
+        var h = liters * 1000 / base, vol = liters * 1000;
+        return finish(rng,
+          '밑넓이가 ' + base + 'cm²인 직육면체 수조에 물 ' + liters + 'L를 부었습니다. 물의 높이는 몇 cm일까요?',
+          h + 'cm',
+          [(h + 1) + 'cm', (h * 10) + 'cm', (h > 1 ? h - 1 : h + 2) + 'cm', (base / 10) + 'cm', liters + 'cm'],
+          liters + 'L = ' + vol + 'cm³이고, 물의 높이 = 부피 ÷ 밑넓이 = ' + vol + ' ÷ ' + base + ' = ' + h + 'cm입니다.');
+      }
     }
   ];
 

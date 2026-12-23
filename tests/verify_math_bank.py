@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import run, create_accounts, login_as
 
 MATH_UNITS = {
-    'jihun': ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'],
+    'jihun': ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7'],
     'daon': ['d-m1', 'd-m2', 'd-m3', 'd-m4', 'd-m5'],
 }
 STAGE_COUNT = {1: 4, 2: 4, 3: 6, 4: 6, 5: 6}
@@ -231,6 +231,34 @@ put('m6', 22, lambda: '%d명' % (int(500 * F(108, 360)) - int(500 * F(20, 100)))
 put('m6', 23, lambda: '%d%%' % round(F(64, 200) * 100))
 put('m6', 24, lambda: '원그래프의 중심각이 큰 항목일수록 백분율이 크다')
 put('m6', 25, lambda: '%d명' % (int(400 * F(25, 100)) + int(400 * F(126, 360))))
+
+# ===== 지훈 · 직육면체의 부피와 겉넓이 (m7) =====
+put('m7', 0, lambda: '%dcm³' % (5 * 4 * 3))
+put('m7', 1, lambda: '%dcm³' % (4 * 4 * 4))
+put('m7', 2, lambda: '%dcm²' % (3 * 3 * 6))
+put('m7', 3, lambda: '{:,}cm³'.format(2 * 1000000))
+put('m7', 4, lambda: '%dcm³' % (24 * 5))
+put('m7', 5, lambda: '%dcm' % int((96 // 6) ** 0.5))
+put('m7', 6, lambda: '(가로 × 세로 + 가로 × 높이 + 세로 × 높이) × 2')
+put('m7', 7, lambda: '%dcm' % (96 // (6 * 4)))
+put('m7', 8, lambda: '%dcm²' % (8 * 5 + 2 * 8 * 4 + 2 * 5 * 4))
+put('m7', 9, lambda: '%gL' % (10 * 8 * 6 / 1000))
+put('m7', 10, lambda: '%dcm' % (4 * 1000 // 200))
+put('m7', 11, lambda: '정육면체')
+put('m7', 12, lambda: '%dcm²' % (6 * 6 * 5))
+put('m7', 13, lambda: '%gL' % (150 * 12 / 1000))
+put('m7', 14, lambda: '%dcm' % (8 * 5 * 4 // 16))
+put('m7', 15, lambda: '%dcm' % (216 // (9 * 6)))
+put('m7', 16, lambda: '%dcm³' % (6 * 4 * 3 - 2 * 2 * 3))
+put('m7', 17, lambda: '%dcm²' % ((6 * 4 + 6 * 3 + 4 * 3) * 2))
+put('m7', 18, lambda: '8배')
+put('m7', 19, lambda: '9배')
+put('m7', 20, lambda: '%dcm³' % int((12 * 8 * 6) ** 0.5))
+put('m7', 21, lambda: '%dcm³' % (300 * (18 - 15)))
+put('m7', 22, lambda: '%d개' % (12 * (4 - 2)))
+put('m7', 23, lambda: '%dcm³, %dcm' % (10 * 8 * 6, (10 + 8) * 2 + 6 * 4 + 20))
+put('m7', 24, lambda: '%dcm²' % min(2 * (a * b + b * c + a * c) for a, b, c in [(1, 2, 12), (1, 3, 8), (1, 4, 6), (2, 3, 4)]))
+put('m7', 25, lambda: '%d개' % (6 * (5 - 2) * (5 - 2)))
 
 # ===== 다온 · 9까지의 수 (d-m1) =====
 put('d-m1', 0, lambda: str(5 + 1))
