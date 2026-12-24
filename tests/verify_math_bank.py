@@ -15,7 +15,7 @@ from harness import run, create_accounts, login_as
 
 MATH_UNITS = {
     'jihun': ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7'],
-    'daon': ['d-m1', 'd-m2', 'd-m3', 'd-m4', 'd-m5'],
+    'daon': ['d-m1', 'd-m2', 'd-m3', 'd-m4', 'd-m5', 'd-m6'],
 }
 STAGE_COUNT = {1: 4, 2: 4, 3: 6, 4: 6, 5: 6}
 BRANDS = ['수력충전', '쎈연산', '체크체크', '개념원리', '개념쎈', 'RPM', '라이트쎈',
@@ -401,6 +401,34 @@ put('d-m5', 22, lambda: str([d for d in range(1, 10) if 38 < d * 10 + 5 < 50][0]
 put('d-m5', 23, lambda: '%d개' % len([n for n in range(31, 40) if n % 2 == 0]))
 put('d-m5', 24, lambda: str(max(10 * a + b for a in [1, 3, 4, 8] for b in [1, 3, 4, 8] if a != b and 10 * a + b < 40)))
 put('d-m5', 25, lambda: str(28 + 4))
+
+# ===== 다온 · 100까지의 수 (d-m6) =====
+put('d-m6', 0, lambda: str(6 * 10))
+put('d-m6', 1, lambda: str(8 * 10 + 5))
+put('d-m6', 2, lambda: str(99 + 1))
+put('d-m6', 3, lambda: str(90 + 1))
+put('d-m6', 4, lambda: str(10 * 10))
+put('d-m6', 5, lambda: str(76 // 10))
+put('d-m6', 6, lambda: '육십팔')
+put('d-m6', 7, lambda: '%d개' % (100 // 10))
+put('d-m6', 8, lambda: '%d개' % (7 * 10 + 12))
+put('d-m6', 9, lambda: str(max(54, 63)))
+put('d-m6', 10, lambda: str(76 + 2))
+put('d-m6', 11, lambda: '%d개' % (100 - (8 * 10 + 6)))
+put('d-m6', 12, lambda: str(70 + 5))
+put('d-m6', 13, lambda: str(80 + 3 + 1))
+put('d-m6', 14, lambda: str([n for n in range(61, 68) if n % 10 == 5][0]))
+put('d-m6', 15, lambda: '다온이 %d개' % (70 - 65))
+put('d-m6', 16, lambda: str(8 * 10 + 5))
+put('d-m6', 17, lambda: '%d주머니, %d개 남음' % (73 // 10, 73 % 10))
+put('d-m6', 18, lambda: '%d개' % len([n for n in [68, 80, 84, 91, 79, 100, 97] if n > 80]))
+put('d-m6', 19, lambda: str([10, 20, 30, 40, 50][4]))
+put('d-m6', 20, lambda: '%d개' % len(range(45, 54)))
+put('d-m6', 21, lambda: str(max(10 * a + b for a in range(1, 10) for b in range(0, 10) if a + b == 9)))
+put('d-m6', 22, lambda: str([d for d in range(1, 10) if 58 < d * 10 + 3 < 70][0]))
+put('d-m6', 23, lambda: '%d개' % len([n for n in range(13, 18) if n % 2 == 0]))
+put('d-m6', 24, lambda: str(max(10 * a + b for a in [1, 3, 6, 9] for b in [1, 3, 6, 9] if a != b and 10 * a + b < 70)))
+put('d-m6', 25, lambda: str(63 + 5))
 
 
 # ---------------- 비교 도우미 ----------------

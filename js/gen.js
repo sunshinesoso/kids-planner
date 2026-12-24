@@ -577,6 +577,67 @@
       }
     },
 
+    /* ---------- 다온 · 100까지의 수 ---------- */
+    {
+      unit: 'd-m6', id: 'split_100', stage: 1,
+      make: function (rng) {
+        var t = ri(rng, 5, 9), o = ri(rng, 1, 9), guard = 0;
+        while (o === t && guard++ < 20) o = ri(rng, 1, 9);
+        var n = t * 10 + o, ans = t + '묶음, ' + o + '개';
+        return finish(rng,
+          n + '는 10개씩 묶음 몇 개와 낱개 몇 개로 나타낼까요?',
+          ans,
+          [o + '묶음, ' + t + '개', (t - 1) + '묶음, ' + (o + 10) + '개', (t + 1) + '묶음, ' + o + '개'],
+          n + '은 10개씩 묶음 ' + t + '개와 낱개 ' + o + '개로 나타내요. 그래서 ' + ans + '이에요.');
+      }
+    },
+    {
+      unit: 'd-m6', id: 'even_odd_20', stage: 2,
+      make: function (rng) {
+        var wantOdd = rng() < 0.5;
+        var mine = wantOdd ? [1, 3, 5, 7, 9, 11, 13, 15, 17, 19] : [2, 4, 6, 8, 10, 12, 14, 16, 18, 20];
+        var other = wantOdd ? [2, 4, 6, 8, 10, 12, 14, 16, 18, 20] : [1, 3, 5, 7, 9, 11, 13, 15, 17, 19];
+        var ans = pick(rng, mine);
+        var wrongs = shuffle(other, rng).slice(0, 3);
+        var opts = shuffle([ans].concat(wrongs), rng).map(String);
+        var correct = String(ans);
+        var word = wantOdd ? '홀수' : '짝수';
+        return {
+          q: '다음 수 중에서 ' + word + '는 무엇일까요?',
+          options: opts,
+          answer: opts.indexOf(correct),
+          explain: (wantOdd ? '홀수는 둘씩 짝을 지으면 하나가 남는 수예요. ' : '짝수는 둘씩 짝을 지을 수 있는 수예요. ') + '20 이하의 수 중 ' + word + '는 ' + correct + '이에요.',
+          correct: correct
+        };
+      }
+    },
+    {
+      unit: 'd-m6', id: 'skip_10', stage: 3,
+      make: function (rng) {
+        var d = ri(rng, 1, 9), k = ri(rng, 1, 5);
+        var s = k * 10 + d, ans = s + 30;
+        return finish(rng,
+          '10씩 뛰어 세기를 할 때, □ 안에 알맞은 수는? (' + s + ', ' + (s + 10) + ', ' + (s + 20) + ', □, ' + (s + 40) + ')',
+          String(ans),
+          [String(ans + 10), String(ans - 10), String(ans + 1), String(ans - 1), String(s + 20)],
+          '10씩 커지는 규칙이므로 ' + (s + 20) + ' 다음에는 ' + ans + '이 와요.');
+      }
+    },
+    {
+      unit: 'd-m6', id: 'order_100', stage: 4,
+      make: function (rng) {
+        var a = ri(rng, 11, 99), b = ri(rng, 11, 99), c = ri(rng, 11, 99), guard = 0;
+        while ((a === b || b === c || a === c) && guard++ < 50) { b = ri(rng, 11, 99); c = ri(rng, 11, 99); }
+        var asc = [a, b, c].sort(function (x, y) { return x - y; });
+        var ans = asc.join(', ');
+        return finish(rng,
+          '세 수 ' + a + ', ' + b + ', ' + c + '을 작은 수부터 차례대로 쓴 것은 무엇일까요?',
+          ans,
+          [asc.slice().reverse().join(', '), [asc[0], asc[2], asc[1]].join(', '), [asc[1], asc[0], asc[2]].join(', ')],
+          '십의 자리 숫자부터 비교하면 ' + asc[0] + ' < ' + asc[1] + ' < ' + asc[2] + ' 순서이므로 작은 수부터 쓰면 ' + ans + '이에요.');
+      }
+    },
+
     /* ---------- 지훈 · 직육면체의 부피와 겉넓이 ---------- */
     {
       unit: 'm7', id: 'cuboid_vol', stage: 1,
