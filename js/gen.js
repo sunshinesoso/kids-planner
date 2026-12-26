@@ -687,6 +687,71 @@
           [(h + 1) + 'cm', (h * 10) + 'cm', (h > 1 ? h - 1 : h + 2) + 'cm', (base / 10) + 'cm', liters + 'cm'],
           liters + 'L = ' + vol + 'cm³이고, 물의 높이 = 부피 ÷ 밑넓이 = ' + vol + ' ÷ ' + base + ' = ' + h + 'cm입니다.');
       }
+    },
+
+    /* ---------- 지훈 · 비례식과 비례배분 ---------- */
+    {
+      unit: 'm8', id: 'ratio_simple', stage: 1,
+      make: function (rng) {
+        var pairs = [[2, 3], [3, 4], [2, 5], [3, 5], [4, 5], [3, 7], [5, 6]];
+        var pr = pick(rng, pairs);
+        var k = ri(rng, 2, 7);
+        var a = pr[0] * k, b = pr[1] * k;
+        var ans = pr[0] + ' : ' + pr[1];
+        return finish(rng,
+          '비 ' + a + ' : ' + b + '를 가장 간단한 자연수의 비로 나타내면?',
+          ans,
+          [pr[1] + ' : ' + pr[0], (pr[0] + 1) + ' : ' + pr[1], pr[0] + ' : ' + (pr[1] + 1), (pr[0] * 2) + ' : ' + (pr[1] * 2)],
+          '전항과 후항을 최대공약수 ' + k + '로 나누면 ' + ans + '입니다.');
+      }
+    },
+    {
+      unit: 'm8', id: 'prop_solve', stage: 2,
+      make: function (rng) {
+        var a = ri(rng, 2, 6), b = ri(rng, 2, 9);
+        while (b === a) b = ri(rng, 2, 9);
+        var k = ri(rng, 2, 6);
+        var c = a * k, ans = b * k;
+        return finish(rng,
+          '비례식 ' + a + ' : ' + b + ' = ' + c + ' : □에서 □에 알맞은 수는?',
+          String(ans),
+          [String(ans + k), String(ans > k ? ans - k : ans + 2 * k), String(ans + 1), String(ans > 1 ? ans - 1 : ans + 3), String(b * (k + 1))],
+          '전항이 ' + a + '에서 ' + c + '로 ' + k + '배 되었으므로 후항도 ' + b + ' × ' + k + ' = ' + ans + '입니다.');
+      }
+    },
+    {
+      unit: 'm8', id: 'prop_share', stage: 3,
+      make: function (rng) {
+        var pairs = [[1, 2], [1, 3], [2, 3], [3, 5], [2, 5], [3, 4], [4, 5]];
+        var pr = pick(rng, pairs);
+        var sum = pr[0] + pr[1];
+        var unit = ri(rng, 3, 12);
+        var total = sum * unit;
+        var wantBig = rng() < 0.5;
+        var part = wantBig ? pr[1] : pr[0];
+        var ans = part * unit;
+        var other = (sum - part) * unit;
+        var label = wantBig ? '많은 쪽' : '적은 쪽';
+        return finish(rng,
+          '구슬 ' + total + '개를 ' + pr[0] + ' : ' + pr[1] + '로 나누어 가질 때, ' + label + '은 몇 개일까요?',
+          ans + '개',
+          [other + '개', (ans + unit) + '개', (ans > unit ? ans - unit : ans + 2 * unit) + '개', (ans + 2 * unit) + '개', (ans + 1) + '개'],
+          '전체 ' + sum + '묶음 중 1묶음은 ' + total + ' ÷ ' + sum + ' = ' + unit + '개입니다. ' + label + '은 ' + part + '묶음이므로 ' + ans + '개입니다.');
+      }
+    },
+    {
+      unit: 'm8', id: 'prop_mix', stage: 4,
+      make: function (rng) {
+        var pairs = [[2, 3], [3, 4], [3, 5], [4, 5], [5, 2], [5, 3]];
+        var pr = pick(rng, pairs);
+        var k = ri(rng, 3, 9) * 10;
+        var x = pr[0] * k, ans = pr[1] * k;
+        return finish(rng,
+          '물과 원액을 ' + pr[0] + ' : ' + pr[1] + '의 비로 섞어 음료를 만들려고 합니다. 물이 ' + x + 'mL일 때 필요한 원액은 몇 mL일까요?',
+          ans + 'mL',
+          [(ans + 10) + 'mL', (ans + k) + 'mL', (ans > 10 ? ans - 10 : ans + 20) + 'mL', (x + ans) + 'mL'],
+          pr[0] + ' : ' + pr[1] + ' = ' + x + ' : □에서 전항이 ' + k + '배 되었으므로 원액은 ' + pr[1] + ' × ' + k + ' = ' + ans + 'mL입니다.');
+      }
     }
   ];
 

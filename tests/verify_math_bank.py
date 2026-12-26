@@ -7,7 +7,7 @@
 · 정답 검산: 문제를 파이썬이 따로 계산해 보기[answer] 와 비교 (숫자는 값을, 글자는 문자열을 비교)
 · 정답 위치 분포: 한 단원에서 같은 번호가 50%를 넘거나 3연속이면 경고
 """
-import sys, os, json, re
+import sys, os, json, re, math
 from fractions import Fraction as Fr
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -259,6 +259,34 @@ put('m7', 22, lambda: '%d개' % (12 * (4 - 2)))
 put('m7', 23, lambda: '%dcm³, %dcm' % (10 * 8 * 6, (10 + 8) * 2 + 6 * 4 + 20))
 put('m7', 24, lambda: '%dcm²' % min(2 * (a * b + b * c + a * c) for a, b, c in [(1, 2, 12), (1, 3, 8), (1, 4, 6), (2, 3, 4)]))
 put('m7', 25, lambda: '%d개' % (6 * (5 - 2) * (5 - 2)))
+
+# ===== 지훈 · 비례식과 비례배분 (m8) =====
+put('m8', 0, lambda: '%d : %d' % (6 // math.gcd(6, 9), 9 // math.gcd(6, 9)))
+put('m8', 1, lambda: '%d : %d' % (4 * 3, 5 * 3))
+put('m8', 2, lambda: str(3 * 6 // 2))
+put('m8', 3, lambda: str(3 * 20 // 5))
+put('m8', 4, lambda: str(4 * 14))
+put('m8', 5, lambda: str(6 * 10))
+put('m8', 6, lambda: '%d : %d' % (12 // math.gcd(12, 18), 18 // math.gcd(12, 18)))
+put('m8', 7, lambda: '%d개' % (20 * 2 // (2 + 3)))
+put('m8', 8, lambda: '%d : %d' % (6 // math.gcd(6, 15), 15 // math.gcd(6, 15)))
+put('m8', 9, lambda: '%dg' % (250 * 2 // 5))
+put('m8', 10, lambda: '%d장' % (36 * 5 // (5 + 4)))
+put('m8', 11, lambda: '%dkm' % (5 * 6 // 2))
+put('m8', 12, lambda: '%d개' % (21 * 4 // 3))
+put('m8', 13, lambda: '%dcm' % (48 * 5 // (3 + 5)))
+put('m8', 14, lambda: '%d : %d : %d' % (24 // 12, 36 // 12, 48 // 12))
+put('m8', 15, lambda: '%dcm' % ((64 // 2) * 5 // (5 + 3)))
+put('m8', 16, lambda: '%dcm' % (3 * int((108 // (4 * 3)) ** 0.5)))
+put('m8', 17, lambda: '%d명' % ((12 // (5 - 3)) * (3 + 5)))
+put('m8', 18, lambda: '%dmL' % (600 * 5 // (2 + 3 + 5)))
+put('m8', 19, lambda: str(4 * 14 // 8 - 2))
+put('m8', 20, lambda: '%d : %d : %d' % (2 * 4, 3 * 4, 5 * 3))
+put('m8', 21, lambda: str((68 // (3 + 4 + 10)) * 10))
+put('m8', 22, lambda: '%d°' % (180 * 4 // (2 + 3 + 4)))
+put('m8', 23, lambda: '%d개' % (6 * 5))
+put('m8', 24, lambda: str((6 * 7 - 8 * 3) // (8 - 6)))
+put('m8', 25, lambda: '%d : %d' % (280 // math.gcd(280, 100), 100 // math.gcd(280, 100)))
 
 # ===== 다온 · 9까지의 수 (d-m1) =====
 put('d-m1', 0, lambda: str(5 + 1))
