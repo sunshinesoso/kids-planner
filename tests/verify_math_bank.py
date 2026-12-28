@@ -14,8 +14,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import run, create_accounts, login_as
 
 MATH_UNITS = {
-    'jihun': ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7'],
-    'daon': ['d-m1', 'd-m2', 'd-m3', 'd-m4', 'd-m5', 'd-m6'],
+    'jihun': ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8'],
+    'daon': ['d-m1', 'd-m2', 'd-m3', 'd-m4', 'd-m5', 'd-m6', 'd-m7'],
 }
 STAGE_COUNT = {1: 4, 2: 4, 3: 6, 4: 6, 5: 6}
 BRANDS = ['수력충전', '쎈연산', '체크체크', '개념원리', '개념쎈', 'RPM', '라이트쎈',
@@ -457,6 +457,34 @@ put('d-m6', 22, lambda: str([d for d in range(1, 10) if 58 < d * 10 + 3 < 70][0]
 put('d-m6', 23, lambda: '%d개' % len([n for n in range(13, 18) if n % 2 == 0]))
 put('d-m6', 24, lambda: str(max(10 * a + b for a in [1, 3, 6, 9] for b in [1, 3, 6, 9] if a != b and 10 * a + b < 70)))
 put('d-m6', 25, lambda: str(63 + 5))
+
+# ===== 다온 · 덧셈과 뺄셈(1) (d-m7) =====
+put('d-m7', 0, lambda: str(40 + 30))
+put('d-m7', 1, lambda: str(50 - 20))
+put('d-m7', 2, lambda: str(23 + 35))
+put('d-m7', 3, lambda: str(67 - 24))
+put('d-m7', 4, lambda: str(34 + 5))
+put('d-m7', 5, lambda: str(58 - 30))
+put('d-m7', 6, lambda: str(24 + 31))
+put('d-m7', 7, lambda: str(76 - 42))
+put('d-m7', 8, lambda: '%d개' % (24 + 15))
+put('d-m7', 9, lambda: '%d개' % (48 - 26))
+put('d-m7', 10, lambda: str(76 - 53))
+put('d-m7', 11, lambda: str(31 + 24))
+put('d-m7', 12, lambda: '%d명' % (37 - 15))
+put('d-m7', 13, lambda: '%d자루' % (42 + 35))
+put('d-m7', 14, lambda: str(24 + 35 - 18))
+put('d-m7', 15, lambda: str(45 + 32 + 11))
+put('d-m7', 16, lambda: str(86 - 21 - 13))
+put('d-m7', 17, lambda: str(58 - 27))
+put('d-m7', 18, lambda: '지훈이 %d개' % (34 - 23))
+put('d-m7', 19, lambda: str(86 - 35))
+put('d-m7', 20, lambda: str(68 - 23))
+put('d-m7', 21, lambda: str(79 - 34 - 24))
+put('d-m7', 22, lambda: '%d개' % (26 + 31 - 15))
+put('d-m7', 23, lambda: str(53 + 12 - 24))
+put('d-m7', 24, lambda: '%d개' % (32 + 41 + 15))
+put('d-m7', 25, lambda: str(66 - 31))
 
 
 # ---------------- 비교 도우미 ----------------

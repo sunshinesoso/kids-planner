@@ -95,6 +95,15 @@
     var opts = shuffle([target].concat(wrongs), rng);
     return { q: q, options: opts, answer: opts.indexOf(target), explain: explain, correct: target };
   }
+  /* 정답 근처의 1~100 사이 자연수 오답 후보를 넉넉히 만든다 (초1 단원용) */
+  function numWrongs(ans, extra) {
+    var out = [], seen = {};
+    seen[ans] = 1;
+    (extra || []).concat([ans + 1, ans - 1, ans + 10, ans - 10, ans + 2, ans - 2, ans + 20, ans - 20]).forEach(function (v) {
+      if (v > 0 && v <= 100 && !seen[v]) { seen[v] = 1; out.push(String(v)); }
+    });
+    return out;
+  }
 
   /* ============================================================
      템플릿 (단원 · 단계별)
@@ -751,6 +760,103 @@
           ans + 'mL',
           [(ans + 10) + 'mL', (ans + k) + 'mL', (ans > 10 ? ans - 10 : ans + 20) + 'mL', (x + ans) + 'mL'],
           pr[0] + ' : ' + pr[1] + ' = ' + x + ' : □에서 전항이 ' + k + '배 되었으므로 원액은 ' + pr[1] + ' × ' + k + ' = ' + ans + 'mL입니다.');
+      }
+    },
+
+    /* ---------- 다온 · 덧셈과 뺄셈(1) ---------- */
+    {
+      unit: 'd-m7', id: 'add_nocarry', stage: 1,
+      make: function (rng) {
+        var a1 = ri(rng, 1, 8), b1 = ri(rng, 1, 9 - a1);
+        var a0 = ri(rng, 0, 9), b0 = ri(rng, 0, 9 - a0);
+        var a = a1 * 10 + a0, b = b1 * 10 + b0, ans = a + b;
+        return finish(rng,
+          a + ' + ' + b + ' = ?', String(ans),
+          numWrongs(ans, [a, b]),
+          '십의 자리는 ' + (a1 * 10) + ' + ' + (b1 * 10) + ' = ' + ((a1 + b1) * 10) + ', 일의 자리는 ' + a0 + ' + ' + b0 + ' = ' + (a0 + b0) + '이므로 ' + ans + '이에요.');
+      }
+    },
+    {
+      unit: 'd-m7', id: 'sub_noborrow', stage: 2,
+      make: function (rng) {
+        var a1, b1, a0, b0, a, b, guard = 0;
+        do {
+          a1 = ri(rng, 2, 9); b1 = ri(rng, 1, a1);
+          a0 = ri(rng, 0, 9); b0 = ri(rng, 0, a0);
+          a = a1 * 10 + a0; b = b1 * 10 + b0;
+        } while (a - b < 10 && guard++ < 100);
+        if (a - b < 10) { a = 50 + a0; b = 10 + b0; if (b > a) b = 10 + (a0 >= 5 ? 5 : a0); }
+        var ans = a - b;
+        return finish(rng,
+          a + ' - ' + b + ' = ?', String(ans),
+          numWrongs(ans, [a, b]),
+          '십의 자리는 ' + (Math.floor(a / 10) * 10) + ' - ' + (Math.floor(b / 10) * 10) + ' = ' + ((Math.floor(a / 10) - Math.floor(b / 10)) * 10) + ', 일의 자리는 ' + (a % 10) + ' - ' + (b % 10) + ' = ' + (a % 10 - b % 10) + '이므로 ' + ans + '이에요.');
+      }
+    },
+    {
+      unit: 'd-m7', id: 'three_calc', stage: 3,
+      make: function (rng) {
+        var mode = ri(rng, 0, 2), a, b, c, s, ans, expr, steps;
+        if (mode === 0) {            /* a + b - c (받아올림·받아내림 없음) */
+          var a1, b1, a0, b0, c1, c0, guard = 0;
+          do {
+            a1 = ri(rng, 1, 7); b1 = ri(rng, 1, 8 - a1);
+            a0 = ri(rng, 0, 8); b0 = ri(rng, 0, 8 - a0);
+            c1 = ri(rng, 1, a1 + b1); c0 = ri(rng, 0, a0 + b0);
+            a = a1 * 10 + a0; b = b1 * 10 + b0; c = c1 * 10 + c0;
+          } while (a + b - c < 1 && guard++ < 100);
+          s = a + b; ans = s - c;
+          expr = a + ' + ' + b + ' - ' + c + ' = ?';
+          steps = '먼저 ' + a + ' + ' + b + ' = ' + s + '이고, ' + s + ' - ' + c + ' = ' + ans + '이에요.';
+        } else if (mode === 1) {     /* a + b + c (받아올림 없음) */
+          var x1 = ri(rng, 1, 6), y1 = ri(rng, 1, 7 - x1), z1 = ri(rng, 1, 9 - x1 - y1);
+          var x0 = ri(rng, 0, 8), y0 = ri(rng, 0, 8 - x0), z0 = ri(rng, 0, 9 - x0 - y0);
+          a = x1 * 10 + x0; b = y1 * 10 + y0; c = z1 * 10 + z0;
+          s = a + b; ans = s + c;
+          expr = a + ' + ' + b + ' + ' + c + ' = ?';
+          steps = '먼저 ' + a + ' + ' + b + ' = ' + s + '이고, ' + s + ' + ' + c + ' = ' + ans + '이에요.';
+        } else {                     /* a - b - c (받아내림 없음) */
+          var p1 = ri(rng, 3, 9), q1 = ri(rng, 1, p1 - 1), r1 = ri(rng, 1, p1 - q1);
+          var p0 = ri(rng, 0, 9), q0 = ri(rng, 0, p0), r0 = ri(rng, 0, p0 - q0);
+          a = p1 * 10 + p0; b = q1 * 10 + q0; c = r1 * 10 + r0;
+          var guard2 = 0;
+          while (a - b - c < 1 && guard2++ < 100) {
+            p0 = ri(rng, 0, 9); q0 = ri(rng, 0, p0); r0 = ri(rng, 0, p0 - q0);
+            a = p1 * 10 + p0; b = q1 * 10 + q0; c = r1 * 10 + r0;
+          }
+          if (a - b - c < 1) { p1 = 9; q1 = 3; r1 = 2; p0 = 9; q0 = 3; r0 = 2; a = 99; b = 33; c = 22; }
+          s = a - b; ans = s - c;
+          expr = a + ' - ' + b + ' - ' + c + ' = ?';
+          steps = '먼저 ' + a + ' - ' + b + ' = ' + s + '이고, ' + s + ' - ' + c + ' = ' + ans + '예요.';
+        }
+        return finish(rng, expr, String(ans), numWrongs(ans, [a, b, c]), steps);
+      }
+    },
+    {
+      unit: 'd-m7', id: 'box_eq', stage: 4,
+      make: function (rng) {
+        var a1 = ri(rng, 1, 8), b1 = ri(rng, 1, 9 - a1);
+        var a0 = ri(rng, 0, 9), b0 = ri(rng, 0, 9 - a0);
+        var a = a1 * 10 + a0, b = b1 * 10 + b0, c = a + b;
+        var mode = ri(rng, 0, 3), q, ans, explain;
+        if (mode === 0) {
+          q = a + ' + □ = ' + c + ' 에서 □에 알맞은 수는?';
+          ans = b;
+          explain = c + '에서 ' + a + '를 빼면 ' + b + '이에요. ' + a + ' + ' + b + ' = ' + c + '이므로 □는 ' + b + '이에요.';
+        } else if (mode === 1) {
+          q = '□ + ' + b + ' = ' + c + ' 에서 □에 알맞은 수는?';
+          ans = a;
+          explain = c + '에서 ' + b + '를 빼면 ' + a + '이에요. ' + a + ' + ' + b + ' = ' + c + '이므로 □는 ' + a + '이에요.';
+        } else if (mode === 2) {
+          q = c + ' - □ = ' + b + ' 에서 □에 알맞은 수는?';
+          ans = a;
+          explain = '□는 ' + c + '에서 ' + b + '를 뺀 수예요. ' + c + ' - ' + b + ' = ' + a + '이므로 □는 ' + a + '이에요.';
+        } else {
+          q = '□ - ' + a + ' = ' + b + ' 에서 □에 알맞은 수는?';
+          ans = c;
+          explain = '□는 ' + b + '에 ' + a + '를 더한 수예요. ' + b + ' + ' + a + ' = ' + c + '이므로 □는 ' + c + '이에요.';
+        }
+        return finish(rng, q, String(ans), numWrongs(ans, [a, b, c]), explain);
       }
     }
   ];
