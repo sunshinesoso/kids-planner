@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import run, create_accounts, login_as
 
 MATH_UNITS = {
-    'jihun': ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8'],
+    'jihun': ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9'],
     'daon': ['d-m1', 'd-m2', 'd-m3', 'd-m4', 'd-m5', 'd-m6', 'd-m7'],
 }
 STAGE_COUNT = {1: 4, 2: 4, 3: 6, 4: 6, 5: 6}
@@ -287,6 +287,50 @@ put('m8', 22, lambda: '%d°' % (180 * 4 // (2 + 3 + 4)))
 put('m8', 23, lambda: '%d개' % (6 * 5))
 put('m8', 24, lambda: str((6 * 7 - 8 * 3) // (8 - 6)))
 put('m8', 25, lambda: '%d : %d' % (280 // math.gcd(280, 100), 100 // math.gcd(280, 100)))
+
+
+# ===== 지훈 · 원의 넓이 (m9) =====
+def m9f(v, unit):
+    """m9 정답 문자열 — 원주율 3·3.1·3.14 계산값을 소수 둘째 자리까지 정확히 표기"""
+    x = Fr(v) * 100
+    assert x.denominator == 1, v
+    n = x.numerator
+    if n % 100 == 0:
+        s = '%d' % (n // 100)
+    elif n % 10 == 0:
+        s = '%d.%d' % (n // 100, (n % 100) // 10)
+    else:
+        s = '%d.%02d' % (n // 100, n % 100)
+    return s + unit
+
+
+put('m9', 0, lambda: m9f(Fr(4) * Fr(314, 100), 'cm'))                          # 원주 = 지름 × 원주율
+put('m9', 1, lambda: m9f(Fr(3) * 5 * 5, 'cm²'))                               # 넓이 = 원주율 × r × r
+put('m9', 2, lambda: m9f(Fr(314, 100) * 10 * 10, 'cm²'))
+put('m9', 3, lambda: m9f(Fr(310, 100) * (8 // 2) * (8 // 2), 'cm²'))
+put('m9', 4, lambda: m9f(Fr(628, 10) / Fr(314, 100), 'cm'))                   # 지름 = 원주 ÷ 원주율
+put('m9', 5, lambda: m9f(Fr(434, 10) / Fr(310, 100) / 2, 'cm'))               # 반지름 = 지름 ÷ 2
+put('m9', 6, lambda: m9f(int((108 // 3) ** 0.5), 'cm'))                       # r² = 108 ÷ 3 = 36
+put('m9', 7, lambda: '원주율 × 반지름 × 반지름')
+put('m9', 8, lambda: m9f(Fr(314, 100) * (12 // 2) ** 2, 'cm²'))
+put('m9', 9, lambda: m9f(Fr(314, 100) * (Fr(2512, 100) / Fr(314, 100) / 2) ** 2, 'cm²'))
+put('m9', 10, lambda: m9f(Fr(3) * (Fr(18) / 3 / 2) ** 2, 'cm²'))
+put('m9', 11, lambda: m9f(Fr(314, 100) * 5 * 5 / 2, 'cm²'))                   # 반원
+put('m9', 12, lambda: m9f(Fr(310, 100) * (20 // 2) ** 2, 'cm²'))              # 정사각형에 꼭 맞는 원
+put('m9', 13, lambda: m9f(Fr(314, 100) * (6 // 2) ** 2, 'cm²'))
+put('m9', 14, lambda: m9f(Fr(314, 100) * (Fr(314, 10) / Fr(314, 100) / 2) ** 2, 'cm²'))
+put('m9', 15, lambda: m9f(int((Fr(20096, 100) / Fr(314, 100)) ** 0.5), 'cm'))
+put('m9', 16, lambda: m9f(Fr(314, 100) * (12 // 2) ** 2 / 4, 'cm²'))          # 사분원
+put('m9', 17, lambda: m9f(10 * 10 - Fr(314, 100) * 10 * 10 / 4, 'cm²'))       # 정사각형 - 사분원
+put('m9', 18, lambda: m9f(Fr(314, 100) * 5 * 5 - Fr(314, 100) * 2 * 2, 'cm²'))  # 도넛
+put('m9', 19, lambda: m9f(Fr(310, 100) * (20 // 2) ** 2 / 4, 'cm²'))
+put('m9', 20, lambda: m9f(min(d for d in range(1, 30)
+                             if Fr(314, 100) * d == Fr(314, 100) * Fr(d, 2) * Fr(d, 2)), 'cm'))  # 원주 = 넓이
+put('m9', 21, lambda: m9f(20 * 20 - Fr(314, 100) * (20 // 2) ** 2, 'cm²'))
+put('m9', 22, lambda: m9f(Fr(314, 100) * (16 // 2) ** 2 - Fr(314, 100) * (8 // 2) ** 2, 'cm²'))
+put('m9', 23, lambda: m9f(12 * 6 - 2 * Fr(314, 100) * (6 // 2) ** 2, 'cm²'))
+put('m9', 24, lambda: m9f(Fr(314, 100) * 10 * 10 - Fr(314, 100) * (10 // 2) ** 2, 'cm²'))
+put('m9', 25, lambda: m9f(Fr(314, 100) * 6 * 6 - Fr(314, 100) * 3 * 3, 'cm²'))
 
 # ===== 다온 · 9까지의 수 (d-m1) =====
 put('d-m1', 0, lambda: str(5 + 1))

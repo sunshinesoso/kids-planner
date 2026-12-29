@@ -763,6 +763,100 @@
       }
     },
 
+    /* ---------- 지훈 · 원의 넓이 ---------- */
+    {
+      unit: 'm9', id: 'circle_circ', stage: 1,
+      make: function (rng) {
+        var pi = pick(rng, [300, 310, 314]);   /* 원주율 3, 3.1, 3.14 → 100배 한 정수 */
+        var piTxt = dec(pi, 2);
+        var d = ri(rng, 2, 12);
+        var c = pi * d;                        /* 원주 × 100 */
+        var ans = dec(c, 2) + 'cm';
+        return finish(rng,
+          '원주율이 ' + piTxt + '일 때, 지름이 ' + d + 'cm인 원의 원주는 몇 cm일까요?',
+          ans,
+          [dec(c * 2, 2) + 'cm', dec(pi * d * d, 2) + 'cm', dec(pi * (d + 1), 2) + 'cm', dec(pi * (d - 1), 2) + 'cm'],
+          '원주 = 지름 × 원주율이므로 ' + d + ' × ' + piTxt + ' = ' + ans + '입니다.');
+      }
+    },
+    {
+      unit: 'm9', id: 'circle_area', stage: 2,
+      make: function (rng) {
+        var pi = pick(rng, [300, 310, 314]);
+        var piTxt = dec(pi, 2);
+        var r = ri(rng, 2, 12);
+        var a = pi * r * r;                    /* 넓이 × 100 */
+        var ans = dec(a, 2) + 'cm²';
+        return finish(rng,
+          '원주율이 ' + piTxt + '일 때, 반지름이 ' + r + 'cm인 원의 넓이는?',
+          ans,
+          [dec(pi * r * r * 2, 2) + 'cm²', dec(pi * 2 * r, 2) + 'cm²', (r * r) + 'cm²', dec(pi * (r + 1) * (r + 1), 2) + 'cm²'],
+          '원의 넓이 = 원주율 × 반지름 × 반지름이므로 ' + piTxt + ' × ' + r + ' × ' + r + ' = ' + ans + '입니다.');
+      }
+    },
+    {
+      unit: 'm9', id: 'circle_radius', stage: 3,
+      make: function (rng) {
+        var pi = pick(rng, [300, 310, 314]);
+        var piTxt = dec(pi, 2);
+        var d = ri(rng, 2, 12) * 2;            /* 짝수 지름 4~24 */
+        var c = pi * d;
+        var cTxt = dec(c, 2) + 'cm';
+        var askHalf = rng() < 0.5;
+        var ansNum = askHalf ? d / 2 : d;
+        var ans = ansNum + 'cm';
+        var wrongs = askHalf
+          ? [d + 'cm', (ansNum + 1) + 'cm', (ansNum + 2) + 'cm', (d * 2) + 'cm', (ansNum > 2 ? ansNum - 1 : ansNum + 3) + 'cm']
+          : [(d / 2) + 'cm', (d * 2) + 'cm', (d + 2) + 'cm', (d - 2 > 0 ? d - 2 : d + 4) + 'cm', (d + 1) + 'cm'];
+        return finish(rng,
+          '원주율이 ' + piTxt + '일 때, 원주가 ' + cTxt + '인 원의 ' + (askHalf ? '반지름' : '지름') + '은 몇 cm일까요?',
+          ans,
+          wrongs,
+          '원주 = 지름 × 원주율이므로 지름은 ' + cTxt + ' ÷ ' + piTxt + ' = ' + d + 'cm입니다.' +
+            (askHalf ? ' 반지름은 지름의 절반이므로 ' + d + ' ÷ 2 = ' + ans + '입니다.' : ''));
+      }
+    },
+    {
+      unit: 'm9', id: 'circle_part', stage: 4,
+      make: function (rng) {
+        var pi = pick(rng, [300, 310, 314]);
+        var piTxt = dec(pi, 2);
+        var mode = ri(rng, 0, 3);
+        var q, ans, wrongs, explain;
+        if (mode === 0) {                      /* 도넛 모양 넓이 */
+          var R = ri(rng, 4, 10), r = ri(rng, 1, R - 1);
+          var outer = pi * R * R, inner = pi * r * r, diff = outer - inner;
+          ans = dec(diff, 2) + 'cm²';
+          q = '원주율이 ' + piTxt + '일 때, 바깥원의 반지름이 ' + R + 'cm, 안쪽 원의 반지름이 ' + r + 'cm인 도넛 모양 종이의 넓이는?';
+          wrongs = [dec(outer + inner, 2) + 'cm²', dec(outer, 2) + 'cm²', dec(inner, 2) + 'cm²', dec(pi * (R - r) * (R - r), 2) + 'cm²'];
+          explain = '바깥원의 넓이는 ' + dec(outer, 2) + 'cm², 안쪽 원의 넓이는 ' + dec(inner, 2) + 'cm²입니다. 도넛 모양의 넓이는 ' + dec(outer, 2) + ' - ' + dec(inner, 2) + ' = ' + ans + '입니다.';
+        } else if (mode === 1) {               /* 반원의 넓이 */
+          var r1 = ri(rng, 1, 6) * 2;          /* 짝수 반지름 2~12 */
+          var whole1 = pi * r1 * r1, half = whole1 / 2;
+          ans = dec(half, 2) + 'cm²';
+          q = '원주율이 ' + piTxt + '일 때, 지름이 ' + (r1 * 2) + 'cm인 원을 반으로 잘라 반원을 만들었습니다. 반원의 넓이는?';
+          wrongs = [dec(whole1, 2) + 'cm²', dec(whole1 * 2, 2) + 'cm²', dec(pi * (r1 + 1) * (r1 + 1) / 2, 2) + 'cm²', dec(pi * (r1 - 1) * (r1 - 1) / 2, 2) + 'cm²', dec(pi * r1, 2) + 'cm²'];
+          explain = '원의 넓이는 ' + dec(whole1, 2) + 'cm²이고, 반원은 그 절반이므로 ' + dec(whole1, 2) + ' ÷ 2 = ' + ans + '입니다.';
+        } else if (mode === 2) {               /* 사분원의 넓이 */
+          var r2 = ri(rng, 1, 6) * 2;          /* 짝수 반지름 2~12 */
+          var whole2 = pi * r2 * r2, quarter = whole2 / 4;
+          ans = dec(quarter, 2) + 'cm²';
+          q = '원주율이 ' + piTxt + '일 때, 지름이 ' + (r2 * 2) + 'cm인 원을 중심을 지나는 두 지름으로 네 조각으로 똑같이 나눴습니다. 한 조각의 넓이는?';
+          wrongs = [dec(whole2, 2) + 'cm²', dec(whole2 / 2, 2) + 'cm²', dec(whole2 * 2, 2) + 'cm²', dec(pi * 2 * r2, 2) + 'cm²'];
+          explain = '원의 넓이는 ' + dec(whole2, 2) + 'cm²이고, 네 조각으로 나누었으므로 한 조각은 ' + dec(whole2, 2) + ' ÷ 4 = ' + ans + '입니다.';
+        } else {                               /* 정사각형에서 가장 큰 원 빼기 */
+          var side = ri(rng, 2, 10) * 2;       /* 짝수 한 변 4~20 */
+          var r3 = side / 2;
+          var sq = side * side * 100, circle = pi * r3 * r3, rest = sq - circle;
+          ans = dec(rest, 2) + 'cm²';
+          q = '원주율이 ' + piTxt + '일 때, 한 변이 ' + side + 'cm인 정사각형에 가장 큰 원을 그렸습니다. 정사각형에서 원을 뺀 나머지 부분의 넓이는?';
+          wrongs = [dec(circle, 2) + 'cm²', dec(sq, 2) + 'cm²', dec(sq + circle, 2) + 'cm²', dec(rest / 2, 2) + 'cm²'];
+          explain = '정사각형의 넓이는 ' + side + ' × ' + side + ' = ' + dec(sq, 2) + 'cm²이고, 가장 큰 원의 반지름은 ' + r3 + 'cm로 넓이는 ' + dec(circle, 2) + 'cm²입니다. 따라서 나머지 부분은 ' + dec(sq, 2) + ' - ' + dec(circle, 2) + ' = ' + ans + '입니다.';
+        }
+        return finish(rng, q, ans, wrongs, explain);
+      }
+    },
+
     /* ---------- 다온 · 덧셈과 뺄셈(1) ---------- */
     {
       unit: 'd-m7', id: 'add_nocarry', stage: 1,
