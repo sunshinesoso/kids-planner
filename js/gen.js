@@ -952,6 +952,83 @@
         }
         return finish(rng, q, String(ans), numWrongs(ans, [a, b, c]), explain);
       }
+    },
+
+    /* ---------- 다온 · 덧셈과 뺄셈(2) ---------- */
+    {
+      unit: 'd-m8', id: 'carry_add', stage: 1,
+      make: function (rng) {
+        var a = ri(rng, 2, 9), b = ri(rng, 11 - a, 9);
+        var ans = a + b, make10 = 10 - a, rest = b - make10;
+        return finish(rng,
+          a + ' + ' + b + ' = ?', String(ans),
+          numWrongs(ans, [a, b, ans + 2, ans - 2]),
+          a + ' + ' + b + ' = ' + ans + '이에요. ' + a + ' + ' + make10 + ' = 10이 되도록 만들면 10 + ' + rest + ' = ' + ans + '예요.');
+      }
+    },
+    {
+      unit: 'd-m8', id: 'borrow_sub', stage: 2,
+      make: function (rng) {
+        var ones = ri(rng, 1, 8);
+        var a = 10 + ones;
+        var b = ri(rng, ones + 1, 9);
+        var ans = a - b, left = 10 - b;
+        return finish(rng,
+          a + ' - ' + b + ' = ?', String(ans),
+          numWrongs(ans, [a, b, ans + 2, ans - 2]),
+          a + ' - ' + b + ' = ' + ans + '이에요. 10 - ' + b + ' = ' + left + '이고, ' + left + ' + ' + ones + ' = ' + ans + '이에요.');
+      }
+    },
+    {
+      unit: 'd-m8', id: 'make_ten_add', stage: 3,
+      make: function (rng) {
+        var mode = ri(rng, 0, 2);
+        var a = ri(rng, 1, 9);
+        var q, ans, explain;
+        if (mode === 0) {
+          ans = 10 - a;
+          q = '□ + ' + a + ' = 10 에서 □에 알맞은 수는?';
+          explain = '□와 ' + a + '의 합이 10이에요. 10 - ' + a + ' = ' + ans + '이므로 □는 ' + ans + '예요.';
+          return finish(rng, q, String(ans), numWrongs(ans, [a, 10]), explain);
+        }
+        var b = 10 - a, c = ri(rng, 1, 9);
+        if (mode === 1) {
+          ans = 10 + c;
+          q = a + ' + ' + b + ' + ' + c + ' = ?';
+          explain = a + ' + ' + b + ' = 10이고, 10 + ' + c + ' = ' + ans + '이에요.';
+        } else {
+          ans = 10 - c;
+          q = a + ' + ' + b + ' - ' + c + ' = ?';
+          explain = a + ' + ' + b + ' = 10이고, 10 - ' + c + ' = ' + ans + '이에요.';
+        }
+        return finish(rng, q, String(ans), numWrongs(ans, [a, b, c, 10]), explain);
+      }
+    },
+    {
+      unit: 'd-m8', id: 'word_carry_box', stage: 4,
+      make: function (rng) {
+        var a = ri(rng, 5, 9), b = ri(rng, 11 - a, 9);
+        var c = a + b, make10 = 10 - a, rest = b - make10;
+        var mode = ri(rng, 0, 2), q, ans, wrongs, explain;
+        if (mode === 0) {
+          var item = pick(rng, ['사탕', '구슬', '딱지', '젤리']);
+          ans = c + '개';
+          q = '처음에 ' + item + ' ' + a + '개가 있었는데 ' + b + '개를 더 받았어요. 모두 몇 개일까요?';
+          wrongs = [(c + 1) + '개', (c - 1) + '개', (c + 2) + '개', (c - 2) + '개', (c + 10) + '개'];
+          explain = a + ' + ' + b + ' = ' + c + '이에요. ' + a + ' + ' + make10 + ' = 10이 되도록 만들면 10 + ' + rest + ' = ' + c + '개예요.';
+        } else if (mode === 1) {
+          ans = String(a);
+          q = '□ + ' + b + ' = ' + c + ' 에서 □에 알맞은 수는?';
+          wrongs = numWrongs(a, [b, c]);
+          explain = '□는 ' + c + ' - ' + b + ' = ' + a + '이에요. ' + a + ' + ' + b + ' = ' + c + '이므로 □는 ' + a + '이에요.';
+        } else {
+          ans = String(b);
+          q = a + ' + □ = ' + c + ' 에서 □에 알맞은 수는?';
+          wrongs = numWrongs(b, [a, c]);
+          explain = '□는 ' + c + ' - ' + a + ' = ' + b + '이에요. ' + a + ' + ' + b + ' = ' + c + '이므로 □는 ' + b + '이에요.';
+        }
+        return finish(rng, q, ans, wrongs, explain);
+      }
     }
   ];
 

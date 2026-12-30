@@ -15,7 +15,7 @@ from harness import run, create_accounts, login_as
 
 MATH_UNITS = {
     'jihun': ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9'],
-    'daon': ['d-m1', 'd-m2', 'd-m3', 'd-m4', 'd-m5', 'd-m6', 'd-m7'],
+    'daon': ['d-m1', 'd-m2', 'd-m3', 'd-m4', 'd-m5', 'd-m6', 'd-m7', 'd-m8'],
 }
 STAGE_COUNT = {1: 4, 2: 4, 3: 6, 4: 6, 5: 6}
 BRANDS = ['수력충전', '쎈연산', '체크체크', '개념원리', '개념쎈', 'RPM', '라이트쎈',
@@ -529,6 +529,34 @@ put('d-m7', 22, lambda: '%d개' % (26 + 31 - 15))
 put('d-m7', 23, lambda: str(53 + 12 - 24))
 put('d-m7', 24, lambda: '%d개' % (32 + 41 + 15))
 put('d-m7', 25, lambda: str(66 - 31))
+
+# ===== 다온 · 덧셈과 뺄셈(2) (d-m8) =====
+put('d-m8', 0, lambda: str(10 - 6))
+put('d-m8', 1, lambda: str(8 + 2 + 5))
+put('d-m8', 2, lambda: str(12 - 2 - 4))
+put('d-m8', 3, lambda: str(5 + 5 + 3))
+put('d-m8', 4, lambda: str(9 + 6))
+put('d-m8', 5, lambda: str(8 + 5))
+put('d-m8', 6, lambda: str(13 - 5))
+put('d-m8', 7, lambda: str(16 - 9))
+put('d-m8', 8, lambda: '%d개' % (8 + 6))
+put('d-m8', 9, lambda: '%d자루' % (15 - 8))
+put('d-m8', 10, lambda: str(13 - 7))
+put('d-m8', 11, lambda: str(5 + 8))
+put('d-m8', 12, lambda: max({'9 + 5': 9 + 5, '8 + 7': 8 + 7, '7 + 6': 7 + 6, '6 + 8': 6 + 8}.items(), key=lambda kv: kv[1])[0])
+put('d-m8', 13, lambda: [k for k, v in {'14 - 5': 14 - 5, '12 - 2': 12 - 2, '16 - 6': 16 - 6, '15 - 7': 15 - 7}.items() if v < 9][0])
+put('d-m8', 14, lambda: str(17 - 8))
+put('d-m8', 15, lambda: str(15 - 7))
+put('d-m8', 16, lambda: '%d개' % (9 + 6))
+put('d-m8', 17, lambda: '%d개' % (12 - 5 + 8))
+put('d-m8', 18, lambda: str(15 - 8))
+put('d-m8', 19, lambda: str(12 - 7))
+put('d-m8', 20, lambda: str(12 + 5 - 8))
+put('d-m8', 21, lambda: str(7 + 9 - 6))
+put('d-m8', 22, lambda: str(max(a + b for a, b in [(2, 5), (2, 8), (5, 8)] if a + b >= 10)))
+put('d-m8', 23, lambda: str(11 - 5 + 8))
+put('d-m8', 24, lambda: str(17 + 3))
+put('d-m8', 25, lambda: str(max(7 + 9, 7 + 12, 9 + 12) - min(7 + 9, 7 + 12, 9 + 12)))
 
 
 # ---------------- 비교 도우미 ----------------
