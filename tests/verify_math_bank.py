@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import run, create_accounts, login_as
 
 MATH_UNITS = {
-    'jihun': ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9'],
+    'jihun': ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'm10'],
     'daon': ['d-m1', 'd-m2', 'd-m3', 'd-m4', 'd-m5', 'd-m6', 'd-m7', 'd-m8'],
 }
 STAGE_COUNT = {1: 4, 2: 4, 3: 6, 4: 6, 5: 6}
@@ -331,6 +331,34 @@ put('m9', 22, lambda: m9f(Fr(314, 100) * (16 // 2) ** 2 - Fr(314, 100) * (8 // 2
 put('m9', 23, lambda: m9f(12 * 6 - 2 * Fr(314, 100) * (6 // 2) ** 2, 'cm²'))
 put('m9', 24, lambda: m9f(Fr(314, 100) * 10 * 10 - Fr(314, 100) * (10 // 2) ** 2, 'cm²'))
 put('m9', 25, lambda: m9f(Fr(314, 100) * 6 * 6 - Fr(314, 100) * 3 * 3, 'cm²'))
+
+# ===== 지훈 · 원기둥, 원뿔, 구 (m10) =====
+put('m10', 0, lambda: '서로 평행한 밑면 2개와 굽은 옆면이 있다')
+put('m10', 1, lambda: '밑면인 원 1개와 꼭짓점 1개가 있다')
+put('m10', 2, lambda: '어느 방향에서 보아도 원 모양이다')
+put('m10', 3, lambda: '모선')
+put('m10', 4, lambda: '밑면의 둘레')
+put('m10', 5, lambda: '원기둥의 높이')
+put('m10', 6, lambda: '모선이 높이보다 길다')
+put('m10', 7, lambda: m9f(4 * 2, 'cm'))
+put('m10', 8, lambda: m9f(Fr(2) * 3 * 5, 'cm'))
+put('m10', 9, lambda: m9f((Fr(2) * 3 * 4 + 10) * 2, 'cm'))
+put('m10', 10, lambda: '반지름 3cm, 높이 5cm')
+put('m10', 11, lambda: '원뿔, 반지름 4cm')
+put('m10', 12, lambda: '구, 반지름 4cm')
+put('m10', 13, lambda: '원, 지름 12cm')
+put('m10', 14, lambda: m9f(Fr(2) * Fr(314, 100) * 4 * 10, 'cm²'))
+put('m10', 15, lambda: m9f(Fr(3) * 3 * 3 * 2 + Fr(2) * 3 * 3 * 5, 'cm²'))
+put('m10', 16, lambda: m9f(10 // 2, 'cm'))
+put('m10', 17, lambda: m9f(8, 'cm'))
+put('m10', 18, lambda: '반지름 5cm, 높이 15cm')
+put('m10', 19, lambda: '구, 원뿔, 원기둥')
+put('m10', 20, lambda: m9f(30 * 15 - 6 * 3 * 10, 'cm²'))
+put('m10', 21, lambda: m9f(15 * 15 - 2 * Fr(3) * 3 * 3, 'cm²'))
+put('m10', 22, lambda: m9f(Fr(314, 100) * 4 * 4 * 2 + Fr(2) * Fr(314, 100) * 4 * 5 + Fr(2) * Fr(314, 100) * 2 * 5, 'cm²'))
+put('m10', 23, lambda: m9f((4 * 2 + 6) * 2, 'cm'))
+put('m10', 24, lambda: m9f(Fr(144) / 6 / 3 / 2, 'cm'))
+put('m10', 25, lambda: m9f((Fr(3768, 10) - Fr(314, 100) * 5 * 5 * 2) / (Fr(2) * Fr(314, 100) * 5), 'cm'))
 
 # ===== 다온 · 9까지의 수 (d-m1) =====
 put('d-m1', 0, lambda: str(5 + 1))

@@ -857,6 +857,89 @@
       }
     },
 
+    /* ---------- 지훈 · 원기둥, 원뿔, 구 ---------- */
+    {
+      unit: 'm10', id: 'cyl_net_w', stage: 2,
+      make: function (rng) {
+        var pi = pick(rng, [300, 310, 314]);
+        var piTxt = dec(pi, 2);
+        var d = ri(rng, 2, 12);
+        var c = pi * d;                        /* 밑면의 둘레 × 100 */
+        var ans = dec(c, 2) + 'cm';
+        return finish(rng,
+          '원주율이 ' + piTxt + '일 때, 밑면의 지름이 ' + d + 'cm인 원기둥의 전개도에서 옆면인 직사각형의 가로는 몇 cm일까요?',
+          ans,
+          [dec(c * 2, 2) + 'cm', (d * 2) + 'cm', dec(pi * (d + 1), 2) + 'cm', dec(pi * (d - 1), 2) + 'cm', dec(pi * d * d, 2) + 'cm'],
+          '원기둥의 전개도에서 옆면인 직사각형의 가로는 밑면의 둘레와 같습니다. 밑면의 둘레는 ' + d + ' × ' + piTxt + ' = ' + ans + '입니다.');
+      }
+    },
+    {
+      unit: 'm10', id: 'cyl_lat_area', stage: 4,
+      make: function (rng) {
+        var pi = pick(rng, [300, 310, 314]);
+        var piTxt = dec(pi, 2);
+        var r = ri(rng, 2, 10), h = ri(rng, 2, 12);
+        var lat = 2 * pi * r * h;              /* 옆넓이 × 100 */
+        var ans = dec(lat, 2) + 'cm²';
+        return finish(rng,
+          '원주율이 ' + piTxt + '일 때, 밑면의 반지름이 ' + r + 'cm이고 높이가 ' + h + 'cm인 원기둥의 옆넓이는?',
+          ans,
+          [dec(pi * r * h, 2) + 'cm²', dec(2 * pi * r * (h + 1), 2) + 'cm²', dec(2 * pi * (r + 1) * h, 2) + 'cm²',
+           dec(2 * pi * r * (r + h), 2) + 'cm²', dec(lat * 2, 2) + 'cm²'],
+          '원기둥의 옆넓이는 (밑면의 둘레) × (높이)이므로 (2 × ' + piTxt + ' × ' + r + ') × ' + h + ' = ' + ans + '입니다.');
+      }
+    },
+    {
+      unit: 'm10', id: 'cyl_surf_area', stage: 4,
+      make: function (rng) {
+        var pi = pick(rng, [300, 310, 314]);
+        var piTxt = dec(pi, 2);
+        var r = ri(rng, 2, 8), h = ri(rng, 2, 12);
+        var base = pi * r * r;                 /* 밑면 하나의 넓이 × 100 */
+        var lat = 2 * pi * r * h;              /* 옆넓이 × 100 */
+        var tot = base * 2 + lat;
+        var ans = dec(tot, 2) + 'cm²';
+        return finish(rng,
+          '원주율이 ' + piTxt + '일 때, 밑면의 반지름이 ' + r + 'cm이고 높이가 ' + h + 'cm인 원기둥의 겉넓이는?',
+          ans,
+          [dec(lat, 2) + 'cm²', dec(base + lat, 2) + 'cm²', dec(tot * 2, 2) + 'cm²', dec(pi * r * r * h, 2) + 'cm²',
+           dec(base * 2, 2) + 'cm²', dec(lat * 2 + base, 2) + 'cm²'],
+          '밑면의 넓이는 ' + piTxt + ' × ' + r + ' × ' + r + ' = ' + dec(base, 2) + 'cm²로 두 밑면의 넓이는 ' + dec(base * 2, 2) +
+            'cm²입니다. 옆넓이는 (2 × ' + piTxt + ' × ' + r + ') × ' + h + ' = ' + dec(lat, 2) + 'cm²이므로 겉넓이는 ' +
+            dec(base * 2, 2) + ' + ' + dec(lat, 2) + ' = ' + ans + '입니다.');
+      }
+    },
+    {
+      unit: 'm10', id: 'sphere_box_dim', stage: 3,
+      make: function (rng) {
+        var mode = ri(rng, 0, 2);
+        var q, ans, wrongs, explain;
+        if (mode === 0) {                      /* 정육면체 상자 안에 꼭 맞는 구 */
+          var s = ri(rng, 2, 6) * 2;           /* 짝수 한 변 4~12cm */
+          var askR = rng() < 0.5;
+          var v = askR ? s / 2 : s;
+          ans = v + 'cm';
+          q = '한 변이 ' + s + 'cm인 정육면체 모양 상자 안에 꼭 맞게 넣을 수 있는 가장 큰 구의 ' + (askR ? '반지름' : '지름') + '은 몇 cm일까요?';
+          wrongs = [(askR ? s : s / 2) + 'cm', (s * 2) + 'cm', (s + 2) + 'cm', (v + 1) + 'cm', (v + 2) + 'cm'];
+          explain = '정육면체 모양 상자 안에 꼭 맞는 가장 큰 구의 지름은 상자의 한 변의 길이와 같은 ' + s + 'cm입니다.' +
+            (askR ? ' 따라서 구의 반지름은 ' + s + ' ÷ 2 = ' + ans + '입니다.' : '');
+        } else if (mode === 1) {               /* 직육면체 상자 안에 꼭 맞는 구 */
+          var a = ri(rng, 3, 8), b = a + ri(rng, 1, 4), c = b + ri(rng, 1, 4);
+          ans = a + 'cm';
+          q = '가로 ' + a + 'cm, 세로 ' + b + 'cm, 높이 ' + c + 'cm인 직육면체 모양 상자 안에 꼭 맞게 넣을 수 있는 가장 큰 구의 지름은 몇 cm일까요?';
+          wrongs = [b + 'cm', c + 'cm', (a * 2) + 'cm', (c * 2) + 'cm', (a + 1) + 'cm'];
+          explain = '직육면체 상자 안에 꼭 맞는 가장 큰 구의 지름은 가로, 세로, 높이 중 가장 짧은 길이와 같습니다. 가장 짧은 길이가 ' + a + 'cm이므로 구의 지름은 ' + ans + '입니다.';
+        } else {                               /* 원기둥 안에 꼭 맞는 가장 큰 구 */
+          var r0 = ri(rng, 3, 9), h0 = ri(rng, 1, r0 - 1) * 2;
+          ans = (h0 / 2) + 'cm';
+          q = '밑면의 반지름이 ' + r0 + 'cm이고 높이가 ' + h0 + 'cm인 원기둥 안에 꼭 맞는 가장 큰 구의 반지름은 몇 cm일까요?';
+          wrongs = [h0 + 'cm', r0 + 'cm', (r0 * 2) + 'cm', (h0 / 2 + 1) + 'cm', (h0 / 2 + 2) + 'cm'];
+          explain = '구는 원기둥의 높이보다 클 수 없으므로 가장 큰 구의 지름은 원기둥의 높이와 같은 ' + h0 + 'cm입니다. 따라서 구의 반지름은 ' + h0 + ' ÷ 2 = ' + ans + '입니다.';
+        }
+        return finish(rng, q, ans, wrongs, explain);
+      }
+    },
+
     /* ---------- 다온 · 덧셈과 뺄셈(1) ---------- */
     {
       unit: 'd-m7', id: 'add_nocarry', stage: 1,
