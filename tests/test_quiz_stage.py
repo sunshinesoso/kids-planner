@@ -179,7 +179,7 @@ def flows(page, base):
 
     # ---------- ④-3 생성기 200회 검사 ----------
     gen = page.evaluate("""() => {
-      const units = ['m1','m2','m3','m4','m5','m6','m7','m8','m9','m10','d-m1','d-m2','d-m3','d-m4','d-m5','d-m6','d-m7','d-m8'];
+      const units = ['m1','m2','m3','m4','m5','m6','m7','m8','m9','m10','d-m1','d-m2','d-m3','d-m4','d-m5','d-m6','d-m7','d-m8','d-m9'];
       const fails = []; let count = 0;
       units.forEach(u => {
         KP.gen.list(u).forEach(tpl => {

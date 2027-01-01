@@ -15,7 +15,7 @@ from harness import run, create_accounts, login_as
 
 MATH_UNITS = {
     'jihun': ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'm10'],
-    'daon': ['d-m1', 'd-m2', 'd-m3', 'd-m4', 'd-m5', 'd-m6', 'd-m7', 'd-m8'],
+    'daon': ['d-m1', 'd-m2', 'd-m3', 'd-m4', 'd-m5', 'd-m6', 'd-m7', 'd-m8', 'd-m9'],
 }
 STAGE_COUNT = {1: 4, 2: 4, 3: 6, 4: 6, 5: 6}
 BRANDS = ['수력충전', '쎈연산', '체크체크', '개념원리', '개념쎈', 'RPM', '라이트쎈',
@@ -585,6 +585,34 @@ put('d-m8', 22, lambda: str(max(a + b for a, b in [(2, 5), (2, 8), (5, 8)] if a 
 put('d-m8', 23, lambda: str(11 - 5 + 8))
 put('d-m8', 24, lambda: str(17 + 3))
 put('d-m8', 25, lambda: str(max(7 + 9, 7 + 12, 9 + 12) - min(7 + 9, 7 + 12, 9 + 12)))
+
+# ===== 다온 · 시계 보기와 규칙 찾기 (d-m9) =====
+put('d-m9', 0, lambda: '3시')
+put('d-m9', 1, lambda: '8시 30분')
+put('d-m9', 2, lambda: '12')
+put('d-m9', 3, lambda: '짧은바늘')
+put('d-m9', 4, lambda: '60분')
+put('d-m9', 5, lambda: '6')
+put('d-m9', 6, lambda: '30분')
+put('d-m9', 7, lambda: '7시')
+put('d-m9', 8, lambda: '5시')
+put('d-m9', 9, lambda: '8시')
+put('d-m9', 10, lambda: '3시')
+put('d-m9', 11, lambda: '6시')
+put('d-m9', 12, lambda: '●')
+put('d-m9', 13, lambda: '15')
+put('d-m9', 14, lambda: '%d' % (5 + 2))
+put('d-m9', 15, lambda: '파랑')
+put('d-m9', 16, lambda: '%d' % (13 + 3))
+put('d-m9', 17, lambda: '%d' % (14 - 2))
+put('d-m9', 18, lambda: '12시 30분')
+put('d-m9', 19, lambda: '4시 30분')
+put('d-m9', 20, lambda: '10시 30분')
+put('d-m9', 21, lambda: '%d' % (11 + 2))
+put('d-m9', 22, lambda: '%d' % (11 + 5))
+put('d-m9', 23, lambda: '3시 30분')
+put('d-m9', 24, lambda: '○')
+put('d-m9', 25, lambda: '%d' % (16 * 2))
 
 
 # ---------------- 비교 도우미 ----------------

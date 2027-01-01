@@ -1112,6 +1112,124 @@
         }
         return finish(rng, q, ans, wrongs, explain);
       }
+    },
+
+    /* ---------- 다온 · 시계 보기와 규칙 찾기 ---------- */
+    {
+      unit: 'd-m9', id: 'clock_read', stage: 1,
+      make: function (rng) {
+        var h = ri(rng, 1, 12), nx = h % 12 + 1, pv = (h + 10) % 12 + 1;
+        if (ri(rng, 0, 1) === 0) {
+          var ans = h + '시';
+          return finish(rng,
+            '긴바늘이 12를 가리키고 짧은바늘이 가리키는 숫자가 ' + h + '일 때, 지금은 몇 시일까요?',
+            ans, [nx + '시', h + '시 30분', pv + '시', (h + 5) % 12 + 1 + '시'],
+            '긴바늘이 12를 가리키면 몇 시 정각이에요. 짧은바늘이 숫자 ' + h + '을 가리키므로 ' + ans + '예요.');
+        }
+        var ans2 = h + '시 30분';
+        return finish(rng,
+          '긴바늘이 6을 가리키고 짧은바늘이 숫자 ' + h + '와 숫자 ' + nx + ' 사이를 가리킬 때, 지금은 몇 시 몇 분일까요?',
+          ans2, [h + '시', nx + '시 30분', nx + '시', pv + '시 30분'],
+          '긴바늘이 6을 가리키면 30분이에요. 짧은바늘이 ' + h + '와 ' + nx + ' 사이에 있으므로 ' + ans2 + '이에요.');
+      }
+    },
+    {
+      unit: 'd-m9', id: 'clock_shift', stage: 2,
+      make: function (rng) {
+        function fmt(hh, hf) { return hf ? hh + '시 30분' : hh + '시'; }
+        var h = ri(rng, 1, 12), half = ri(rng, 0, 1) ? 30 : 0;
+        var mode = ri(rng, 0, 3);
+        var nx = h % 12 + 1, pv = (h + 10) % 12 + 1;
+        var ah, ahalf, phrase, explain;
+        if (mode === 0) {
+          ah = nx; ahalf = half; phrase = '1시간 후는';
+          explain = fmt(h, half) + '에서 1시간이 지나면 ' + fmt(ah, ahalf) + (ahalf ? '이에요.' : '예요.');
+        } else if (mode === 1) {
+          ah = pv; ahalf = half; phrase = '1시간 전은';
+          explain = fmt(h, half) + '보다 1시간 전은 ' + fmt(ah, ahalf) + (ahalf ? '이에요.' : '예요.');
+        } else if (mode === 2) {
+          if (half === 0) { ah = h; ahalf = 30; } else { ah = nx; ahalf = 0; }
+          phrase = '30분 후는';
+          explain = fmt(h, half) + '에서 30분이 지나면 ' + fmt(ah, ahalf) + (ahalf ? '이에요.' : '예요.');
+        } else {
+          if (half === 30) { ah = h; ahalf = 0; } else { ah = pv; ahalf = 30; }
+          phrase = '30분 전은';
+          explain = fmt(h, half) + '보다 30분 전은 ' + fmt(ah, ahalf) + (ahalf ? '이에요.' : '예요.');
+        }
+        var ans = fmt(ah, ahalf), ahNx = ah % 12 + 1, ahPv = (ah + 10) % 12 + 1;
+        var q = '지금은 ' + fmt(h, half) + (half ? '이에요. ' : '예요. ') + phrase + ' ' + (ahalf ? '몇 시 몇 분' : '몇 시') + '일까요?';
+        var wrongs = [fmt(ah, ahalf ? 0 : 30), fmt(ahNx, ahalf), fmt(ahPv, ahalf ? 0 : 30), fmt(ahNx, ahalf ? 0 : 30)];
+        return finish(rng, q, ans, wrongs, explain);
+      }
+    },
+    {
+      unit: 'd-m9', id: 'pattern_next', stage: 3,
+      make: function (rng) {
+        var mode = ri(rng, 0, 2);
+        if (mode === 0) {
+          var shapes = shuffle(['★', '●', '▲', '■', '♥'], rng);
+          var len = ri(rng, 0, 1) ? 2 : 3;
+          var seq = [], i;
+          if (len === 2) { for (i = 0; i < 5; i++) seq.push(shapes[i % 2]); }
+          else { for (i = 0; i < 7; i++) seq.push(shapes[i % 3]); }
+          var ansS = shapes[1];
+          var q = seq.join(', ') + ', □ 순서로 놓여 있어요. □에 알맞은 모양은?';
+          var ex = len === 2
+            ? '모양이 ' + shapes[0] + ', ' + shapes[1] + ' 순서로 되풀이되는 규칙이에요. □에는 ' + ansS + ' 모양이 와요.'
+            : '모양이 ' + shapes[0] + ', ' + shapes[1] + ', ' + shapes[2] + ' 순서로 되풀이되는 규칙이에요. □에는 ' + ansS + ' 모양이 와요.';
+          return finish(rng, q, ansS, [shapes[0], shapes[2], shapes[3]], ex);
+        }
+        function cop(n) {
+          var d = n % 10;
+          return (d === 0 || d === 2 || d === 4 || d === 5 || d === 9) ? '예요.' : '이에요.';
+        }
+        var k = ri(rng, 2, 5), s, terms = [];
+        if (mode === 1) {
+          s = ri(rng, 1, 9);
+          for (var j = 0; j < 4; j++) terms.push(s + j * k);
+          var ans = s + 4 * k;
+          return finish(rng,
+            terms.join(', ') + ', □ 순서로 수가 놓여 있어요. □에 알맞은 수는?',
+            String(ans), numWrongs(ans, [terms[3], ans + k, ans - k, ans + 1]),
+            k + '씩 커지는 규칙이에요. ' + terms[3] + '보다 ' + k + ' 큰 수는 ' + ans + cop(ans));
+        }
+        s = ri(rng, 4 * k + 5, 4 * k + 20);
+        for (var t = 0; t < 4; t++) terms.push(s - t * k);
+        var ansD = s - 4 * k;
+        return finish(rng,
+          terms.join(', ') + ', □ 순서로 수가 놓여 있어요. □에 알맞은 수는?',
+          String(ansD), numWrongs(ansD, [terms[3], ansD + k, ansD - k, ansD - 1]),
+          k + '씩 작아지는 규칙이에요. ' + terms[3] + '보다 ' + k + ' 작은 수는 ' + ansD + cop(ansD));
+      }
+    },
+    {
+      unit: 'd-m9', id: 'clock_word', stage: 4,
+      make: function (rng) {
+        function fmt(hh, hf) { return hf ? hh + '시 30분' : hh + '시'; }
+        var h = ri(rng, 1, 12), nx = h % 12 + 1;
+        var mode = ri(rng, 0, 3);
+        var ah, ahalf, q, explain;
+        if (mode === 0) {
+          ah = nx; ahalf = 0;
+          q = '다온이는 ' + h + '시 30분에 책 읽기를 시작해서 30분 동안 읽었어요. 다 읽은 때는 몇 시일까요?';
+          explain = h + '시 30분에서 30분이 지나면 ' + fmt(ah, ahalf) + '예요.';
+        } else if (mode === 1) {
+          ah = nx; ahalf = 0;
+          q = '아빠가 ' + h + '시에 집을 출발해서 1시간 후에 회사에 도착했어요. 회사에 도착한 때는 몇 시일까요?';
+          explain = h + '시에서 1시간이 지나면 ' + fmt(ah, ahalf) + '예요.';
+        } else if (mode === 2) {
+          ah = h; ahalf = 30;
+          q = '지훈이는 ' + h + '시에 숙제를 시작해서 30분 동안 했어요. 숙제를 마친 때는 몇 시 몇 분일까요?';
+          explain = h + '시에서 30분이 지나면 ' + fmt(ah, ahalf) + '이에요.';
+        } else {
+          ah = h; ahalf = 0;
+          q = '다온이는 ' + h + '시 30분에 도착했는데 30분 동안 걸어왔어요. 출발한 때는 몇 시일까요?';
+          explain = h + '시 30분보다 30분 전은 ' + fmt(ah, ahalf) + '예요.';
+        }
+        var ans = fmt(ah, ahalf);
+        var wrongs = [fmt(ah, ahalf ? 0 : 30), fmt(ah % 12 + 1, ahalf), fmt((ah + 10) % 12 + 1, ahalf ? 0 : 30), fmt((ah + 10) % 12 + 1, ahalf)];
+        return finish(rng, q, ans, wrongs, explain);
+      }
     }
   ];
 
